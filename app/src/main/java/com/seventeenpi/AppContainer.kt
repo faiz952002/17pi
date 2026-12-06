@@ -1,0 +1,45 @@
+package com.seventeenpi
+
+import android.content.Context
+import com.seventeenpi.core.ai.ContentClassifier
+import com.seventeenpi.core.ai.LiteRtClassifier
+import com.seventeenpi.core.ai.MediaAnalyzer
+import com.seventeenpi.core.permissions.PermissionManager
+import com.seventeenpi.core.security.LocalCrypto
+import com.seventeenpi.data.db.AppDatabase
+import com.seventeenpi.data.repositories.BlocklistRepository
+import com.seventeenpi.data.repositories.MediaRepository
+import com.seventeenpi.data.repositories.Sensitivity
+import com.seventeenpi.data.repositories.SettingsRepository
+import com.seventeenpi.data.repositories.StatsRepository
+import com.seventeenpi.engine.ThresholdPolicy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/** Manual dependency container — light and fast to build on an 8 GB machine (no DI code generation). */
+class AppContainer(context: Context) {
+    private val app = context.applicationContext
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val database: AppDatabase by lazy { AppDatabase.create(app) }
+    val crypto: LocalCrypto by lazy { LocalCrypto() }
+    val settings = SettingsRepository(app)
+    val permissions = PermissionManager(app)
+    val blocklist = BlocklistRepository(app)
+    val stats: StatsRepository by lazy { StatsRepository(database) }
+
+    val classifier: ContentClassifier by lazy { LiteRtClassifier(app) }
+
+    /** Current thresholds follow the Sensitivity setting live. */
+    private val sensitivity = settings.settings.map { it.sensitivity }
+        .stateIn(appScope, SharingStarted.Eagerly, Sensitivity.STANDARD)
+
+    fun currentPolicy(): ThresholdPolicy = ThresholdPolicy(sensitivity.value.thresholds)
+
+    val mediaAnalyzer: MediaAnalyzer by lazy { MediaAnalyzer(app, classifier, ::currentPolicy) }
+    val media: MediaRepository by lazy { MediaRepository(app, database, crypto, mediaAnalyzer, stats) }
+}

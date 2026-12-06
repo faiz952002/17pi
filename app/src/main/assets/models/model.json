@@ -1,0 +1,7 @@
+{
+  "file": "models/nsfw.tflite",
+  "labels": ["drawings", "hentai", "neutral", "porn", "sexy"],
+  "normalization": "zero_one",
+  "name": "5-class NSFW image classifier (MobileNet v2, 224×224)",
+  "licence": "Verify before shipping — see docs/ai/MODEL.md"
+}

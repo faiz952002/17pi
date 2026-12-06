@@ -1,0 +1,197 @@
+package com.seventeenpi.feature.settings
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.seventeenpi.BuildConfig
+import com.seventeenpi.container
+import com.seventeenpi.core.permissions.PermissionKind
+import com.seventeenpi.feature.dashboard.ProtectionUiState
+import com.seventeenpi.feature.dashboard.ProtectionViewModel
+import com.seventeenpi.feature.protection.UpstreamChooser
+import com.seventeenpi.ui.components.Divider
+import com.seventeenpi.ui.components.Note
+import com.seventeenpi.ui.components.PiCard
+import com.seventeenpi.ui.components.PiLogo
+import com.seventeenpi.ui.components.PiScaffold
+import com.seventeenpi.ui.components.SecondaryButton
+import com.seventeenpi.ui.components.SectionLabel
+import com.seventeenpi.ui.components.Status
+import com.seventeenpi.ui.components.StatusRow
+
+/** 4. Permission manager — live status, grant and revoke through Android's own screens. */
+@Composable
+fun PermissionManagerScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val pm = ctx.container.permissions
+    val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+
+    PiScaffold("Permissions", onBack) {
+        Note("Every permission can be revoked at any time. 17π keeps working with the features whose permissions remain.")
+        state.permissions.forEach { p ->
+            PiCard {
+                StatusRow(
+                    p.kind.title,
+                    when {
+                        p.kind == PermissionKind.PHOTO_PICKER -> "No permission needed"
+                        p.kind == PermissionKind.SCREEN_CAPTURE -> if (p.granted) "Allowed for the current session" else "Asked each time Screen Guard starts"
+                        p.granted -> "Granted"
+                        else -> "Not granted"
+                    },
+                    when {
+                        p.perSession -> null
+                        p.granted -> Status.ON
+                        else -> Status.OFF
+                    },
+                )
+                Note(p.kind.why)
+                when (p.kind) {
+                    PermissionKind.NOTIFICATIONS ->
+                        if (!p.granted && Build.VERSION.SDK_INT >= 33) {
+                            SecondaryButton("Allow notifications") { notif.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                        } else {
+                            SecondaryButton("Manage in Android settings") { runCatching { ctx.startActivity(pm.appNotificationSettingsIntent()) } }
+                        }
+                    PermissionKind.VPN ->
+                        SecondaryButton(if (p.granted) "Revoke in VPN settings" else "Grant by turning on website protection") {
+                            runCatching { ctx.startActivity(pm.vpnSettingsIntent()) }
+                        }
+                    PermissionKind.OVERLAY ->
+                        SecondaryButton(if (p.granted) "Revoke in Android settings" else "Allow in Android settings") {
+                            runCatching { ctx.startActivity(pm.overlaySettingsIntent()) }
+                        }
+                    PermissionKind.SCREEN_CAPTURE ->
+                        if (p.granted) SecondaryButton("Stop Screen Guard (ends access)") { vm.stopScreenGuard() }
+                    PermissionKind.PHOTO_PICKER -> Unit
+                }
+            }
+        }
+    }
+}
+
+/** 12. Privacy center. */
+@Composable
+fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    PiScaffold("Privacy center", onBack) {
+        state.message?.let {
+            PiCard { Note(it) }
+            LaunchedEffect(it) { kotlinx.coroutines.delay(4000); vm.consumeMessage() }
+        }
+        PiCard {
+            Text("What stays on this phone", style = MaterialTheme.typography.titleMedium)
+            Note("• AI analysis of images, videos and screen frames.\n• Protection counters (time, layer, level only).\n• Encrypted references to media you scanned (Android Keystore, AES-256-GCM).\n• Your settings and custom domain lists.")
+        }
+        PiCard {
+            Text("What leaves this phone", style = MaterialTheme.typography.titleMedium)
+            Note("• When website protection is on, allowed DNS lookups go to the resolver chosen in Settings (as they would to your network's resolver without 17π).\n• Nothing else. No analytics, no advertising SDKs, no account, no cloud upload of media.")
+        }
+        PiCard {
+            Text("What 17π never does", style = MaterialTheme.typography.titleMedium)
+            Note("Never records which websites you visit, never saves screenshots or frames, never uses the camera or microphone, never reads passwords or messages, never sells data. App backups are disabled so records are not copied to the cloud.")
+        }
+        SectionLabel("Your data")
+        PiCard {
+            SecondaryButton("Clear statistics") { vm.clearStatistics() }
+            SecondaryButton("Delete all 17π data") { confirm = true }
+            Note("Deletes statistics, scan records, imported lists and settings, and destroys the encryption key. Your photos and videos are not touched.")
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Delete all 17π data?") },
+            text = { Text("Protection will stop and every record will be erased. This cannot be undone.") },
+            confirmButton = { TextButton(onClick = { confirm = false; vm.deleteAllData() }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+data class SettingsNav(
+    val protection: () -> Unit,
+    val permissions: () -> Unit,
+    val ai: () -> Unit,
+    val device: () -> Unit,
+    val battery: () -> Unit,
+    val privacy: () -> Unit,
+    val about: () -> Unit,
+)
+
+/** 13. Settings. */
+@Composable
+fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: SettingsNav, onBack: () -> Unit) {
+    PiScaffold("Settings", onBack) {
+        PiCard {
+            StatusRow("Protection layers", "Website protection, Screen Guard", null, Icons.Outlined.Shield, nav.protection)
+            Divider()
+            StatusRow("Permissions", "Review, grant or revoke", null, Icons.Outlined.VerifiedUser, nav.permissions)
+            Divider()
+            StatusRow("AI engine & sensitivity", state.settings.sensitivity.label, null, Icons.Outlined.Memory, nav.ai)
+            Divider()
+            StatusRow("Device status", "Coverage and warnings", null, Icons.Outlined.PhoneAndroid, nav.device)
+            Divider()
+            StatusRow("Battery guide", "Keep protection running", null, Icons.Outlined.BatteryChargingFull, nav.battery)
+            Divider()
+            StatusRow("Privacy center", "Your data and deletion", null, Icons.Outlined.Lock, nav.privacy)
+            Divider()
+            StatusRow("About 17π", "Version ${BuildConfig.VERSION_NAME}", null, Icons.Outlined.Info, nav.about)
+        }
+        SectionLabel("DNS resolver for allowed websites")
+        PiCard {
+            UpstreamChooser(state, vm)
+            Note("Takes effect immediately if website protection is running.")
+        }
+    }
+}
+
+/** 14. About. */
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    PiScaffold("About 17π", onBack) {
+        PiCard {
+            PiLogo(64.dp)
+            Text("17π", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Note("Version ${BuildConfig.VERSION_NAME}")
+            Note("Block explicit content. Blur inappropriate content. Keep normal internet free.")
+        }
+        PiCard {
+            Text("Principles", style = MaterialTheme.typography.titleMedium)
+            Note("Permission first. Privacy always. Protection where Android allows it — and honesty about where it does not.")
+        }
+        PiCard {
+            Text("Protection levels", style = MaterialTheme.typography.titleMedium)
+            Note("Normal content is allowed. Suggestive content is blurred permanently. Explicit content is blocked.")
+        }
+        PiCard {
+            Text("AI model", style = MaterialTheme.typography.titleMedium)
+            Note("17π runs an image classifier on-device with LiteRT (TensorFlow Lite). The model and its licence are listed in the project documentation (docs/ai/MODEL.md).")
+        }
+        PiCard {
+            Text("Important", style = MaterialTheme.typography.titleMedium)
+            Note("17π is app-level protection. It is not a device-administrator lock and cannot stop someone with access to Android settings from turning it off. No filter catches everything.")
+        }
+    }
+}
+

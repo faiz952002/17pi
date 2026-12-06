@@ -1,0 +1,14 @@
+# Permissions
+
+| Permission | Requested when | Purpose | Revoke |
+|---|---|---|---|
+| `POST_NOTIFICATIONS` (13+) | End of onboarding (optional) | Visible notice while protection runs | App notification settings |
+| VPN consent (`BIND_VPN_SERVICE`) | Turning on Website protection | Local DNS filter | Settings → VPN, or toggle off |
+| `FOREGROUND_SERVICE`, `_SPECIAL_USE`, `_MEDIA_PROJECTION` | Install-time (normal) | Run protection visibly with a notification | Stop the feature |
+| `SYSTEM_ALERT_WINDOW` | User grants in Settings for Screen Guard | Draw the protective shield | Settings → Display over other apps |
+| MediaProjection consent | Every Screen Guard start | Analyse screen frames on-device | Stop button / notification |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Install-time (normal) | Forward allowed DNS; detect Private DNS / other VPN | — |
+| `RECEIVE_BOOT_COMPLETED` | Install-time (normal) | Restart website protection after reboot if it was on | Turn protection off |
+
+**Not requested:** storage/media read (Photo Picker is used), camera, microphone, location,
+contacts, SMS, accounts, accessibility service, device admin.

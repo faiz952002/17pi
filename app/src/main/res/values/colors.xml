@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pi_green">#1F7A4D</color>
+    <color name="pi_green_dark">#0F4D30</color>
+    <color name="pi_white">#FFFFFF</color>
+    <color name="pi_surface">#F6F8F6</color>
+</resources>

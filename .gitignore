@@ -1,0 +1,22 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures
+.externalNativeBuild/
+.cxx/
+*/build/
+*.apk
+*.aab
+
+# Secrets — never commit
+keystore.properties
+*.jks
+*.keystore
+google-services.json
+.env
+
+# Model binaries are added by the developer after checking the licence (see docs/ai/MODEL.md)
+app/src/main/assets/models/*.tflite

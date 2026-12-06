@@ -1,0 +1,43 @@
+# 17π seed block list — a small starter set of well-known explicit domains.
+# Subdomains are matched automatically. For broad coverage, import a maintained
+# list from Blocked Websites → Import list (see docs/protection/WEBSITE_PROTECTION.md).
+pornhub.com
+xvideos.com
+xnxx.com
+xhamster.com
+redtube.com
+youporn.com
+tube8.com
+spankbang.com
+eporner.com
+txxx.com
+hqporner.com
+beeg.com
+porn.com
+youjizz.com
+tnaflix.com
+drtuber.com
+sunporno.com
+motherless.com
+onlyfans.com
+fansly.com
+chaturbate.com
+stripchat.com
+bongacams.com
+livejasmin.com
+cam4.com
+camsoda.com
+brazzers.com
+bangbros.com
+realitykings.com
+naughtyamerica.com
+nhentai.net
+hanime.tv
+rule34.xxx
+e-hentai.org
+literotica.com
+efukt.com
+porntrex.com
+3movs.com
+pornpics.com
+imagefap.com
