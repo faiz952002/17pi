@@ -117,3 +117,28 @@ Bugs found and fixed through these Windows runs:
 
 Not yet tested on a real home PC/laptop. Not yet a Windows Service (milestone 2.5): the filter
 must be running for DNS to work while configured — run `restore` before stopping it.
+
+## Phase 2.2 — AI on Windows (`desktop-ai`) and model consistency
+
+**CI run 2026-12-10, commit 557dd8f — all jobs green.**
+
+Model pipeline:
+- Android TFLite now uses **float16** weights (12.3 MB). Desktop uses float32 ONNX (24.5 MB).
+- New agreement check (export_onnx.py) found that the earlier int8 dynamic-range TFLite differed
+  from the original model by up to **0.103** in probability (mid-grey probe) — enough to flip
+  decisions near the thresholds. With float16 the largest difference is **0.023**
+  (others 0.001–0.003); the check now fails the build above 0.03.
+
+Windows runner (`windows-ai`), real ONNX model, synthetic images only:
+- ImagePreprocessorTest 5/5 passed · OnnxClassifierTest 6/6 passed (loads at 224 px, valid
+  probabilities, deterministic, odd sizes and non-image files, missing model reported).
+- **Average inference 6.7 ms** per image on the CI CPU (budget for 1 fps Screen Guard: 500 ms).
+- CLI: `seventeenpi-ai classify` on a generated solid-blue PNG → `ALLOW (explicit=0.22 suggestive=0.07 safe=0.72)`.
+
+Android emulator job: 11 instrumented tests started and finished with the new float16 model
+(database 3, crypto 3, permanent blur 2, on-device classifier 3), none failed.
+
+Observation for calibration: plain synthetic images get explicit ≈ 0.16–0.22 (mostly from the
+"hentai" class on flat colours/gradients). That is below the Standard (0.45) and Strict (0.30)
+blur thresholds, but it shows why thresholds must be calibrated on real, licensed data.
+Accuracy on real images is still not measured.
