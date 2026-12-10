@@ -27,8 +27,8 @@ jobs:
         id: cache
         uses: actions/cache@v4
         with:
-          path: model-out/nsfw.tflite
-          key: nsfw-tflite-v1-${{ hashFiles('tools/model/**') }}
+          path: model-out/
+          key: nsfw-models-v2-${{ hashFiles('tools/model/**') }}
 
       - name: Download nsfw_model v1.1.0 release (MIT)
         if: steps.cache.outputs.cache-hit != 'true'
@@ -53,11 +53,24 @@ jobs:
           mkdir -p model-out
           python tools/model/prepare_model.py --src model-src --out model-out/nsfw.tflite
 
+      - name: Export ONNX for desktop and compare with TFLite
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip install -r tools/model/requirements-onnx.txt
+          python tools/model/export_onnx.py --src model-src --tflite model-out/nsfw.tflite --out model-out/nsfw.onnx
+
       - name: Upload model
         uses: actions/upload-artifact@v4
         with:
           name: nsfw-model
           path: model-out/nsfw.tflite
+          if-no-files-found: error
+
+      - name: Upload ONNX model (desktop)
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsfw-model-onnx
+          path: model-out/nsfw.onnx
           if-no-files-found: error
 
   build:
@@ -218,3 +231,51 @@ jobs:
           name: 17pi-dns-windows
           path: desktop-dns/build/distributions/*.zip
           if-no-files-found: error
+
+  windows-ai:
+    name: Windows AI (desktop-ai, ONNX Runtime)
+    runs-on: windows-latest
+    needs: model
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Get ONNX model
+        uses: actions/download-artifact@v4
+        with:
+          name: nsfw-model-onnx
+          path: model-onnx
+
+      - name: Tests with the real model (synthetic images only) + distribution
+        shell: pwsh
+        run: |
+          ./gradlew.bat :desktop-ai:test :desktop-ai:distZip "-PnsfwOnnx=$PWD\model-onnx\nsfw.onnx" --stacktrace
+          if ($LASTEXITCODE -ne 0) { throw "desktop-ai tests failed" }
+
+      - name: CLI smoke test
+        shell: pwsh
+        run: |
+          ./gradlew.bat :desktop-ai:installDist
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap 320, 240
+          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::SteelBlue); $g.Dispose()
+          $bmp.Save("$PWD\sample.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          & "desktop-ai\build\install\seventeenpi-ai\bin\seventeenpi-ai.bat" classify --model "$PWD\model-onnx\nsfw.onnx" "$PWD\sample.png"
+          if ($LASTEXITCODE -ne 0) { throw "CLI failed" }
+
+      - name: Upload desktop-ai build and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 17pi-ai-windows
+          path: |
+            desktop-ai/build/distributions/*.zip
+            desktop-ai/build/reports/tests/
+          if-no-files-found: ignore

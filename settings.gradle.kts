@@ -23,3 +23,4 @@ rootProject.name = "SeventeenPi"
 include(":app")
 include(":core-engine")
 include(":desktop-dns")
+include(":desktop-ai")
