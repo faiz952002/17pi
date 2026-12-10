@@ -1,6 +1,14 @@
 # AI model
 
-17π does **not** ship a model binary in Git. Until one is installed the app reports
+## How the model gets into the APK (automatic)
+The **Prepare AI model** CI job downloads the GantMan/nsfw_model v1.1.0 release (MIT licence,
+checked 2026-12-10; notice in `assets/models/LICENSE-nsfw_model.txt`), converts it to TFLite with
+`tools/model/prepare_model.py` (dynamic-range quantised), verifies shape `[1,224,224,3] → [1,5]`
+and that outputs are valid probabilities, and the build job bundles it into the APK. The converted
+file is also uploaded as the `nsfw-model` artifact — copy it to `app/src/main/assets/models/` for
+local Android Studio builds.
+
+17π does **not** commit the model binary to Git. Until one is installed the app reports
 "Model not installed" and does not classify anything (no invented results).
 
 ## Expected format

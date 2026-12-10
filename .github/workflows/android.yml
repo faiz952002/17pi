@@ -16,12 +16,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  model:
+    name: Prepare AI model (TFLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache converted model
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: model-out/nsfw.tflite
+          key: nsfw-tflite-v1-${{ hashFiles('tools/model/**') }}
+
+      - name: Download nsfw_model v1.1.0 release (MIT)
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p model-src && cd model-src
+          gh release download 1.1.0 -R GantMan/nsfw_model --pattern '*224*' || gh release download 1.1.0 -R GantMan/nsfw_model
+          ls -la
+          for z in *.zip; do [ -f "$z" ] && unzip -q -o "$z"; done
+          find . -maxdepth 4 | head -50
+
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.11'
+
+      - name: Convert to TFLite and verify
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip install -r tools/model/requirements.txt
+          mkdir -p model-out
+          python tools/model/prepare_model.py --src model-src --out model-out/nsfw.tflite
+
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsfw-model
+          path: model-out/nsfw.tflite
+          if-no-files-found: error
+
   build:
     name: Unit tests + debug APK
     runs-on: ubuntu-latest
+    needs: model
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
+      - name: Add AI model to app assets
+        uses: actions/download-artifact@v4
+        with:
+          name: nsfw-model
+          path: app/src/main/assets/models/
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
@@ -40,7 +91,12 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          ls -la app/src/main/assets/models/
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Check the model is inside the APK
+        run: unzip -l app/build/outputs/apk/debug/*.apk | grep -E "assets/models/nsfw.tflite"
 
       - name: Android lint
         run: ./gradlew :app:lintDebug

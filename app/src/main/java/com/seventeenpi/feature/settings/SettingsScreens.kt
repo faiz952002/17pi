@@ -186,7 +186,7 @@ fun AboutScreen(onBack: () -> Unit) {
         }
         PiCard {
             Text("AI model", style = MaterialTheme.typography.titleMedium)
-            Note("17π runs an image classifier on-device with LiteRT (TensorFlow Lite). The model and its licence are listed in the project documentation (docs/ai/MODEL.md).")
+            Note("17π runs an image classifier on-device with LiteRT (TensorFlow Lite). Model: nsfw_model by The nsfw_model Developers (github.com/GantMan/nsfw_model), MIT License, © 2020. It runs only on this phone.")
         }
         PiCard {
             Text("Important", style = MaterialTheme.typography.titleMedium)
