@@ -36,6 +36,18 @@ tests on an API 34 emulator.
 
 This means the whole `:app` module compiles with the declared dependency versions.
 
+**Run 48453827497 — 2026-12-10, commit 745f936: all green, now with the AI model.**
+- Prepare AI model: nsfw_model v1.1.0 downloaded, converted to TFLite, verified
+  (input `[1,224,224,3]` float32 → 5 probabilities summing to 1). Artifact `nsfw-model` ~5.7 MB.
+- Debug APK built **with the model inside** (checked by listing the APK).
+- Emulator job passed, including the new ClassifierOnDeviceTest (model loads through LiteRT,
+  reports Ready at 224 px, returns valid scores for synthetic images, handles large and
+  non-square bitmaps). These tests skip if the model is missing; the model was added to this
+  build, so confirm in the `instrumented-reports` artifact that they show as passed, not skipped.
+
+**Not measured yet:** accuracy. Synthetic images only prove the pipeline works, not that
+classification is correct. Thresholds still need calibration (CALIBRATION.md).
+
 ## Instrumented suites (executed in CI on an emulator; still to run on a physical phone)
 
 | Test | Covers |
@@ -43,6 +55,7 @@ This means the whole `:app` module compiles with the declared dependency version
 | DatabasePersistenceTest | real-events-only statistics, ALLOW never counted, 90-day retention delete, media record persistence |
 | LocalCryptoTest | Keystore AES-GCM round-trip, fresh IV, tamper rejection, hash stability |
 | PermanentBlurTest | fine detail destroyed, output size bounded |
+| ClassifierOnDeviceTest | bundled model loads via LiteRT, valid scores, odd bitmap sizes |
 
 Run: `gradlew :app:connectedDebugAndroidTest` with the phone connected.
 
