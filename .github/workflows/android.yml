@@ -127,6 +127,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Add AI model to app assets
+        uses: actions/download-artifact@v4
+        with:
+          name: nsfw-model
+          path: app/src/main/assets/models/
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
