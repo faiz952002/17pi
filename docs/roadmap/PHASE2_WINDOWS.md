@@ -1,0 +1,63 @@
+# Phase 2 — Windows PC & laptop: architecture plan
+
+Goal: the same three rules as Android (allow normal, permanently blur suggestive, block explicit),
+using only Windows-supported mechanisms, with the same honesty about coverage.
+Nothing from Android (`VpnService`, `MediaProjection`, Photo Picker) is assumed to exist on Windows.
+
+## Technology choice
+
+| Option | Verdict |
+|---|---|
+| **Kotlin/JVM + Compose for Desktop** | **Chosen.** Reuses `:core-engine` unchanged (policy, video aggregation, domain matching, DNS codec — already 41 tests). Same UI toolkit and design language as Android. Packaged with `jpackage` as an MSI that bundles its own Java runtime. |
+| C# / .NET + WinUI | Most native, but every rule and the DNS codec would be rewritten and re-tested in a second language. Reconsider only if JVM memory use (~120–180 MB) is a problem. |
+| Electron | Heavier than the JVM and still needs a native helper for DNS and capture. |
+
+AI on Windows: the same nsfw_model, exported to **ONNX** in CI (tf2onnx) and run with
+**ONNX Runtime for Java** (CPU; DirectML later for GPU). TFLite has no supported Windows Java runtime.
+
+## Protection layers on Windows
+
+| Layer | Mechanism | Needs | Coverage / limits |
+|---|---|---|---|
+| A. Website protection | **Local DNS filter** (`desktop-dns`) listening on 127.0.0.1:53 and [::1]:53; Windows network adapters pointed at it with `Set-DnsClientServerAddress`; previous settings saved and restored | Administrator rights once (installer/service) | All browsers/apps using system DNS. Browsers with their own DoH (Firefox TRR, Chrome/Edge "secure DNS" with a custom provider) bypass it → Phase 3 extension and browser policies close this gap. VPN clients may override DNS. |
+| B. Browser protection | Phase 3 extension (Chrome/Edge/Firefox) blurs/blocks images inside pages | Extension install | Best in-page coverage on desktop. |
+| C. Screen Guard | `Windows.Graphics.Capture` (shows the yellow capture border) or GDI desktop duplication at low resolution, ~1 fps, on-device ONNX inference; topmost click-through-blocking overlay window on the affected monitor | User starts it; visible tray icon | Protected/DRM windows appear black. Same 1–3 s detection delay as Android. |
+| D. Local media | Folder or file picker → scan → protected viewer inside 17π | User selection only | Never modifies files. |
+
+## Components
+
+```
+:core-engine        (existing, shared)    policy, aggregation, DomainMatcher, DNS codec
+:desktop-dns        (milestone 2.1, NEW)  DNS proxy server, upstream client, safe search,
+                                          Windows DNS configure/restore, CLI
+:desktop-ai         (2.2)                 ONNX Runtime classifier implementing the same scores
+:desktop-app        (2.3)                 Compose Desktop UI (dashboard, settings, privacy),
+                                          tray icon, Screen Guard, media viewer
+installer           (2.4)                 jpackage MSI; Windows Service for the DNS filter
+                                          (runs as LocalService, auto-start), app runs per-user
+```
+
+The DNS filter runs as a **Windows Service** so it keeps working when the UI is closed and starts
+before login. The UI talks to it over a localhost-only named pipe (status, counters, settings).
+
+## Privacy (same rules as Android)
+On-device only, no analytics, no account. The DNS service counts blocks but never logs domain names.
+Screen frames are analysed in memory and discarded. Uninstall restores the previous DNS settings.
+
+## Tamper resistance (honest)
+A standard (non-admin) Windows user cannot stop a service or change adapter DNS, so on a family PC
+where the child uses a standard account, protection is meaningfully harder to remove. An administrator
+can always remove it. The app will say this plainly. No kernel drivers in Phase 2.
+
+## Milestones
+| # | Deliverable | Test |
+|---|---|---|
+| 2.1 | `desktop-dns`: working DNS filter + configure/restore + CLI | JVM tests with a fake upstream; Windows CI run |
+| 2.2 | ONNX model export in CI + `desktop-ai` classifier | Synthetic-image inference test on Windows CI |
+| 2.3 | Compose Desktop app: dashboard, website protection control, privacy center, media scan | UI smoke test, manual check |
+| 2.4 | Screen Guard for Windows | Manual test on a real PC |
+| 2.5 | MSI installer + service install/uninstall with DNS restore | Install/uninstall on Windows CI + real PC |
+
+## Resource budget (8 GB laptop)
+DNS service: target < 60 MB RAM, ~0 % CPU when idle. Screen Guard: one inference per second at
+224 px (~20–40 ms on a laptop CPU). Builds run on GitHub's Windows runners, not the laptop.

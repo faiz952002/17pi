@@ -82,3 +82,21 @@ Run: `gradlew :app:connectedDebugAndroidTest` with the phone connected.
 12. Privacy center → Delete all data → counters 0, media list empty.
 13. Airplane mode: media scan still works (offline); websites fail as expected.
 14. Battery: Settings → Battery usage after 1 h with website protection only; record result here.
+
+## Phase 2.1 — Windows DNS filter (`desktop-dns`)
+
+**Executed in the dev container (offline compiler + JUnit): 20 tests, 20 passed.**
+- DnsProxyServerTest (11): sinkhole for blocked domains without contacting upstream, ordinary
+  domains forwarded unchanged (IDs preserved), allow-list wins, Safe Search for Google/YouTube,
+  Safe Search can be disabled, dead upstream → SERVFAIL (Safe Search fails closed), spoofed
+  upstream reply with wrong ID rejected, garbage ignored and server keeps working, 64 parallel
+  queries all answered correctly, live filter update, port released on close.
+- WindowsDnsConfiguratorTest (9): snapshot parsing drops junk and an injection attempt, DHCP
+  restore, manual servers restored and loopback never restored, backup written once and deleted
+  after restore, failures surfaced, IP validation, CLI options, bundled seed list loads.
+- Manual live run: filter on 127.0.0.1:5353 answered a blocked domain with 0.0.0.0 and forwarded
+  a normal domain to the upstream and returned its reply.
+
+**Windows CI job** (`windows-dns`) runs the tests on Windows, then an end-to-end check: filter on
+port 53, `17pi-dns configure` switches the runner's DNS, real lookups via `Resolve-DnsName`
+(explicit → 0.0.0.0, wikipedia → real address, Google → SafeSearch address), then `restore`.

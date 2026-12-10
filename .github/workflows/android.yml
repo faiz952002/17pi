@@ -162,3 +162,59 @@ jobs:
           name: instrumented-reports
           path: app/build/reports/androidTests/
           if-no-files-found: ignore
+
+  windows-dns:
+    name: Windows website protection (desktop-dns)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and distribution
+        shell: bash
+        run: ./gradlew :desktop-dns:test :desktop-dns:installDist :desktop-dns:distZip --stacktrace
+
+      - name: End-to-end on Windows (port 53, system DNS switched and restored)
+        shell: pwsh
+        run: |
+          $bin = "desktop-dns\build\install\17pi-dns\bin\17pi-dns.bat"
+          $p = Start-Process -FilePath $bin -ArgumentList "run","--port","53" -PassThru -NoNewWindow -RedirectStandardOutput dns-out.txt -RedirectStandardError dns-err.txt
+          Start-Sleep -Seconds 8
+          Get-Content dns-out.txt, dns-err.txt
+          & $bin configure
+          if ($LASTEXITCODE -ne 0) { throw "configure failed" }
+          Get-DnsClientServerAddress -AddressFamily IPv4 | Format-Table -AutoSize
+          Clear-DnsClientCache
+          $blocked = Resolve-DnsName www.pornhub.com -Type A -DnsOnly -ErrorAction Stop
+          $blocked | Format-Table -AutoSize
+          if (($blocked | Where-Object Type -eq 'A').IPAddress -ne '0.0.0.0') { throw "explicit domain was not blocked" }
+          $ok = Resolve-DnsName wikipedia.org -Type A -DnsOnly -ErrorAction Stop
+          $ok | Format-Table -AutoSize
+          if (-not ($ok | Where-Object { $_.Type -eq 'A' -and $_.IPAddress -ne '0.0.0.0' })) { throw "normal domain did not resolve" }
+          $g = Resolve-DnsName www.google.com -Type A -DnsOnly -ErrorAction Stop
+          $safe = Resolve-DnsName forcesafesearch.google.com -Type A -Server 1.1.1.1 -DnsOnly
+          $g | Format-Table -AutoSize
+          if (-not (($g | Where-Object Type -eq 'A').IPAddress | Where-Object { ($safe | Where-Object Type -eq 'A').IPAddress -contains $_ })) { throw "Google was not pointed at SafeSearch" }
+          Write-Host "E2E OK: blocked, normal and SafeSearch lookups behaved correctly"
+
+      - name: Restore DNS and stop filter
+        if: always()
+        shell: pwsh
+        run: |
+          & "desktop-dns\build\install\17pi-dns\bin\17pi-dns.bat" restore
+          Get-DnsClientServerAddress -AddressFamily IPv4 | Format-Table -AutoSize
+          Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: 17pi-dns-windows
+          path: desktop-dns/build/distributions/*.zip
+          if-no-files-found: error
