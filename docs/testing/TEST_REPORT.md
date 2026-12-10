@@ -142,3 +142,25 @@ Observation for calibration: plain synthetic images get explicit ≈ 0.16–0.22
 "hentai" class on flat colours/gradients). That is below the Standard (0.45) and Strict (0.30)
 blur thresholds, but it shows why thresholds must be calibrated on real, licensed data.
 Accuracy on real images is still not measured.
+
+## Phase 2.3 — 17π for Windows app (`desktop-app`)
+
+**Offline (dev container): CoreLogicTest 10/10 passed** — filter starts before DNS is switched;
+DNS restored before the filter stops; failed DNS switch stops the filter and undoes; a filter that
+cannot start never touches DNS; if restore fails the filter keeps running (internet keeps working);
+start-up recovery restores DNS left behind by a crash; media levels permanent across restarts,
+stored without file names, case-insensitive Windows paths, corrupted record fails closed;
+counters numbers-only; desktop blur destroys detail.
+
+**Windows CI — run 2026-12-10, commit 9206ed5: passed.**
+- `:desktop-app:test` passed on Windows; `createDistributable` and `packageMsi` succeeded.
+- Packaged `SeventeenPi.exe` launched with `--smoke-test`: real window opened, bundled ONNX model
+  loaded, clean exit → `SMOKE OK model=Ready(224) web=OFF`.
+- MSI produced: `SeventeenPi-1.0.0.msi`, **211 MB** (artifact `17pi-windows-msi`).
+
+Not tested yet: switching website protection ON from the app's UI on a real PC (needs the app to
+run as administrator; the same filter + configure path passed its own Windows end-to-end test),
+media scan with real images, a full install/uninstall of the MSI.
+
+Known issue: MSI size. ONNX Runtime's jar bundles native libraries for every OS; stripping the
+non-Windows ones and trimming the Java runtime should bring it well under 100 MB.
