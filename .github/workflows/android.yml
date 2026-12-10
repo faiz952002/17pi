@@ -184,7 +184,7 @@ jobs:
       - name: End-to-end on Windows (port 53, system DNS switched and restored)
         shell: pwsh
         run: |
-          $bin = "desktop-dns\build\install\17pi-dns\bin\17pi-dns.bat"
+          $bin = "desktop-dns\build\install\seventeenpi-dns\bin\seventeenpi-dns.bat"
           $p = Start-Process -FilePath $bin -ArgumentList "run","--port","53" -PassThru -NoNewWindow -RedirectStandardOutput dns-out.txt -RedirectStandardError dns-err.txt
           Start-Sleep -Seconds 8
           Get-Content dns-out.txt, dns-err.txt
@@ -208,7 +208,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          & "desktop-dns\build\install\17pi-dns\bin\17pi-dns.bat" restore
+          & "desktop-dns\build\install\seventeenpi-dns\bin\seventeenpi-dns.bat" restore
           Get-DnsClientServerAddress -AddressFamily IPv4 | Format-Table -AutoSize
           Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
 

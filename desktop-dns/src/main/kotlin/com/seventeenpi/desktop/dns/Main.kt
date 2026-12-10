@@ -11,11 +11,11 @@ import kotlin.system.exitProcess
 private const val USAGE = """17pi DNS filter (Windows website protection)
 
 Usage:
-  17pi-dns run       [--port 53] [--listen 127.0.0.1,::1] [--upstream family|standard|IP,IP]
+  seventeenpi-dns run       [--port 53] [--listen 127.0.0.1,::1] [--upstream family|standard|IP,IP]
                      [--blocklist FILE]... [--allow DOMAIN]... [--no-safe-search]
-  17pi-dns configure   Point this PC's network adapters at the filter (Administrator)
-  17pi-dns restore     Put the previous DNS settings back (Administrator)
-  17pi-dns check DOMAIN [--blocklist FILE]...   Show what the filter would do (no network)
+  seventeenpi-dns configure   Point this PC's network adapters at the filter (Administrator)
+  seventeenpi-dns restore     Put the previous DNS settings back (Administrator)
+  seventeenpi-dns check DOMAIN [--blocklist FILE]...   Show what the filter would do (no network)
 
 Only counts are kept. Domain names are never logged or stored."""
 
@@ -28,7 +28,7 @@ fun main(args: Array<String>) {
         "run" -> run(opts)
         "check" -> check(opts)
         "configure" -> WindowsDnsConfigurator().apply().fold(
-            { println("DNS now points to the 17pi filter. Keep `17pi-dns run` (or the service) running.") },
+            { println("DNS now points to the 17pi filter. Keep `seventeenpi-dns run` (or the service) running.") },
             { System.err.println(it.message); exitProcess(1) },
         )
         "restore" -> WindowsDnsConfigurator().restore().fold(

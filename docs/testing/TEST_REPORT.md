@@ -98,5 +98,5 @@ Run: `gradlew :app:connectedDebugAndroidTest` with the phone connected.
   a normal domain to the upstream and returned its reply.
 
 **Windows CI job** (`windows-dns`) runs the tests on Windows, then an end-to-end check: filter on
-port 53, `17pi-dns configure` switches the runner's DNS, real lookups via `Resolve-DnsName`
+port 53, `seventeenpi-dns configure` switches the runner's DNS, real lookups via `Resolve-DnsName`
 (explicit → 0.0.0.0, wikipedia → real address, Google → SafeSearch address), then `restore`.

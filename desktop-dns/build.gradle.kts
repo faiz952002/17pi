@@ -13,7 +13,7 @@ kotlin { jvmToolchain(17) }
 
 application {
     mainClass.set("com.seventeenpi.desktop.dns.MainKt")
-    applicationName = "17pi-dns"
+    applicationName = "seventeenpi-dns" // must not start with a digit: Windows .bat would read %17PI_...% as argument %1
 }
 
 // One block list for every platform: ship the Android seed list as a resource.
