@@ -26,9 +26,17 @@ could have been relaxed by a re-scan; it now fails closed to BLOCK.
 
 `.github/workflows/android.yml` runs on every push to `main`: engine tests, app unit tests,
 **debug APK build** (downloadable as the `17pi-debug-apk` artifact), lint, and the instrumented
-tests on an API 34 emulator. **It has not run yet** — the project is not on GitHub yet.
+tests on an API 34 emulator.
 
-## Written, NOT yet executed (need Android SDK + a phone)
+**First run — 2026-12-10, run 48451640589, commit 012d664: all green.**
+- Engine unit tests: passed · App unit tests: passed · **Debug APK built** (artifact `17pi-debug-apk`, ~24 MB)
+- Android lint: passed
+- Instrumented tests on API 34 emulator (DatabasePersistenceTest, LocalCryptoTest,
+  PermanentBlurTest): job passed. Per-test details are in the `instrumented-reports` artifact.
+
+This means the whole `:app` module compiles with the declared dependency versions.
+
+## Instrumented suites (executed in CI on an emulator; still to run on a physical phone)
 
 | Test | Covers |
 |---|---|
@@ -40,9 +48,6 @@ Run: `gradlew :app:connectedDebugAndroidTest` with the phone connected.
 
 ## Not yet done
 
-- **The `:app` module has not been compiled** — the container has no Android SDK or network
-  access to Google's Maven. A source parse found no syntax errors, but type errors can only be
-  ruled out by building in Android Studio. **No APK has been built yet.**
 - No on-device runs of: VPN filtering, permission denial/revocation flows, app restart,
   Screen Guard, battery measurement, offline behaviour.
 - No model accuracy numbers — no model is installed yet; see CALIBRATION.md.
