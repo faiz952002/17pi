@@ -85,7 +85,7 @@ Run: `gradlew :app:connectedDebugAndroidTest` with the phone connected.
 
 ## Phase 2.1 — Windows DNS filter (`desktop-dns`)
 
-**Executed in the dev container (offline compiler + JUnit): 20 tests, 20 passed.**
+**Executed in the dev container (offline compiler + JUnit): 22 tests, 22 passed.** Also passed on Windows in CI.
 - DnsProxyServerTest (11): sinkhole for blocked domains without contacting upstream, ordinary
   domains forwarded unchanged (IDs preserved), allow-list wins, Safe Search for Google/YouTube,
   Safe Search can be disabled, dead upstream → SERVFAIL (Safe Search fails closed), spoofed
@@ -100,3 +100,20 @@ Run: `gradlew :app:connectedDebugAndroidTest` with the phone connected.
 **Windows CI job** (`windows-dns`) runs the tests on Windows, then an end-to-end check: filter on
 port 53, `seventeenpi-dns configure` switches the runner's DNS, real lookups via `Resolve-DnsName`
 (explicit → 0.0.0.0, wikipedia → real address, Google → SafeSearch address), then `restore`.
+
+**Windows end-to-end — CI run 2026-12-10, commit 2e962c6: passed** (GitHub windows-latest runner):
+- Filter listening on 127.0.0.1:53 and [::1]:53 with 40 seed domains, Safe Search on.
+- `configure` pointed "Ethernet 3" and "vEthernet (nat)" at 127.0.0.1.
+- `Resolve-DnsName www.pornhub.com` → **0.0.0.0** (blocked) · `wikipedia.org` → 208.80.154.224 (normal)
+  · `www.google.com` → 216.239.38.120 (forcesafesearch.google.com).
+- `restore` returned "Ethernet 3" to its original 168.63.129.16 and kept "vEthernet (nat)" at its
+  original 127.0.0.1.
+
+Bugs found and fixed through these Windows runs:
+1. Launcher name starting with a digit broke the generated `.bat` (`%17PI_...%` read as `%1`) → renamed `seventeenpi-dns`.
+2. `configure` aborted on an "Up" adapter without DNS settings → now skips such interfaces, fails only if none work.
+3. `restore` dropped a user's own loopback resolver → now restores the original settings exactly.
+4. PowerShell scripts now sent with `-EncodedCommand` to avoid Windows quoting problems.
+
+Not yet tested on a real home PC/laptop. Not yet a Windows Service (milestone 2.5): the filter
+must be running for DNS to work while configured — run `restore` before stopping it.
