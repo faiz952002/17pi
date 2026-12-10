@@ -31,16 +31,26 @@ class WindowsDnsConfiguratorTest {
         assertTrue(script.contains("-InterfaceIndex 7 -ResetServerAddresses"))
     }
 
-    @Test fun restorePutsManualServersBackAndNeverRestoresLoopback() {
+    @Test fun restorePutsTheUsersOwnServersBackExactly() {
+        // A user (or Windows NAT) may legitimately use a loopback resolver; it must come back as it was.
         val script = WindowsDnsConfigurator.buildRestoreScript(
             listOf(
                 DnsBackupEntry(12, DnsBackupEntry.Family.IPV4, listOf("192.168.1.1", "127.0.0.1")),
-                DnsBackupEntry(12, DnsBackupEntry.Family.IPV6, listOf("::1")),
+                DnsBackupEntry(12, DnsBackupEntry.Family.IPV6, listOf("2001:db8::53")),
+                DnsBackupEntry(14, DnsBackupEntry.Family.IPV4, listOf("168.63.129.16")),
             ),
         )
-        assertTrue(script.contains("-InterfaceIndex 12 -ServerAddresses ('192.168.1.1')"))
-        assertFalse(script.contains("127.0.0.1"))
+        assertTrue(script.contains("-InterfaceIndex 12 -ServerAddresses ('192.168.1.1','127.0.0.1','2001:db8::53')"))
+        assertTrue(script.contains("-InterfaceIndex 14 -ServerAddresses ('168.63.129.16')"))
+        assertTrue("each interface restored independently", script.split("try {").size - 1 == 2)
         assertTrue(script.endsWith("Clear-DnsClientCache"))
+    }
+
+    @Test fun applySkipsUnconfigurableInterfacesButFailsIfNoneWork() {
+        val s = WindowsDnsConfigurator.APPLY_SCRIPT
+        assertTrue(s.contains("Get-NetIPInterface -ConnectionState Connected"))
+        assertTrue(s.contains("catch { Write-Warning"))
+        assertTrue(s.contains("if (\$n -eq 0) { throw"))
     }
 
     @Test fun serializeRoundTrip() {
@@ -74,6 +84,11 @@ class WindowsDnsConfiguratorTest {
             Result.failure(IllegalStateException("Run as Administrator"))
         }
         assertTrue(c.apply().isFailure)
+    }
+
+    @Test fun scriptsAreEncodedAsUtf16Base64() {
+        val decoded = String(java.util.Base64.getDecoder().decode(WindowsDnsConfigurator.encode("Write-Output 'π'")), Charsets.UTF_16LE)
+        assertEquals("Write-Output 'π'", decoded)
     }
 
     @Test fun ipLiteralValidation() {

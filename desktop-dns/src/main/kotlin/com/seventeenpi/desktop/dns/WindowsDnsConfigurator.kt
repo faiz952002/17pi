@@ -58,12 +58,19 @@ class WindowsDnsConfigurator(
         const val SNAPSHOT_SCRIPT =
             "Get-DnsClientServerAddress | ForEach-Object { '{0}|{1}|{2}' -f \$_.InterfaceIndex, \$_.AddressFamily, (\$_.ServerAddresses -join ',') }"
 
-        /** Points every connected adapter at the loopback filter (IPv4 and IPv6) and clears the cache. */
+        /**
+         * Points every connected IP interface (except loopback) at the filter, IPv4 and IPv6.
+         * Interfaces that have no DNS client settings are skipped individually; it fails only if
+         * no interface at all could be configured.
+         */
         const val APPLY_SCRIPT =
-            "\$ErrorActionPreference = 'Stop'; " +
-                "Get-NetAdapter | Where-Object Status -eq 'Up' | ForEach-Object { " +
-                "Set-DnsClientServerAddress -InterfaceIndex \$_.ifIndex -ServerAddresses ('127.0.0.1','::1') }; " +
-                "Clear-DnsClientCache"
+            "\$ErrorActionPreference = 'Stop'; \$n = 0; " +
+                "\$ids = Get-NetIPInterface -ConnectionState Connected | Where-Object { \$_.InterfaceAlias -notlike 'Loopback*' } | " +
+                "Select-Object -ExpandProperty InterfaceIndex -Unique; " +
+                "foreach (\$i in \$ids) { try { Set-DnsClientServerAddress -InterfaceIndex \$i -ServerAddresses ('127.0.0.1','::1'); \$n++ } " +
+                "catch { Write-Warning \"Skipped interface \$i\" } }; " +
+                "if (\$n -eq 0) { throw 'No connected network interface could be configured' }; " +
+                "Write-Output \"Configured \$n interface(s)\"; Clear-DnsClientCache"
 
         /** Fallback when no backup exists: return adapters that still point at 17π to automatic DNS. */
         const val RESET_LOOPBACK_SCRIPT =
@@ -88,27 +95,33 @@ class WindowsDnsConfigurator(
             entries.joinToString("\n") { "${it.interfaceIndex}|${it.family.code}|${it.servers.joinToString(",")}" }
 
         /**
-         * Per interface: if both families had no manual servers → reset to automatic (DHCP);
-         * otherwise set the saved servers. Our own loopback entries are never restored.
+         * Per interface: if neither family had manual servers → back to automatic (DHCP);
+         * otherwise exactly the saved servers. The backup is taken before 17π changes anything,
+         * so it holds only the user's own settings and is restored unchanged.
+         * Each interface is restored independently so one missing adapter cannot block the rest.
          */
         fun buildRestoreScript(entries: List<DnsBackupEntry>): String {
             val sb = StringBuilder("\$ErrorActionPreference = 'Continue'; ")
             entries.groupBy { it.interfaceIndex }.toSortedMap().forEach { (index, list) ->
-                val servers = list.flatMap { it.servers }.filter { it != "127.0.0.1" && it != "::1" && isIpLiteral(it) }
-                if (servers.isEmpty()) {
-                    sb.append("Set-DnsClientServerAddress -InterfaceIndex $index -ResetServerAddresses; ")
+                val servers = list.flatMap { it.servers }.filter(::isIpLiteral).distinct()
+                val cmd = if (servers.isEmpty()) {
+                    "Set-DnsClientServerAddress -InterfaceIndex $index -ResetServerAddresses"
                 } else {
-                    val quoted = servers.joinToString(",") { "'$it'" }
-                    sb.append("Set-DnsClientServerAddress -InterfaceIndex $index -ServerAddresses ($quoted); ")
+                    "Set-DnsClientServerAddress -InterfaceIndex $index -ServerAddresses (${servers.joinToString(",") { "'$it'" }})"
                 }
+                sb.append("try { $cmd -ErrorAction Stop } catch { Write-Warning 'Could not restore interface $index' }; ")
             }
             sb.append("Clear-DnsClientCache")
             return sb.toString()
         }
 
+        fun encode(script: String): String =
+            java.util.Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
+
         fun runPowerShell(script: String): Result<String> = runCatching {
             check(System.getProperty("os.name").startsWith("Windows")) { "Only available on Windows" }
-            val p = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
+            // -EncodedCommand (Base64 of UTF-16LE) avoids every Windows command-line quoting problem.
+            val p = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encode(script))
                 .redirectErrorStream(true)
                 .start()
             val out = p.inputStream.bufferedReader().readText()
