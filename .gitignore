@@ -20,3 +20,4 @@ google-services.json
 
 # Model binaries are added by the developer after checking the licence (see docs/ai/MODEL.md)
 app/src/main/assets/models/*.tflite
+desktop-app/resources/common/models/*.onnx

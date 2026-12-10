@@ -20,6 +20,9 @@ class WindowsDnsConfigurator(
     private val runner: (String) -> Result<String> = ::runPowerShell,
 ) {
 
+    /** True if 17π changed DNS settings and has not restored them yet. */
+    fun hasBackup(): Boolean = backupFile.exists()
+
     /** Saves current DNS settings (only if no backup exists yet), then points active adapters at 17π. */
     fun apply(): Result<Unit> = runCatching {
         if (!backupFile.exists()) {

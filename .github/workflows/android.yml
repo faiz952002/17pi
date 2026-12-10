@@ -279,3 +279,53 @@ jobs:
             desktop-ai/build/distributions/*.zip
             desktop-ai/build/reports/tests/
           if-no-files-found: ignore
+
+  windows-app:
+    name: Windows app (Compose Desktop + MSI)
+    runs-on: windows-latest
+    needs: model
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Bundle ONNX model into the app
+        uses: actions/download-artifact@v4
+        with:
+          name: nsfw-model-onnx
+          path: desktop-app/resources/common/models
+
+      - name: Tests, app image and MSI
+        shell: pwsh
+        run: |
+          ./gradlew.bat :desktop-app:test :desktop-app:createDistributable :desktop-app:packageMsi --stacktrace
+          if ($LASTEXITCODE -ne 0) { throw "desktop-app build failed" }
+          Get-ChildItem -Recurse desktop-app\build\compose\binaries -Include *.msi,*.exe | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: Smoke test the real app (window opens, model loads, clean exit)
+        shell: pwsh
+        run: |
+          $smoke = Join-Path $env:TEMP "17pi-smoke.txt"
+          Remove-Item $smoke -ErrorAction SilentlyContinue
+          $exe = Get-ChildItem -Recurse desktop-app\build\compose\binaries\main\app -Filter SeventeenPi.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -PassThru
+          $ok = $p.WaitForExit(90000)
+          if (-not $ok) { Stop-Process -Id $p.Id -Force; throw "app did not exit within 90 s" }
+          if (-not (Test-Path $smoke)) { throw "smoke file not written (exit code $($p.ExitCode))" }
+          $text = Get-Content $smoke
+          Write-Host $text
+          if ($text -notmatch "SMOKE OK model=Ready\(224\)") { throw "model not ready in packaged app" }
+
+      - name: Upload MSI
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 17pi-windows-msi
+          path: desktop-app/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: ignore
