@@ -72,8 +72,9 @@ def main():
         diff = float(np.max(np.abs(p - q)))
         worst = max(worst, diff)
         print(f"  {name:9s} onnx " + " ".join(f"{v:.3f}" for v in p) + f" | max diff vs tflite {diff:.4f}")
-    # TFLite is dynamic-range quantised, so small differences are expected.
-    assert worst < 0.08, f"ONNX and TFLite disagree too much (max diff {worst:.3f})"
+    # Android (float16 TFLite) and desktop (float32 ONNX) must make the same decisions:
+    # allow only tiny numeric differences.
+    assert worst < 0.03, f"ONNX and TFLite disagree too much (max diff {worst:.3f})"
 
     data = open(a.out, "rb").read()
     print(f"Wrote {a.out}: {len(data) / 1e6:.2f} MB, sha256 {hashlib.sha256(data).hexdigest()}, max diff vs TFLite {worst:.4f}")

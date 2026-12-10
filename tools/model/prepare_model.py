@@ -39,6 +39,16 @@ def find_h5(root):
     return None
 
 
+def fp16(conv):
+    """
+    Float16 weights: half the size of float32 and nearly identical outputs.
+    (Int8 dynamic-range quantisation was tried first and shifted probabilities by up to 0.10,
+    which is enough to flip decisions near the thresholds — caught by export_onnx.py.)
+    """
+    conv.optimizations = [tf.lite.Optimize.DEFAULT]
+    conv.target_spec.supported_types = [tf.float16]
+
+
 def convert(src):
     saved = find_saved_model(src)
     errors = []
@@ -46,7 +56,7 @@ def convert(src):
         print(f"Converting SavedModel: {saved}")
         try:
             conv = tf.lite.TFLiteConverter.from_saved_model(saved)
-            conv.optimizations = [tf.lite.Optimize.DEFAULT]  # dynamic-range quantisation
+            fp16(conv)
             return conv.convert()
         except Exception as e:  # fall through to Keras loading
             errors.append(f"from_saved_model: {e}")
@@ -58,7 +68,7 @@ def convert(src):
             print(f"Loading with Keras: {path}")
             model = tf.keras.models.load_model(path, custom_objects={"KerasLayer": hub.KerasLayer}, compile=False)
             conv = tf.lite.TFLiteConverter.from_keras_model(model)
-            conv.optimizations = [tf.lite.Optimize.DEFAULT]
+            fp16(conv)
             return conv.convert()
         except Exception as e:
             errors.append(f"keras {path}: {e}")
