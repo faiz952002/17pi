@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
@@ -18,6 +19,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.DisplayMetrics
+import android.view.Display
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -52,6 +55,7 @@ import kotlinx.coroutines.withContext
  *  - Apps that mark their windows secure (FLAG_SECURE: many banking, streaming and
  *    private-mode browser windows) appear black and cannot be analysed.
  *  - Detection takes ~1–3 s, so a frame can be briefly visible before the shield appears.
+ *  - Rotation is handled by resizing the capture surface.
  *  - Android may end the session (e.g. screen lock on some versions); it must then be restarted.
  */
 class ScreenGuardService : Service() {
@@ -59,6 +63,7 @@ class ScreenGuardService : Service() {
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null
+    private val captureLock = Any()
     private var scope: CoroutineScope? = null
     private val smoother = LiveFrameSmoother()
     private lateinit var overlay: ShieldOverlay
@@ -122,17 +127,23 @@ class ScreenGuardService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startCapture(mp: MediaProjection) {
-        val metrics = resources.displayMetrics
-        val fullW = metrics.widthPixels
-        val fullH = metrics.heightPixels
+    /** Capture size (low resolution, same aspect as the real display) and matching density. */
+    @Suppress("DEPRECATION")
+    private fun captureSize(): Triple<Int, Int, Int> {
+        val real = DisplayMetrics()
+        getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(real)
         val w = CAPTURE_WIDTH
-        val h = (CAPTURE_WIDTH.toFloat() * fullH / fullW).toInt().coerceAtLeast(1)
+        val h = (CAPTURE_WIDTH.toFloat() * real.heightPixels / real.widthPixels.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+        val dpi = (real.densityDpi * w / real.widthPixels.coerceAtLeast(1)).coerceAtLeast(60)
+        return Triple(w, h, dpi)
+    }
 
+    private fun startCapture(mp: MediaProjection) {
+        val (w, h, dpi) = captureSize()
         val ir = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
-        reader = ir
+        synchronized(captureLock) { reader = ir }
         display = mp.createVirtualDisplay(
-            "17pi-screen-guard", w, h, metrics.densityDpi / (fullW / w).coerceAtLeast(1),
+            "17pi-screen-guard", w, h, dpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.surface, null, null,
         )
 
@@ -143,7 +154,7 @@ class ScreenGuardService : Service() {
             while (isActive) {
                 delay(SAMPLE_INTERVAL_MS)
                 if (!power.isInteractive || overlay.isShowing) continue
-                val frame = grabFrame(ir) ?: continue
+                val frame = grabFrame() ?: continue
                 val decision = try {
                     container.mediaAnalyzer.analyzeBitmap(frame)
                 } finally {
@@ -155,7 +166,7 @@ class ScreenGuardService : Service() {
                 if (level != ProtectionLevel.ALLOW && level != before) {
                     container.stats.record(EventSource.SCREEN, level)
                     if (Settings.canDrawOverlays(this@ScreenGuardService)) {
-                        val preview = if (level == ProtectionLevel.BLUR) grabFrame(ir) else null
+                        val preview = if (level == ProtectionLevel.BLUR) grabFrame() else null
                         withContext(Dispatchers.Main) { overlay.show(level, preview) }
                     }
                 }
@@ -163,9 +174,10 @@ class ScreenGuardService : Service() {
         }
     }
 
-    private fun grabFrame(ir: ImageReader): Bitmap? {
+    private fun grabFrame(): Bitmap? = synchronized(captureLock) {
+        val ir = reader ?: return null
         val image = try { ir.acquireLatestImage() } catch (e: Exception) { null } ?: return null
-        return try {
+        try {
             val plane = image.planes[0]
             val pixelStride = plane.pixelStride
             val rowPadding = plane.rowStride - pixelStride * image.width
@@ -181,11 +193,34 @@ class ScreenGuardService : Service() {
         }
     }
 
+    /**
+     * Rotation / display-size change: resize the virtual display and swap in a reader with the
+     * new aspect ratio, so frames are not squashed or cropped after the phone is turned.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val vd = display ?: return
+        val (w, h, dpi) = captureSize()
+        synchronized(captureLock) {
+            val old = reader
+            if (old != null && old.width == w && old.height == h) return
+            val ir = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
+            vd.resize(w, h, dpi)
+            vd.surface = ir.surface
+            reader = ir
+            old?.close()
+        }
+        smoother.reset()
+    }
+
     override fun onDestroy() {
         scope?.cancel()
         overlay.hide()
         display?.release()
-        reader?.close()
+        synchronized(captureLock) {
+            reader?.close()
+            reader = null
+        }
         projection?.stop()
         projection = null
         _isRunning.value = false

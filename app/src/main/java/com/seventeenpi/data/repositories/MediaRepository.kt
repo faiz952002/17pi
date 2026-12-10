@@ -9,6 +9,7 @@ import com.seventeenpi.core.security.LocalCrypto
 import com.seventeenpi.data.db.AppDatabase
 import com.seventeenpi.data.db.EventSource
 import com.seventeenpi.data.db.MediaItemEntity
+import com.seventeenpi.engine.PermanentProtection
 import com.seventeenpi.engine.ProtectionLevel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -45,7 +46,7 @@ class MediaRepository(
                 id = e.id,
                 uri = crypto.decrypt(e.encryptedUri)?.let(Uri::parse),
                 isVideo = e.isVideo,
-                level = runCatching { ProtectionLevel.valueOf(e.level) }.getOrDefault(ProtectionLevel.BLOCK),
+                level = PermanentProtection.parseStored(e.level) ?: ProtectionLevel.BLOCK,
                 analyzedAt = e.analyzedAt,
                 framesAnalysed = e.framesAnalysed,
             )
@@ -68,9 +69,10 @@ class MediaRepository(
 
         val hash = LocalCrypto.hash(uri.toString())
         val existing = db.media().byHash(hash)
-        // Permanent protection: a stored level is never relaxed by a later scan.
-        val oldLevel = existing?.level?.let { runCatching { ProtectionLevel.valueOf(it) }.getOrNull() }
-        val finalLevel = oldLevel?.stricter(newLevel) ?: newLevel
+        // Permanent protection: a stored level is never relaxed by a later scan,
+        // and an unreadable stored level fails closed to BLOCK.
+        val oldLevel = PermanentProtection.parseStored(existing?.level)
+        val finalLevel = PermanentProtection.merge(oldLevel, newLevel)
 
         db.media().upsert(
             MediaItemEntity(
@@ -83,7 +85,7 @@ class MediaRepository(
                 framesAnalysed = frames,
             ),
         )
-        if (existing == null || oldLevel != finalLevel) stats.record(EventSource.MEDIA, finalLevel)
+        if (PermanentProtection.shouldRecordEvent(oldLevel, finalLevel)) stats.record(EventSource.MEDIA, finalLevel)
         return ScanOutcome.Done(finalLevel)
     }
 

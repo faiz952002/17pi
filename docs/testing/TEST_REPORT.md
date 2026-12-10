@@ -1,10 +1,10 @@
 # Test report — Phase 1
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-10 (Phase 1.1)_
 
 ## Executed
 
-**`:core-engine` JVM unit tests — 33 run, 33 passed, 0 failed.**
+**`:core-engine` JVM unit tests — 41 run, 41 passed, 0 failed.**
 Run in the development container with the Kotlin 2.0.21 compiler and JUnit 4.13.2 (offline;
 not through Gradle). Re-run on your machine with `gradlew :core-engine:test`.
 
@@ -13,10 +13,20 @@ not through Gradle). Re-run on your machine with `gradlew :core-engine:test`.
 | ThresholdPolicyTest | 10 | normal / suggestive / explicit classification, medium-confidence blur, low-confidence allow (false-positive guard), inclusive boundaries, custom thresholds, invalid config rejected, 5-class label mapping |
 | VideoAggregationTest | 8 | clean video, empty video, single explicit frame does **not** block whole video, single suggestive frame ignored, consecutive explicit → block, ratio → block, sustained suggestive → blur, live smoother hysteresis |
 | DomainAndDnsTest | 13 | suffix matching, look-alike domains not blocked, allow-list wins, hosts-file parsing, Safe Search mapping, DNS query round-trip, sinkhole answer, malformed/response packets rejected, Safe Search answer records, filter verdicts, IPv4/UDP round-trip + header checksum, non-UDP/IPv6 ignored |
+| PermanentProtectionTest | 8 | blur/block never relaxed by re-scan, escalation allowed, stored level restored after restart, unreadable stored value fails closed to BLOCK, no double counting, display rules (BLOCK shows nothing, BLUR never shows original) |
 | SeedListTest | 2 | every seed line valid & unique; ordinary sites (wikipedia, google, youtube, quran.com…) not blocked |
 
 One real bug was found and fixed during this run: the list parser accepted malformed lines
 such as `bad host!` as the single-label domain `bad`.
+
+Phase 1.1 also fixed a gap: an unreadable stored level used to be treated as "no record" and
+could have been relaxed by a re-scan; it now fails closed to BLOCK.
+
+## Continuous integration (GitHub Actions)
+
+`.github/workflows/android.yml` runs on every push to `main`: engine tests, app unit tests,
+**debug APK build** (downloadable as the `17pi-debug-apk` artifact), lint, and the instrumented
+tests on an API 34 emulator. **It has not run yet** — the project is not on GitHub yet.
 
 ## Written, NOT yet executed (need Android SDK + a phone)
 

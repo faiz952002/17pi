@@ -12,7 +12,7 @@ import com.seventeenpi.core.ai.ModelStatus
 import com.seventeenpi.core.security.PermanentBlur
 import com.seventeenpi.data.repositories.MediaItem
 import com.seventeenpi.data.repositories.ScanOutcome
-import com.seventeenpi.engine.ProtectionLevel
+import com.seventeenpi.engine.PermanentProtection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -72,12 +72,12 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun previewFor(item: MediaItem): Bitmap? = withContext(Dispatchers.IO) {
         val uri = item.uri ?: return@withContext null
-        if (item.level == ProtectionLevel.BLOCK) return@withContext null
+        if (!PermanentProtection.mayShowPreview(item.level)) return@withContext null
         val src = (if (item.isVideo) videoFrame(uri) else c.mediaAnalyzer.decodeSampled(uri, 512)) ?: return@withContext null
-        if (item.level == ProtectionLevel.BLUR) {
-            PermanentBlur.fromBitmap(src).also { src.recycle() }
-        } else {
+        if (PermanentProtection.mayShowOriginal(item.level)) {
             src
+        } else {
+            PermanentBlur.fromBitmap(src).also { src.recycle() }
         }
     }
 

@@ -46,6 +46,11 @@ gradlew :app:assembleDebug       # debug APK → app/build/outputs/apk/debug/
 gradlew :app:connectedDebugAndroidTest   # instrumented tests on the connected phone
 ```
 
+## Build on GitHub (no Android Studio needed)
+
+Push to a GitHub repository: the **Android CI** workflow builds and tests the app and attaches the
+debug APK to the run (Actions → latest run → Artifacts → `17pi-debug-apk`).
+
 ## Status
 
 Phase 1 (Android foundation) — see [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md) for exactly
