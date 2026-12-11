@@ -1,4 +1,7 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 // Phase 2.3 — 17π for Windows: Compose Desktop app.
 plugins {
@@ -31,8 +34,8 @@ val filterOnnxNatives by tasks.registering {
         target.delete()
         var kept = 0
         var dropped = 0
-        java.util.zip.ZipFile(source).use { zin ->
-            java.util.zip.ZipOutputStream(target.outputStream().buffered()).use { zout ->
+        ZipFile(source).use { zin ->
+            ZipOutputStream(target.outputStream().buffered()).use { zout ->
                 for (entry in zin.entries()) {
                     if (entry.isDirectory) continue
                     // Keep everything that is not a native library, and only the Windows natives.
@@ -41,7 +44,7 @@ val filterOnnxNatives by tasks.registering {
                         dropped++
                         continue
                     }
-                    zout.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                    zout.putNextEntry(ZipEntry(entry.name))
                     zin.getInputStream(entry).use { it.copyTo(zout) }
                     zout.closeEntry()
                     kept++
