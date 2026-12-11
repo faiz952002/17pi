@@ -55,7 +55,7 @@ can always remove it. The app will say this plainly. No kernel drivers in Phase 
 | 2.1 ✅ | `desktop-dns`: working DNS filter + configure/restore + CLI | JVM tests with a fake upstream; Windows CI run |
 | 2.2 ✅ | ONNX model export in CI + `desktop-ai` classifier | Done 2026-12-10: Windows CI, 6.7 ms/inference |
 | 2.3 ✅ | Compose Desktop app: dashboard, website protection control, privacy center, media scan | Done 2026-12-10: MSI built, packaged exe smoke-tested on Windows CI |
-| 2.3b | Shrink MSI (strip non-Windows ONNX natives, trim runtime) | Size check in CI |
+| 2.3b | Shrink MSI (strip non-Windows ONNX natives, trim runtime) | Size check in CI — code added (filtered ONNX jar + CI size warning); size result pending CI run |
 | 2.4 | Screen Guard for Windows | Manual test on a real PC |
 | 2.5 | MSI installer + service install/uninstall with DNS restore | Install/uninstall on Windows CI + real PC |
 

@@ -307,6 +307,12 @@ jobs:
           ./gradlew.bat :desktop-app:test :desktop-app:createDistributable :desktop-app:packageMsi --stacktrace
           if ($LASTEXITCODE -ne 0) { throw "desktop-app build failed" }
           Get-ChildItem -Recurse desktop-app\build\compose\binaries -Include *.msi,*.exe | Select-Object FullName, Length | Format-Table -AutoSize
+          $msi = Get-ChildItem -Recurse desktop-app\build\compose\binaries -Filter *.msi | Select-Object -First 1
+          if ($msi) {
+            $mb = [math]::Round($msi.Length / 1MB, 1)
+            Write-Host "MSI size: $mb MB (goal: under 100 MB)"
+            if ($mb -gt 100) { Write-Host "::warning::MSI is $mb MB, above the 100 MB goal" }
+          }
 
       - name: Smoke test the real app (window opens, model loads, clean exit)
         shell: pwsh
