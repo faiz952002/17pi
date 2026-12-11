@@ -86,6 +86,12 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.seventeenpi.desktop.app.MainKt"
+        // Phase 2.3b: ProGuard shrinks the release build (unused classes from Compose/Skiko and
+        // the JDK libraries). Release tasks are used for the MSI: packageReleaseMsi.
+        buildTypes.release.proguard {
+            isEnabled.set(true)
+            version.set("7.6.1")
+        }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "SeventeenPi"

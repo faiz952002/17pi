@@ -304,7 +304,7 @@ jobs:
       - name: Tests, app image and MSI
         shell: pwsh
         run: |
-          ./gradlew.bat :desktop-app:test :desktop-app:createDistributable :desktop-app:packageMsi --stacktrace
+          ./gradlew.bat :desktop-app:test :desktop-app:createReleaseDistributable :desktop-app:packageReleaseMsi --stacktrace
           if ($LASTEXITCODE -ne 0) { throw "desktop-app build failed" }
           Get-ChildItem -Recurse desktop-app\build\compose\binaries -Include *.msi,*.exe | Select-Object FullName, Length | Format-Table -AutoSize
           $msi = Get-ChildItem -Recurse desktop-app\build\compose\binaries -Filter *.msi | Select-Object -First 1
@@ -319,7 +319,7 @@ jobs:
         run: |
           $smoke = Join-Path $env:TEMP "17pi-smoke.txt"
           Remove-Item $smoke -ErrorAction SilentlyContinue
-          $exe = Get-ChildItem -Recurse desktop-app\build\compose\binaries\main\app -Filter SeventeenPi.exe | Select-Object -First 1
+          $exe = Get-ChildItem -Recurse desktop-app\build\compose\binaries -Filter SeventeenPi.exe | Select-Object -First 1
           $p = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -PassThru
           $ok = $p.WaitForExit(90000)
           if (-not $ok) { Stop-Process -Id $p.Id -Force; throw "app did not exit within 90 s" }
@@ -333,5 +333,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 17pi-windows-msi
-          path: desktop-app/build/compose/binaries/main/msi/*.msi
+          path: desktop-app/build/compose/binaries/main-release/msi/*.msi
           if-no-files-found: ignore
