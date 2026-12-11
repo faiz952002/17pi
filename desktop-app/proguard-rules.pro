@@ -5,3 +5,10 @@
 -keep class com.seventeenpi.** { *; }
 # kotlinx-datetime references optional serializer classes that are not shipped; they are never used here.
 -ignorewarnings
+# Compose Desktop finds its Main dispatcher (kotlinx-coroutines-swing) through ServiceLoader.
+# Without these rules the app starts but the UI thread never runs, so the smoke test hangs.
+-keep class kotlinx.coroutines.** { *; }
+-keep class * implements kotlinx.coroutines.internal.MainDispatcherFactory { *; }
+# Skia/Skiko draw the UI and load native libraries by name.
+-keep class org.jetbrains.skia.** { *; }
+-keep class org.jetbrains.skiko.** { *; }
