@@ -12,3 +12,6 @@
 # Skia/Skiko draw the UI and load native libraries by name.
 -keep class org.jetbrains.skia.** { *; }
 -keep class org.jetbrains.skiko.** { *; }
+# Shrink only: renaming and optimizing can break name-based lookups used by Compose and Skiko.
+-dontobfuscate
+-dontoptimize
