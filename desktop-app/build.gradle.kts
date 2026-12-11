@@ -79,7 +79,7 @@ dependencies {
     implementation(files(onnxWindowsJar).builtBy(filterOnnxNatives))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
-    implementation(compose.materialIcons)
+    implementation("org.jetbrains.compose.material:material-icons-core:${libs.versions.composeMultiplatform.get()}")
     testImplementation(libs.junit)
 }
 
