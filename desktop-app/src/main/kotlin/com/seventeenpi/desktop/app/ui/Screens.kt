@@ -23,12 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -87,11 +87,11 @@ val PiScheme = lightColorScheme(
 )
 
 enum class Page(val title: String, val icon: ImageVector) {
-    DASHBOARD("Dashboard", Icons.Outlined.Dashboard),
-    WEB("Website protection", Icons.Outlined.Language),
-    MEDIA("Media scan", Icons.Outlined.PhotoLibrary),
-    PRIVACY("Privacy center", Icons.Outlined.Lock),
-    ABOUT("About 17π", Icons.Outlined.Info),
+    DASHBOARD("Dashboard", Icons.Filled.Dashboard),
+    WEB("Website protection", Icons.Filled.Language),
+    MEDIA("Media scan", Icons.Filled.PhotoLibrary),
+    PRIVACY("Privacy center", Icons.Filled.Lock),
+    ABOUT("About 17π", Icons.Filled.Info),
 }
 
 @Composable
@@ -299,7 +299,7 @@ private fun ScanRow(item: ScanItem) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(96.dp).clip(RoundedCornerShape(14.dp)).background(if (item.level == ProtectionLevel.BLOCK) Pi.GreenDark else Pi.GreenSoft), contentAlignment = Alignment.Center) {
                 when {
-                    item.level == ProtectionLevel.BLOCK -> Icon(Icons.Outlined.Block, "Blocked", tint = Color.White)
+                    item.level == ProtectionLevel.BLOCK -> Icon(Icons.Filled.Block, "Blocked", tint = Color.White)
                     item.preview != null -> Image(item.preview, null, contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp))
                 }
             }
