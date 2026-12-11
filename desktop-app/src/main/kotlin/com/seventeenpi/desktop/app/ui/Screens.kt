@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -89,7 +89,7 @@ val PiScheme = lightColorScheme(
 enum class Page(val title: String, val icon: ImageVector) {
     DASHBOARD("Dashboard", Icons.Filled.Home),
     WEB("Website protection", Icons.Filled.Settings),
-    MEDIA("Media scan", Icons.Filled.Visibility),
+    MEDIA("Media scan", Icons.Filled.Search),
     PRIVACY("Privacy center", Icons.Filled.Lock),
     ABOUT("About 17π", Icons.Filled.Info),
 }
