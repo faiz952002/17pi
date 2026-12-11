@@ -91,6 +91,7 @@ compose.desktop {
         buildTypes.release.proguard {
             isEnabled.set(true)
             version.set("7.6.1")
+            configurationFiles.from(project.file("proguard-rules.pro"))
         }
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
