@@ -2,6 +2,12 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.TaskAction
 
 // Phase 2.3 — 17π for Windows: Compose Desktop app.
 plugins {
@@ -24,18 +30,24 @@ configurations.matching { it.name != onnxResolve.name }.configureEach {
 
 val onnxWindowsJar = layout.buildDirectory.file("onnx/onnxruntime-windows-only.jar")
 
-val filterOnnxNatives by tasks.registering {
-    inputs.files(onnxResolve)
-    outputs.file(onnxWindowsJar)
-    doLast {
-        val source = onnxResolve.singleFile
-        val target = onnxWindowsJar.get().asFile
-        target.parentFile.mkdirs()
-        target.delete()
+// A typed task (not a lambda) so the configuration cache can serialize it.
+abstract class FilterOnnxNativesTask : DefaultTask() {
+    @get:InputFiles
+    abstract val source: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val target: RegularFileProperty
+
+    @TaskAction
+    fun filter() {
+        val input = source.singleFile
+        val out = target.get().asFile
+        out.parentFile.mkdirs()
+        out.delete()
         var kept = 0
         var dropped = 0
-        ZipFile(source).use { zin ->
-            ZipOutputStream(target.outputStream().buffered()).use { zout ->
+        ZipFile(input).use { zin ->
+            ZipOutputStream(out.outputStream().buffered()).use { zout ->
                 for (entry in zin.entries()) {
                     if (entry.isDirectory) continue
                     // Keep everything that is not a native library, and only the Windows natives.
@@ -51,8 +63,13 @@ val filterOnnxNatives by tasks.registering {
                 }
             }
         }
-        logger.lifecycle("ONNX Runtime: kept $kept entries, dropped $dropped non-Windows native entries -> ${target.name} (${target.length() / 1024 / 1024} MB)")
+        logger.lifecycle("ONNX Runtime: kept $kept entries, dropped $dropped non-Windows native entries -> ${out.name} (${out.length() / 1024 / 1024} MB)")
     }
+}
+
+val filterOnnxNatives by tasks.registering(FilterOnnxNativesTask::class) {
+    source.from(onnxResolve)
+    target.set(onnxWindowsJar)
 }
 
 dependencies {
