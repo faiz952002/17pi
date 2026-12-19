@@ -18,3 +18,4 @@
 # JNA (Screen Guard) builds proxies for library interfaces and loads its native dispatcher by name.
 -keep class com.sun.jna.** { *; }
 -keep interface com.sun.jna.** { *; }
+# The service main / handler are JNA callbacks (com.sun.jna is kept above; app classes are kept by com.seventeenpi.**).

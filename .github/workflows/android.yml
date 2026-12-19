@@ -342,6 +342,56 @@ jobs:
           Write-Host $text
           if ($text -notmatch "GUARD OK") { throw "Screen Guard self-test failed" }
 
+      - name: Background service end-to-end (install, boot path, app start, stop, uninstall)
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem -Recurse desktop-app\build\compose\binaries -Filter SeventeenPi.exe | Select-Object -First 1).FullName
+          $statusFile = Join-Path $env:ProgramData "17pi\service-status.properties"
+          $logFile = Join-Path $env:ProgramData "17pi\service.log"
+          function Loopback { @(Get-DnsClientServerAddress | Where-Object { $_.ServerAddresses -contains '127.0.0.1' -or $_.ServerAddresses -contains '::1' }).Count }
+          function WaitApplied { for ($i = 0; $i -lt 45; $i++) { $t = Get-Content $statusFile -Raw -ErrorAction SilentlyContinue; if ($t -match 'state=RUNNING' -and $t -match 'dnsApplied=true') { return $true }; Start-Sleep 1 }; return $false }
+          function CheckFiltering {
+            Clear-DnsClientCache
+            $b = Resolve-DnsName www.pornhub.com -Type A -DnsOnly -ErrorAction Stop
+            if (($b | Where-Object Type -eq 'A').IPAddress -ne '0.0.0.0') { throw "explicit domain was not blocked" }
+            $ok = Resolve-DnsName wikipedia.org -Type A -DnsOnly -ErrorAction Stop
+            if (-not ($ok | Where-Object { $_.Type -eq 'A' -and $_.IPAddress -ne '0.0.0.0' })) { throw "normal domain did not resolve" }
+          }
+          if ((Loopback) -ne 0) { throw "precondition: DNS already points at 17pi" }
+
+          Write-Host "== install"
+          $p = Start-Process $exe -ArgumentList '--install-service','--safe-search=true','--upstream=FAMILY' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content $logFile -ErrorAction SilentlyContinue; throw "install failed ($($p.ExitCode))" }
+          $svc = Get-Service SeventeenPiDns
+          Write-Host "service: $($svc.Status), start type $($svc.StartType)"
+          if ($svc.StartType -ne 'Automatic') { throw "service does not start with Windows" }
+          if (-not (WaitApplied)) { Get-Content $statusFile -ErrorAction SilentlyContinue; Get-Content $logFile; throw "service never applied DNS" }
+          if ((Loopback) -eq 0) { throw "DNS not pointed at 17pi" }
+          CheckFiltering
+          Write-Host "filtering through the service: OK"
+
+          Write-Host "== opening the app must not undo the service"
+          $s = Start-Process $exe -ArgumentList "--smoke-test" -PassThru
+          if (-not $s.WaitForExit(90000)) { Stop-Process -Id $s.Id -Force; throw "app did not exit" }
+          if ((Loopback) -eq 0) { throw "app start restored DNS while the service was running" }
+          CheckFiltering
+
+          Write-Host "== stop restores DNS, start (like boot) applies it again"
+          Stop-Service SeventeenPiDns
+          if ((Loopback) -ne 0) { throw "stopping the service left DNS pointing at 17pi" }
+          Start-Service SeventeenPiDns
+          if (-not (WaitApplied)) { throw "service did not re-apply after restart" }
+          CheckFiltering
+
+          Write-Host "== uninstall"
+          $u = Start-Process $exe -ArgumentList '--uninstall-service' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { Get-Content $logFile; throw "uninstall failed ($($u.ExitCode))" }
+          if (Get-Service SeventeenPiDns -ErrorAction SilentlyContinue) { throw "service still installed" }
+          if ((Loopback) -ne 0) { throw "uninstall left DNS pointing at 17pi" }
+          if (Test-Path (Join-Path $env:ProgramData "17pi\dns-backup.txt")) { throw "backup not cleared" }
+          Write-Host "--- service.log"; Get-Content $logFile
+          Write-Host "SERVICE E2E OK"
+
       - name: Upload MSI
         if: always()
         uses: actions/upload-artifact@v4

@@ -14,6 +14,10 @@ import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import kotlin.system.exitProcess
+import com.seventeenpi.desktop.app.service.ServiceConfig
+import com.seventeenpi.desktop.app.service.ServiceInstaller
+import com.seventeenpi.desktop.app.service.ServiceLog
+import com.seventeenpi.desktop.app.service.WindowsServiceHost
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.seventeenpi.desktop.app.ui.AppUi
@@ -23,6 +27,16 @@ import java.io.File
 
 fun main(args: Array<String>) {
     val smokeTest = "--smoke-test" in args
+    // Phase 2.5: the same launcher is the Windows service and its installer. No window, no AI model here.
+    when {
+        "--service" in args -> exitProcess(WindowsServiceHost.run())
+        "--install-service" in args -> exitProcess(
+            ServiceInstaller.install(ServiceConfig.fromArgs(args)).fold({ 0 }, { ServiceLog.write("install failed: ${it.message}"); 1 }),
+        )
+        "--uninstall-service" in args -> exitProcess(
+            ServiceInstaller.uninstall().fold({ 0 }, { ServiceLog.write("uninstall failed: ${it.message}"); 1 }),
+        )
+    }
     val controller = AppController()
     if ("--guard-test" in args) {
         // CI check for Screen Guard on a real Windows desktop; writes %TEMP%\17pi-guard.txt.

@@ -42,7 +42,7 @@ class WindowsDnsConfiguratorTest {
         )
         assertTrue(script.contains("-InterfaceIndex 12 -ServerAddresses ('192.168.1.1','127.0.0.1','2001:db8::53')"))
         assertTrue(script.contains("-InterfaceIndex 14 -ServerAddresses ('168.63.129.16')"))
-        assertTrue("each interface restored independently", script.split("try {").size - 1 == 2)
+        assertTrue("each interface restored independently", script.split("Could not restore interface").size - 1 == 2)
         assertTrue(script.endsWith("Clear-DnsClientCache"))
     }
 
@@ -113,5 +113,16 @@ class WindowsDnsConfiguratorTest {
         assertTrue(m.blockedCount >= 30)
         assertTrue(m.isBlocked("www.pornhub.com"))
         assertFalse(m.isBlocked("wikipedia.org"))
+    }
+
+    @Test fun restoreResetsOnlyNewAdaptersStillPointingAt17pi() {
+        val script = WindowsDnsConfigurator.buildRestoreScript(
+            listOf(DnsBackupEntry(12, DnsBackupEntry.Family.IPV4, listOf("127.0.0.1")), DnsBackupEntry(3, DnsBackupEntry.Family.IPV4, emptyList())),
+        )
+        assertTrue(script.contains("\$saved = @(3,12)"))
+        assertTrue(script.contains("\$saved -notcontains \$_.InterfaceIndex"))
+        // The user's own loopback server on interface 12 is restored exactly, not reset.
+        assertTrue(script.contains("-InterfaceIndex 12 -ServerAddresses ('127.0.0.1')"))
+        assertTrue(script.trimEnd().endsWith("Clear-DnsClientCache"))
     }
 }

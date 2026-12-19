@@ -20,19 +20,17 @@ import com.seventeenpi.desktop.app.core.WebsiteProtection
 import com.seventeenpi.desktop.app.core.FrameDecider
 import com.seventeenpi.desktop.app.guard.GuardStatus
 import com.seventeenpi.desktop.app.guard.ScreenGuardService
-import com.seventeenpi.desktop.dns.DnsProxyServer
-import com.seventeenpi.desktop.dns.UpstreamClient
+import com.seventeenpi.desktop.app.service.DnsFilterFactory
+import com.seventeenpi.desktop.app.service.ServiceInstaller
+import com.seventeenpi.desktop.app.service.ServicePaths
+import com.seventeenpi.desktop.app.service.ServiceStatus
 import com.seventeenpi.desktop.dns.UpstreamPreset
 import com.seventeenpi.desktop.dns.WindowsDnsConfigurator
-import com.seventeenpi.engine.DomainMatcher
 import com.seventeenpi.engine.PermanentProtection
 import com.seventeenpi.engine.ProtectionLevel
 import com.seventeenpi.engine.ThresholdPolicy
-import com.seventeenpi.engine.dns.DnsFilter
 import java.awt.image.BufferedImage
 import java.io.File
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import javax.imageio.ImageIO
 
 data class ScanItem(val name: String, val level: ProtectionLevel?, val preview: ImageBitmap?, val note: String? = null)
@@ -62,6 +60,13 @@ class AppController {
     var totalsVersion by mutableStateOf(0)
         private set
 
+    /** Background service (Phase 2.5): read from its status file, numbers only. */
+    var service by mutableStateOf(ServiceStatus.read(ServicePaths.status()))
+        private set
+    var serviceMessage by mutableStateOf<String?>(null)
+        private set
+    val serviceRunning get() = service.isRunning()
+
     val web = WebsiteProtection(
         dns = object : DnsSettings {
             override fun apply() = configurator.apply()
@@ -86,7 +91,8 @@ class AppController {
         private set
 
     init {
-        if (isWindows() && web.recoverOnStartup()) startupNote = web.state().message
+        // While the background service is running, DNS pointing at 17π is intended: do not "recover" it.
+        if (isWindows() && !serviceRunning && web.recoverOnStartup()) startupNote = web.state().message
         // Safety net: if the JVM exits any other way, put Windows DNS back.
         Runtime.getRuntime().addShutdownHook(Thread { if (web.isOn) shutdown() })
     }
@@ -94,6 +100,17 @@ class AppController {
     fun refresh() {
         webState = web.state()
         guardStatus = guard?.status() ?: GuardStatus()
+        service = ServiceStatus.read(ServicePaths.status())
+    }
+
+    /** Installs (or removes) the background service; Windows asks the user for permission first. */
+    fun setBackgroundService(install: Boolean) {
+        if (install && web.isOn) setWebsiteProtection(false) // the service takes over port 53
+        val args = if (install) listOf("--install-service", "--safe-search=$safeSearch", "--upstream=${upstream.name}") else listOf("--uninstall-service")
+        val r = ServiceInstaller.runElevated(args)
+        serviceMessage = r.exceptionOrNull()?.message
+            ?: if (install) "Background protection installed. It starts with Windows, before anyone signs in." else "Background protection removed. Your DNS settings were restored."
+        refresh()
     }
 
     fun setScreenGuard(on: Boolean) {
@@ -107,6 +124,7 @@ class AppController {
     }
 
     fun setWebsiteProtection(on: Boolean) {
+        if (on && serviceRunning) return // the background service is already protecting this PC
         if (on) web.enable() else {
             val blocked = web.state().stats.blocked
             if (web.disable().isSuccess) counters.add(Counters.WEB_BLOCKED, blocked)
@@ -124,16 +142,7 @@ class AppController {
         (model as? ModelState.Ready)?.classifier?.close()
     }
 
-    private fun startFilter(): RunningFilter {
-        val domains = ArrayList<String>()
-        javaClass.getResourceAsStream("/seed.txt")?.bufferedReader()?.useLines { domains += DomainMatcher.parseList(it) }
-        val listen = listOf("127.0.0.1", "::1").map { InetSocketAddress(InetAddress.getByName(it), 53) }
-        val server = DnsProxyServer(listen, DnsFilter(DomainMatcher(domains), safeSearch), UpstreamClient.of(upstream.servers)).start()
-        return object : RunningFilter {
-            override val stats get() = server.stats
-            override fun close() = server.close()
-        }
-    }
+    private fun startFilter(): RunningFilter = DnsFilterFactory.start(safeSearch, upstream)
 
     /** Scans the chosen files on this PC. Files are only read. */
     fun scan(files: List<File>) {

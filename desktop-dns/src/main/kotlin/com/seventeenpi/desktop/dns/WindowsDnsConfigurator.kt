@@ -114,6 +114,13 @@ class WindowsDnsConfigurator(
                 }
                 sb.append("try { $cmd -ErrorAction Stop } catch { Write-Warning 'Could not restore interface $index' }; ")
             }
+            // Adapters that appeared after the backup (new Wi-Fi, VPN) and were pointed at 17π have no
+            // saved settings: return them to automatic DNS. Saved adapters are never touched here, so a
+            // user's own loopback resolver stays as it was.
+            val saved = entries.map { it.interfaceIndex }.distinct().sorted()
+            sb.append("\$saved = @(${saved.joinToString(",")}); ")
+            sb.append("Get-DnsClientServerAddress | Where-Object { (\$saved -notcontains \$_.InterfaceIndex) -and (\$_.ServerAddresses -contains '127.0.0.1' -or \$_.ServerAddresses -contains '::1') } | ")
+            sb.append("ForEach-Object { try { Set-DnsClientServerAddress -InterfaceIndex \$_.InterfaceIndex -ResetServerAddresses -ErrorAction Stop } catch { Write-Warning 'Could not reset a new interface' } }; ")
             sb.append("Clear-DnsClientCache")
             return sb.toString()
         }

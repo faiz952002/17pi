@@ -179,12 +179,13 @@ private fun StatusLine(title: String, value: String, on: Boolean?, onClick: (() 
 private fun Dashboard(c: AppController, go: (Page) -> Unit) {
     val w = c.webState
     @Suppress("UNUSED_VARIABLE") val v = c.totalsVersion // re-read counters when they change
-    val on = w.status == WebStatus.ON
+    val svc = c.serviceRunning
+    val on = w.status == WebStatus.ON || svc
     val hero by animateColorAsState(if (on) Pi.Green else Color.White, tween(400))
     Surface(shape = RoundedCornerShape(20.dp), color = hero, modifier = Modifier.fillMaxWidth().clickable { go(Page.WEB) }) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (on) "PROTECTION ON" else "PROTECTION OFF", fontSize = 12.sp, color = if (on) Color.White else Pi.Muted)
-            Text(if (on) "Website protection is running" else "Website protection is off", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else Pi.Ink)
+            Text(if (svc) "Background protection is running" else if (on) "Website protection is running" else "Website protection is off", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else Pi.Ink)
             Text(
                 if (on) "Explicit websites are blocked for every browser that uses Windows DNS." else "Click to switch it on. Needs 17π to be run as administrator.",
                 color = if (on) Color.White.copy(alpha = 0.85f) else Pi.Muted,
@@ -193,7 +194,7 @@ private fun Dashboard(c: AppController, go: (Page) -> Unit) {
     }
     Card {
         Row(Modifier.fillMaxWidth()) {
-            Big((c.counters.get(Counters.WEB_BLOCKED) + w.stats.blocked).toString(), "Websites blocked", Modifier.weight(1f))
+            Big((c.counters.get(Counters.WEB_BLOCKED) + w.stats.blocked + (if (svc) c.service.blocked else 0)).toString(), "Websites blocked", Modifier.weight(1f))
             Big(c.counters.get(Counters.MEDIA_BLOCKED).toString(), "Images blocked", Modifier.weight(1f))
             Big(c.counters.get(Counters.MEDIA_BLURRED).toString(), "Images blurred", Modifier.weight(1f))
         }
@@ -304,9 +305,51 @@ private fun WebsitePage(c: AppController) {
             }
         }
     }
+    ServiceCard(c)
     Card {
         Text("What this cannot cover", fontWeight = FontWeight.SemiBold)
-        Note("Browsers with their own encrypted DNS (for example Firefox DNS-over-HTTPS), VPN apps, and anyone with administrator rights who changes the settings. The browser extension (Phase 3) and the Windows service (milestone 2.5) narrow these gaps.")
+        Note("Browsers with their own encrypted DNS (for example Firefox DNS-over-HTTPS), VPN apps, and anyone with administrator rights who changes the settings or stops the service. The browser extension (Phase 3) narrows these gaps.")
+    }
+}
+
+@Composable
+private fun ServiceCard(c: AppController) {
+    val s = c.service
+    val running = c.serviceRunning
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    fun act(install: Boolean) {
+        busy = true
+        scope.launch {
+            withContext(Dispatchers.IO) { c.setBackgroundService(install) }
+            busy = false
+        }
+    }
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Background protection (Windows service)", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Note("Keeps website protection on from the moment Windows starts, even when the 17π window is closed and before anyone signs in. Windows will ask for administrator permission.")
+            }
+            Box(Modifier.size(10.dp).clip(CircleShape).background(if (running) Pi.Green else Pi.Off))
+        }
+        Note(
+            when {
+                running && s.dnsApplied -> "Running · this PC uses the 17π filter · ${s.blocked} blocked · ${s.safeSearch} Safe Search · ${s.forwarded} allowed"
+                running -> "Running · ${s.message ?: "waiting for a network connection"}"
+                else -> "Not running"
+            },
+        )
+        if (running) Note("While the service runs, the switch at the top is not needed; settings above apply the next time you install it.")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Pi.Green), onClick = { act(true) }) {
+                Text(if (running) "Reinstall with current settings" else "Install and start")
+            }
+            OutlinedButton(enabled = !busy, onClick = { act(false) }) { Text("Remove") }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        c.serviceMessage?.let { Note(it) }
+        Note("Before uninstalling 17π, press Remove here: it stops the service and restores your original DNS settings.")
     }
 }
 
