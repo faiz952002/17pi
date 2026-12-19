@@ -17,13 +17,15 @@ const images = {
   'orange.png': png(300, 200, () => [240, 150, 30, 255]), // stub: "suggestive"
   'later.png': png(300, 200, (x) => [200, 200, 255 - x / 2, 255]),
 };
-const page = `<!doctype html><title>17pi image test</title>
-<img id="sky" src="sky.png"><img id="paper" src="paper.png"><img id="grass" src="grass.png">
-<img id="tiny" src="tiny.png"><img id="slow" src="slow.png"><img id="red" src="red.png"><img id="orange" src="orange.png">`;
+// page.html?v=X gives every image address a ?v=X suffix, so a test can use images the model has not seen yet.
+const page = (v) => `<!doctype html><title>17pi image test</title>
+<img id="sky" src="sky.png${v}"><img id="paper" src="paper.png${v}"><img id="grass" src="grass.png${v}">
+<img id="tiny" src="tiny.png${v}"><img id="slow" src="slow.png${v}"><img id="red" src="red.png${v}"><img id="orange" src="orange.png${v}">`;
 
 const server = http.createServer(async (req, res) => {
-  const name = req.url.split('?')[0].slice(1);
-  if (name === '' || name === 'page.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(page); }
+  const [path, query] = req.url.split('?');
+  const name = path.slice(1);
+  if (name === '' || name === 'page.html') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(page(query ? '?' + query : '')); }
   if (name === 'slow.png') { await sleep(3000); res.writeHead(200, { 'content-type': 'image/png' }); return res.end(images['sky.png']); }
   if (images[name]) { res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'max-age=60' }); return res.end(images[name]); }
   res.writeHead(404); res.end();
