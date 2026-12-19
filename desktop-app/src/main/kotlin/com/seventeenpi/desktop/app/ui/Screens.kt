@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
@@ -89,6 +90,7 @@ val PiScheme = lightColorScheme(
 enum class Page(val title: String, val icon: ImageVector) {
     DASHBOARD("Dashboard", Icons.Filled.Home),
     WEB("Website protection", Icons.Filled.Settings),
+    GUARD("Screen Guard", Icons.Filled.CheckCircle),
     MEDIA("Media scan", Icons.Filled.Search),
     PRIVACY("Privacy center", Icons.Filled.Lock),
     ABOUT("About 17π", Icons.Filled.Info),
@@ -108,6 +110,7 @@ fun AppUi(c: AppController) {
             when (page) {
                 Page.DASHBOARD -> Dashboard(c) { page = it }
                 Page.WEB -> WebsitePage(c)
+                Page.GUARD -> GuardPage(c)
                 Page.MEDIA -> MediaPage(c)
                 Page.PRIVACY -> PrivacyPage(c)
                 Page.ABOUT -> AboutPage()
@@ -200,7 +203,54 @@ private fun Dashboard(c: AppController, go: (Page) -> Unit) {
         HorizontalDivider()
         StatusLine("AI engine", modelText(c.model), c.model is ModelState.Ready) { go(Page.MEDIA) }
         HorizontalDivider()
-        StatusLine("Screen Guard for Windows", "Coming in milestone 2.4", null)
+        val g = c.guardStatus
+        StatusLine("Screen Guard", if (g.running) "On · ${g.screens} screen(s) · ${c.counters.get(Counters.SCREEN_COVERED)} covers so far" else "Off", g.running) { go(Page.GUARD) }
+    }
+}
+
+@Composable
+private fun GuardPage(c: AppController) {
+    val g = c.guardStatus
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Cover explicit content on screen", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Note("17π looks at your screen twice a second with the AI model on this PC. Explicit content is covered completely, suggestive content is blurred. The cover goes away by itself when the content is gone.")
+            }
+            Switch(
+                checked = g.running, enabled = !busy && c.model is ModelState.Ready,
+                onCheckedChange = { want ->
+                    busy = true
+                    scope.launch {
+                        withContext(Dispatchers.IO) { c.setScreenGuard(want) }
+                        busy = false
+                    }
+                },
+            )
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        c.guardMessage?.let { Note(it, warn = true) }
+        if (c.model !is ModelState.Ready) Note(modelText(c.model), warn = true)
+        if (g.running) {
+            val now = when (g.level) {
+                ProtectionLevel.ALLOW -> "nothing covered"
+                ProtectionLevel.BLUR -> "blurring"
+                ProtectionLevel.BLOCK -> "covering explicit content"
+            }
+            Note("Now: $now · ${g.screens} screen(s) · ${g.framesAnalysed} frames checked · about ${g.avgFrameMs} ms per check")
+            g.error?.let { Note("Last error: $it", warn = true) }
+        }
+    }
+    Card {
+        Text("What you should know", fontWeight = FontWeight.SemiBold)
+        Note("• Nothing is saved: screen pictures stay in memory for the moment they are checked, are never written to disk and never leave this PC. Only the number of covers is counted.")
+        Note("• While Screen Guard is on, the 17π icon is shown in the system tray.")
+        Note("• Clicks pass through the cover, so you can still scroll or close what is underneath. The taskbar is never covered.")
+        if (g.running && !g.excludedFromCapture) Note("• This Windows version cannot hide the cover from screen capture, so 17π briefly lifts it every 4 seconds to check again. Windows 10 (2004) or newer avoids this.", warn = true)
+        if (g.running && !g.clickThrough) Note("• Clicks could not be made to pass through the cover on this PC.", warn = true)
+        Note("• Limits: about a second passes before the cover appears; protected video (Netflix and similar DRM players) shows black to 17π and is not checked; the AI can make mistakes in both directions.")
     }
 }
 

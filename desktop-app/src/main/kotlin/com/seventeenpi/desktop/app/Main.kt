@@ -4,7 +4,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.runtime.remember
+import com.seventeenpi.desktop.app.guard.GuardSelfTest
+import java.awt.Color
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import kotlin.system.exitProcess
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.seventeenpi.desktop.app.ui.AppUi
@@ -15,7 +24,17 @@ import java.io.File
 fun main(args: Array<String>) {
     val smokeTest = "--smoke-test" in args
     val controller = AppController()
+    if ("--guard-test" in args) {
+        // CI check for Screen Guard on a real Windows desktop; writes %TEMP%\17pi-guard.txt.
+        val code = GuardSelfTest.run(controller)
+        controller.shutdown()
+        exitProcess(code)
+    }
     application {
+        if (controller.guardStatus.running) {
+            val icon = remember { BitmapPainter(trayIcon().toComposeImageBitmap()) }
+            Tray(icon = icon, tooltip = "17π Screen Guard is on")
+        }
         Window(
             onCloseRequest = {
                 controller.shutdown() // restores Windows DNS before exiting
@@ -47,4 +66,17 @@ fun main(args: Array<String>) {
             }
         }
     }
+}
+
+/** A small green circle with "π" for the system tray. */
+private fun trayIcon(): BufferedImage = BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB).apply {
+    val g = createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+    g.color = Color(0x1B, 0x7F, 0x4C)
+    g.fillOval(0, 0, 32, 32)
+    g.color = Color.WHITE
+    g.font = java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, 20)
+    val w = g.fontMetrics.stringWidth("π")
+    g.drawString("π", (32 - w) / 2, 23)
+    g.dispose()
 }

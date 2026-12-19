@@ -77,6 +77,7 @@ dependencies {
     implementation(project(":desktop-dns"))
     implementation(project(":desktop-ai"))
     implementation(files(onnxWindowsJar).builtBy(filterOnnxNatives))
+    implementation(libs.jna) // Screen Guard: shield window styles (click-through, hidden from capture)
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation("org.jetbrains.compose.material:material-icons-core:${libs.versions.composeMultiplatform.get()}")

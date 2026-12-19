@@ -17,6 +17,9 @@ import com.seventeenpi.desktop.app.core.MediaLevelStore
 import com.seventeenpi.desktop.app.core.RunningFilter
 import com.seventeenpi.desktop.app.core.WebState
 import com.seventeenpi.desktop.app.core.WebsiteProtection
+import com.seventeenpi.desktop.app.core.FrameDecider
+import com.seventeenpi.desktop.app.guard.GuardStatus
+import com.seventeenpi.desktop.app.guard.ScreenGuardService
 import com.seventeenpi.desktop.dns.DnsProxyServer
 import com.seventeenpi.desktop.dns.UpstreamClient
 import com.seventeenpi.desktop.dns.UpstreamPreset
@@ -70,13 +73,38 @@ class AppController {
 
     val model: ModelState = loadModel()
 
+    /** Screen Guard (Phase 2.4). Needs the AI model; frames stay in memory only. */
+    private val guard: ScreenGuardService? = (model as? ModelState.Ready)?.let { ready ->
+        ScreenGuardService(FrameDecider({ ready.classifier.classify(it) }) { ThresholdPolicy(if (strict) STRICT else STANDARD) }) {
+            counters.add(Counters.SCREEN_COVERED, 1)
+            totalsVersion++
+        }
+    }
+    var guardStatus by mutableStateOf(GuardStatus())
+        private set
+    var guardMessage by mutableStateOf<String?>(null)
+        private set
+
     init {
         if (isWindows() && web.recoverOnStartup()) startupNote = web.state().message
         // Safety net: if the JVM exits any other way, put Windows DNS back.
         Runtime.getRuntime().addShutdownHook(Thread { if (web.isOn) shutdown() })
     }
 
-    fun refresh() { webState = web.state() }
+    fun refresh() {
+        webState = web.state()
+        guardStatus = guard?.status() ?: GuardStatus()
+    }
+
+    fun setScreenGuard(on: Boolean) {
+        val g = guard
+        guardMessage = when {
+            g == null -> "Screen Guard needs the AI model."
+            on -> g.start().exceptionOrNull()?.let { "Could not start Screen Guard: ${it.message}" }
+            else -> { g.stop(); null }
+        }
+        refresh()
+    }
 
     fun setWebsiteProtection(on: Boolean) {
         if (on) web.enable() else {
@@ -88,6 +116,7 @@ class AppController {
     }
 
     fun shutdown() {
+        guard?.stop()
         if (web.isOn) {
             val blocked = web.state().stats.blocked
             if (web.disable().isSuccess) counters.add(Counters.WEB_BLOCKED, blocked)

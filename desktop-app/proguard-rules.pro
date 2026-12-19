@@ -15,3 +15,6 @@
 # Shrink only: renaming and optimizing can break name-based lookups used by Compose and Skiko.
 -dontobfuscate
 -dontoptimize
+# JNA (Screen Guard) builds proxies for library interfaces and loads its native dispatcher by name.
+-keep class com.sun.jna.** { *; }
+-keep interface com.sun.jna.** { *; }

@@ -89,5 +89,6 @@ class Counters(private val file: File) {
         const val WEB_BLOCKED = "web.blocked"
         const val MEDIA_BLOCKED = "media.blocked"
         const val MEDIA_BLURRED = "media.blurred"
+        const val SCREEN_COVERED = "screen.covered"
     }
 }
