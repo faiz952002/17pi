@@ -57,7 +57,7 @@ can always remove it. The app will say this plainly. No kernel drivers in Phase 
 | 2.3 ✅ | Compose Desktop app: dashboard, website protection control, privacy center, media scan | Done 2026-12-10: MSI built, packaged exe smoke-tested on Windows CI |
 | 2.3b | Shrink MSI (strip non-Windows ONNX natives, trim runtime) | PARTIAL: MSI 211 → 127.6 MB (ONNX filtered to Windows natives, core icons, ProGuard shrink-only in release build; smoke test passes). Goal under 100 MB still open; next: trim JRE modules. Obfuscation/optimization broke the app (hang), so keep them off |
 | 2.4 | Screen Guard for Windows | ✅ CI (run 50543960501): 9 unit tests; packaged app self-test on windows-latest — shield hidden from capture (guard sees magenta test window under it), click-through on, 8 frames analysed with the real model, ~144 ms per check, no errors. Still needs: manual test on a real PC with real content, multi-monitor, high-DPI |
-| 2.5 | MSI installer + service install/uninstall with DNS restore | Install/uninstall on Windows CI + real PC |
+| 2.5 | Background Windows service + install/uninstall with DNS restore | ✅ CI: 7 service unit tests + 25 DNS tests; windows-latest E2E: install (auto start, LocalSystem), explicit domain → 0.0.0.0 and wikipedia resolves through the service, opening the app does not undo it, stop restores DNS, start re-applies, uninstall removes service and restores every adapter (IPv4 + IPv6). Found and fixed an IPv6 restore bug. Open: MSI uninstall does not remove the service by itself (press Remove first); real-PC reboot test; named-pipe control (status file used instead) |
 
 ## Resource budget (8 GB laptop)
 DNS service: target < 60 MB RAM, ~0 % CPU when idle. Screen Guard: one inference per second at
