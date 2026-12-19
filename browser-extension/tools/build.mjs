@@ -1,6 +1,6 @@
 // Builds the 17π extension for Chrome/Edge and Firefox into dist/. No dependencies.
 // The block list is the same seed list the Android and Windows apps use.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
@@ -10,7 +10,24 @@ import { parseList, blockRules, safeSearchRules, validate } from '../src/lib/rul
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src');
 const seed = join(root, '..', 'app', 'src', 'main', 'assets', 'blocklists', 'seed.txt');
-const PAGES = ['blocked.html', 'blocked.js', 'popup.html', 'popup.js', 'style.css'];
+const PAGES = ['blocked.html', 'blocked.js', 'popup.html', 'popup.js', 'style.css', 'content.js', 'background.js',
+  'offscreen.html', 'offscreen.js', 'lib/imagepolicy.js', 'icons/blocked-image.svg'];
+
+// Phase 3.2: the image model and ONNX Runtime Web. Required for a real build.
+const stub = process.env.PI17_STUB_AI === '1';
+const modelFile = process.env.PI17_MODEL || join(root, '..', 'desktop-app', 'resources', 'common', 'models', 'nsfw.onnx');
+const ortDist = process.env.PI17_ORT_DIST || join(root, 'node_modules', 'onnxruntime-web', 'dist');
+const ORT_FILES = ['ort.wasm.min.js', 'ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs'];
+if (!stub) {
+  if (!existsSync(modelFile)) throw new Error(`model not found: ${modelFile} (set PI17_MODEL)`);
+  const missing = ORT_FILES.filter((f) => !existsSync(join(ortDist, f)));
+  if (missing.length) {
+    const have = existsSync(ortDist) ? readdirSync(ortDist).join(', ') : 'no dist folder';
+    throw new Error(`ONNX Runtime Web files missing: ${missing.join(', ')} in ${ortDist} (have: ${have}). Run: npm install --no-save onnxruntime-web@1.20.1`);
+  }
+} else {
+  console.warn('*** PI17_STUB_AI=1: test build with a FAKE classifier. Never publish this build. ***');
+}
 
 const domains = parseList(readFileSync(seed, 'utf8'));
 if (domains.length < 10) throw new Error(`seed list too small (${domains.length})`);
@@ -19,9 +36,10 @@ const safe = validate(safeSearchRules());
 const base = JSON.parse(readFileSync(join(src, 'manifest.base.json'), 'utf8'));
 
 const targets = {
-  chrome: base,
+  chrome: { ...base, permissions: [...base.permissions, 'offscreen'], background: { service_worker: 'background.js' } },
   firefox: {
     ...base,
+    background: { scripts: ['ort/ort.wasm.min.js', 'lib/imagepolicy.js', 'classifier.js', 'background.js'] },
     browser_specific_settings: {
       gecko: {
         id: '17pi-extension@seventeenpi',
@@ -40,14 +58,26 @@ for (const [name, manifest] of Object.entries(targets)) {
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
   writeFileSync(join(out, 'rules', 'block.json'), JSON.stringify(block, null, 1));
   writeFileSync(join(out, 'rules', 'safesearch.json'), JSON.stringify(safe, null, 1));
+  mkdirSync(join(out, 'lib'), { recursive: true });
+  mkdirSync(join(out, 'ort'), { recursive: true });
+  mkdirSync(join(out, 'model'), { recursive: true });
   for (const f of PAGES) copyFileSync(join(src, f), join(out, f));
+  if (stub) {
+    copyFileSync(join(root, 'tools', 'stub-classifier.js'), join(out, 'classifier.js'));
+    writeFileSync(join(out, 'ort', 'ort.wasm.min.js'), '// stub build: no ONNX Runtime\n');
+  } else {
+    copyFileSync(join(src, 'classifier.js'), join(out, 'classifier.js'));
+    for (const f of ORT_FILES) copyFileSync(join(ortDist, f), join(out, 'ort', f));
+    copyFileSync(modelFile, join(out, 'model', 'nsfw.onnx'));
+  }
   for (const size of [16, 48, 128]) writeFileSync(join(out, 'icons', `icon${size}.png`), icon(size));
   const zip = join(root, 'dist', `17pi-extension-${name}-${manifest.version}.zip`);
   rmSync(zip, { force: true });
   if (existsSync('/usr/bin/zip') || process.platform !== 'win32') {
     try { execFileSync('zip', ['-qr', zip, '.'], { cwd: out }); } catch { console.warn('zip not available; skipped', zip); }
   }
-  console.log(`${name}: ${domains.length} blocked domains, ${block.length + safe.length} rules -> dist/${name}`);
+  const mb = (dirSize(out) / 1048576).toFixed(1);
+  console.log(`${name}: ${domains.length} blocked domains, ${block.length + safe.length} rules, ${stub ? 'STUB AI' : 'AI model + ONNX Runtime'}, ${mb} MB -> dist/${name}`);
 }
 
 /** A green circle with a white ring: the 17π mark, drawn without any image library. */
@@ -82,4 +112,10 @@ function crc32(buf) {
   let c = ~0;
   for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
   return ~c >>> 0;
+}
+
+function dirSize(d) {
+  let n = 0;
+  for (const f of readdirSync(d)) { const p = join(d, f); const st = statSync(p); n += st.isDirectory() ? dirSize(p) : st.size; }
+  return n;
 }

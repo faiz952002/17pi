@@ -14,8 +14,19 @@ async function render() {
     await chrome.declarativeNetRequest.updateEnabledRulesets(on ? { disableRulesetIds: RULESETS } : { enableRulesetIds: RULESETS });
     render();
   };
-  const { blockedCount = 0 } = await chrome.storage.local.get('blockedCount');
-  document.getElementById('count').textContent = String(blockedCount);
+  const st = await chrome.storage.local.get({ blockedCount: 0, imagesBlocked: 0, imagesBlurred: 0, imageAI: true, strict: false });
+  document.getElementById('count').textContent = String(st.blockedCount);
+  document.getElementById('imgBlocked').textContent = String(st.imagesBlocked);
+  document.getElementById('imgBlurred').textContent = String(st.imagesBlurred);
+  const ai = document.getElementById('imageAI');
+  const strict = document.getElementById('strict');
+  ai.checked = st.imageAI;
+  strict.checked = st.strict;
+  ai.onchange = async () => {
+    if (!ai.checked && !confirm('Stop checking images in this browser?')) { ai.checked = true; return; }
+    await chrome.storage.local.set({ imageAI: ai.checked });
+  };
+  strict.onchange = () => chrome.storage.local.set({ strict: strict.checked });
   const incognitoOk = await chrome.extension.isAllowedIncognitoAccess();
   document.getElementById('incognito').hidden = incognitoOk;
 }
