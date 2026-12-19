@@ -73,6 +73,7 @@ object WindowsServiceHost {
 
     // Kept in fields so the callbacks are never garbage-collected while Windows holds them.
     private val handler = Winsvc.HandlerEx { control, _, _, _ ->
+        ServiceLog.write("control $control received")
         if (control == CONTROL_STOP || control == CONTROL_SHUTDOWN) {
             report(STOP_PENDING, waitMs = 30_000)
             stopRequested.countDown()
@@ -110,11 +111,15 @@ object WindowsServiceHost {
             report(STOPPED, exitCode = ERROR_SERVICE_SPECIFIC)
             return
         }
+        // Safety net: if the JVM goes down any other way, DNS is still restored.
+        val hook = Thread { if (stopRequested.count > 0L) { ServiceLog.write("JVM exiting: restoring DNS"); protection.stop() } }
+        Runtime.getRuntime().addShutdownHook(hook)
         report(RUNNING)
         ServiceLog.write("running (dns applied=${protection.dnsApplied})")
         while (!stopRequested.await(5, TimeUnit.SECONDS)) {
             runCatching { protection.step() }.onFailure { ServiceLog.write("step error: ${it.message}") }
         }
+        ServiceLog.write("stopping: restoring DNS")
         val restored = protection.stop()
         ServiceLog.write(if (restored.isSuccess) "stopped, DNS restored" else "stopped, DNS restore FAILED: ${restored.exceptionOrNull()?.message}")
         report(STOPPED)

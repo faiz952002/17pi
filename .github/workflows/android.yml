@@ -358,6 +358,7 @@ jobs:
             if (-not ($ok | Where-Object { $_.Type -eq 'A' -and $_.IPAddress -ne '0.0.0.0' })) { throw "normal domain did not resolve" }
           }
           if ((Loopback) -ne 0) { throw "precondition: DNS already points at 17pi" }
+          try {
 
           Write-Host "== install"
           $p = Start-Process $exe -ArgumentList '--install-service','--safe-search=true','--upstream=FAMILY' -Wait -PassThru
@@ -389,8 +390,15 @@ jobs:
           if (Get-Service SeventeenPiDns -ErrorAction SilentlyContinue) { throw "service still installed" }
           if ((Loopback) -ne 0) { throw "uninstall left DNS pointing at 17pi" }
           if (Test-Path (Join-Path $env:ProgramData "17pi\dns-backup.txt")) { throw "backup not cleared" }
-          Write-Host "--- service.log"; Get-Content $logFile
           Write-Host "SERVICE E2E OK"
+          } finally {
+            Write-Host "--- service.log"; Get-Content $logFile -ErrorAction SilentlyContinue
+            Write-Host "--- status"; Get-Content $statusFile -ErrorAction SilentlyContinue
+            Write-Host "--- SCM events"; Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue | Where-Object Message -match '17pi' | Format-List TimeCreated, Id, Message
+            Write-Host "--- DNS"; Get-DnsClientServerAddress | Format-Table -AutoSize
+            # Never leave the runner without working DNS.
+            if (Get-Service SeventeenPiDns -ErrorAction SilentlyContinue) { Start-Process $exe -ArgumentList '--uninstall-service' -Wait }
+          }
 
       - name: Upload MSI
         if: always()
