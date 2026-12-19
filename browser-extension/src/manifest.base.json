@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "17π — Website protection",
+  "short_name": "17π",
+  "version": "0.3.1",
+  "description": "Blocks explicit websites and keeps Safe Search on, inside the browser. Nothing you visit is stored or sent anywhere.",
+  "permissions": ["declarativeNetRequest", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "block", "enabled": true, "path": "rules/block.json" },
+      { "id": "safesearch", "enabled": true, "path": "rules/safesearch.json" }
+    ]
+  },
+  "web_accessible_resources": [{ "resources": ["blocked.html", "blocked.js", "style.css", "icons/icon128.png"], "matches": ["<all_urls>"] }],
+  "action": { "default_popup": "popup.html", "default_title": "17π", "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" } },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

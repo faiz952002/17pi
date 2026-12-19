@@ -407,3 +407,34 @@ jobs:
           name: 17pi-windows-msi
           path: desktop-app/build/compose/binaries/main-release/msi/*.msi
           if-no-files-found: ignore
+
+  browser-extension:
+    name: Browser extension (Chrome/Edge + Firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests and build
+        working-directory: browser-extension
+        run: |
+          node --test test/*.test.mjs
+          node tools/build.mjs
+      - name: Firefox package lint (web-ext)
+        working-directory: browser-extension
+        run: npx --yes web-ext@8 lint --source-dir dist/firefox --self-hosted
+      - name: End-to-end in a real Chrome (Chrome for Testing)
+        working-directory: browser-extension
+        run: |
+          CHROME=$(npx --yes @puppeteer/browsers@2 install chrome@stable --path "$HOME/cft" | tail -1 | awk '{print $2}')
+          echo "Chrome: $CHROME"; "$CHROME" --version
+          node test/e2e.mjs "$CHROME"
+      - name: Upload extension packages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 17pi-browser-extension
+          path: browser-extension/dist/*.zip
+          if-no-files-found: ignore
