@@ -125,4 +125,21 @@ class WindowsDnsConfiguratorTest {
         assertTrue(script.contains("-InterfaceIndex 12 -ServerAddresses ('127.0.0.1')"))
         assertTrue(script.trimEnd().endsWith("Clear-DnsClientCache"))
     }
+
+    @Test fun familyWithoutSavedServersGoesBackToAutomatic() {
+        // Found by Windows CI: IPv4 had a server, IPv6 had none, and IPv6 stayed on ::1 after restore.
+        val script = WindowsDnsConfigurator.buildRestoreScript(
+            listOf(DnsBackupEntry(14, DnsBackupEntry.Family.IPV4, listOf("168.63.129.16")), DnsBackupEntry(14, DnsBackupEntry.Family.IPV6, emptyList())),
+        )
+        val reset = script.indexOf("-InterfaceIndex 14 -ResetServerAddresses")
+        val set = script.indexOf("-InterfaceIndex 14 -ServerAddresses ('168.63.129.16')")
+        assertTrue(reset >= 0 && set > reset)
+    }
+
+    @Test fun bothFamiliesSavedAreSetWithoutReset() {
+        val script = WindowsDnsConfigurator.buildRestoreScript(
+            listOf(DnsBackupEntry(9, DnsBackupEntry.Family.IPV4, listOf("192.168.1.1")), DnsBackupEntry(9, DnsBackupEntry.Family.IPV6, listOf("2001:db8::1"))),
+        )
+        assertFalse(script.contains("-InterfaceIndex 9 -ResetServerAddresses"))
+    }
 }

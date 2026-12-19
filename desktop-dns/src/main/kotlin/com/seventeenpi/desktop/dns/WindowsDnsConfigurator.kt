@@ -110,7 +110,11 @@ class WindowsDnsConfigurator(
                 val cmd = if (servers.isEmpty()) {
                     "Set-DnsClientServerAddress -InterfaceIndex $index -ResetServerAddresses"
                 } else {
-                    "Set-DnsClientServerAddress -InterfaceIndex $index -ServerAddresses (${servers.joinToString(",") { "'$it'" }})"
+                    val set = "Set-DnsClientServerAddress -InterfaceIndex $index -ServerAddresses (${servers.joinToString(",") { "'$it'" }})"
+                    // Setting servers only changes the families listed. If one family had no saved servers
+                    // (often IPv6), reset it to automatic first, or it would stay pointed at 17π (::1).
+                    val familyWithoutServers = DnsBackupEntry.Family.entries.any { f -> list.none { it.family == f && it.servers.isNotEmpty() } }
+                    if (familyWithoutServers) "Set-DnsClientServerAddress -InterfaceIndex $index -ResetServerAddresses -ErrorAction Stop; $set" else set
                 }
                 sb.append("try { $cmd -ErrorAction Stop } catch { Write-Warning 'Could not restore interface $index' }; ")
             }
