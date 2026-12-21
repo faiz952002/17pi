@@ -74,11 +74,15 @@ object SafeSearchRules {
         "youtubei.googleapis.com", "youtube.googleapis.com", "www.youtube-nocookie.com",
     )
 
-    /** Returns the safe hostname to resolve instead, or null if [host] is not rewritten. */
-    fun safeTargetFor(host: String): String? {
+    /**
+     * Returns the safe hostname to resolve instead, or null if [host] is not rewritten.
+     * [youtube] = false leaves YouTube alone (its Restricted Mode also hides all comments,
+     * so users can switch it separately from search engines).
+     */
+    fun safeTargetFor(host: String, youtube: Boolean = true): String? {
         val h = DomainMatcher.normalize(host) ?: return null
         return when {
-            h in youtubeHosts -> "restrict.youtube.com"
+            h in youtubeHosts -> if (youtube) "restrict.youtube.com" else null
             googleSearch.matches(h) -> "forcesafesearch.google.com"
             h == "www.bing.com" || h == "bing.com" -> "strict.bing.com"
             h == "duckduckgo.com" || h == "www.duckduckgo.com" -> "safe.duckduckgo.com"

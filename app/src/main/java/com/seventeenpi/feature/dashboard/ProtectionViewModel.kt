@@ -126,6 +126,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setSafeSearch(on: Boolean) = viewModelScope.launch { c.settings.setSafeSearch(on) }
+    fun setYouTubeRestricted(on: Boolean) = viewModelScope.launch { c.settings.setYouTubeRestricted(on) }
     fun setUpstream(u: UpstreamDns) = viewModelScope.launch { c.settings.setUpstream(u) }
     fun setSensitivity(s: Sensitivity) = viewModelScope.launch { c.settings.setSensitivity(s) }
 

@@ -137,4 +137,20 @@ class DomainAndDnsTest {
         val v6 = ByteArray(60).also { it[0] = 0x60 }
         assertNull(Ipv4UdpPacket.parse(v6, v6.size))
     }
+
+    @Test fun youTubeRestrictedModeIsSeparateFromSafeSearch() {
+        val matcher = DomainMatcher(listOf("blocked.example"))
+        fun v(f: DnsFilter, host: String) = f.evaluate(DnsMessage.parseQuery(DnsMessage.buildQuery(1, host, DnsMessage.TYPE_A))!!)
+        val ytOff = DnsFilter(matcher, safeSearchEnabled = true, youtubeRestricted = false)
+        assertEquals(DnsVerdict.Forward, v(ytOff, "www.youtube.com"))
+        assertEquals(DnsVerdict.Forward, v(ytOff, "youtubei.googleapis.com"))
+        assertEquals(DnsVerdict.SafeSearch("www.google.com", "forcesafesearch.google.com"), v(ytOff, "www.google.com"))
+        val ytOnly = DnsFilter(matcher, safeSearchEnabled = false, youtubeRestricted = true)
+        assertEquals(DnsVerdict.SafeSearch("www.youtube.com", "restrict.youtube.com"), v(ytOnly, "www.youtube.com"))
+        assertEquals(DnsVerdict.Forward, v(ytOnly, "www.google.com"))
+        // Default (desktop and older callers): YouTube follows Safe Search.
+        assertEquals(DnsVerdict.SafeSearch("m.youtube.com", "restrict.youtube.com"), v(DnsFilter(matcher, true), "m.youtube.com"))
+        // Blocking always wins.
+        assertEquals(DnsVerdict.Block("blocked.example"), v(ytOff, "blocked.example"))
+    }
 }

@@ -28,6 +28,7 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val websiteProtection: Boolean = false,
     val safeSearch: Boolean = true,
+    val youtubeRestricted: Boolean = true,
     val sensitivity: Sensitivity = Sensitivity.STANDARD,
     val upstream: UpstreamDns = UpstreamDns.FAMILY,
     val customBlocked: Set<String> = emptySet(),
@@ -45,6 +46,7 @@ class SettingsRepository(private val context: Context) {
         val onboarding = booleanPreferencesKey("onboarding_done")
         val website = booleanPreferencesKey("website_protection")
         val safeSearch = booleanPreferencesKey("safe_search")
+        val youtube = booleanPreferencesKey("youtube_restricted")
         val sensitivity = stringPreferencesKey("sensitivity")
         val upstream = stringPreferencesKey("upstream_dns")
         val blocked = stringSetPreferencesKey("custom_blocked")
@@ -59,6 +61,7 @@ class SettingsRepository(private val context: Context) {
         onboardingDone = this[Keys.onboarding] ?: false,
         websiteProtection = this[Keys.website] ?: false,
         safeSearch = this[Keys.safeSearch] ?: true,
+        youtubeRestricted = this[Keys.youtube] ?: true,
         sensitivity = runCatching { Sensitivity.valueOf(this[Keys.sensitivity] ?: "") }.getOrDefault(Sensitivity.STANDARD),
         upstream = runCatching { UpstreamDns.valueOf(this[Keys.upstream] ?: "") }.getOrDefault(UpstreamDns.FAMILY),
         customBlocked = this[Keys.blocked] ?: emptySet(),
@@ -68,6 +71,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOnboardingDone() = context.dataStore.edit { it[Keys.onboarding] = true }
     suspend fun setWebsiteProtection(on: Boolean) = context.dataStore.edit { it[Keys.website] = on }
     suspend fun setSafeSearch(on: Boolean) = context.dataStore.edit { it[Keys.safeSearch] = on }
+    suspend fun setYouTubeRestricted(on: Boolean) = context.dataStore.edit { it[Keys.youtube] = on }
     suspend fun setSensitivity(s: Sensitivity) = context.dataStore.edit { it[Keys.sensitivity] = s.name }
     suspend fun setUpstream(u: UpstreamDns) = context.dataStore.edit { it[Keys.upstream] = u.name }
 

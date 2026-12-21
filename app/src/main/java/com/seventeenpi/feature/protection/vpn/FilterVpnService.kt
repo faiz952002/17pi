@@ -96,17 +96,17 @@ class FilterVpnService : VpnService() {
             try {
                 // Build the filter before any packet can arrive.
                 val initial = container.settings.current()
-                filter.set(DnsFilter(container.blocklist.buildMatcher(initial), initial.safeSearch))
+                filter.set(DnsFilter(container.blocklist.buildMatcher(initial), initial.safeSearch, initial.youtubeRestricted))
                 resolver.set(UpstreamResolver(this@FilterVpnService, initial.upstream.servers))
 
                 // Rebuild it whenever relevant settings change.
                 launch {
                     container.settings.settings
-                        .map { Triple(it.customBlocked to it.customAllowed, it.safeSearch, it.upstream) }
+                        .map { listOf(it.customBlocked, it.customAllowed, it.safeSearch, it.youtubeRestricted, it.upstream) }
                         .distinctUntilChanged()
                         .collect {
                             val st = container.settings.current()
-                            filter.set(DnsFilter(container.blocklist.buildMatcher(st), st.safeSearch))
+                            filter.set(DnsFilter(container.blocklist.buildMatcher(st), st.safeSearch, st.youtubeRestricted))
                             resolver.set(UpstreamResolver(this@FilterVpnService, st.upstream.servers))
                         }
                 }

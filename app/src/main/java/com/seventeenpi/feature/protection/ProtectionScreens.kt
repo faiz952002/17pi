@@ -81,7 +81,8 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             }
             state.vpnError?.let { Note(it, warn = true) }
             Divider()
-            ToggleRow("Safe Search", "Forces Google, YouTube, Bing and DuckDuckGo into their strict modes", state.settings.safeSearch) { vm.setSafeSearch(it) }
+            ToggleRow("Safe Search", "Forces Google, Bing and DuckDuckGo into their strict modes", state.settings.safeSearch) { vm.setSafeSearch(it) }
+            ToggleRow("YouTube Restricted Mode", "Hides mature videos on YouTube. YouTube also hides all comments while it is on. Restart YouTube after changing this.", state.settings.youtubeRestricted) { vm.setYouTubeRestricted(it) }
             Note("Works in all browsers and apps that use Android's DNS. Apps with their own encrypted DNS, or a Private DNS setting, may bypass it — see Device status.")
         }
 
