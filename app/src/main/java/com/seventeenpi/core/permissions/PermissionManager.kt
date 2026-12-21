@@ -26,7 +26,7 @@ enum class PermissionKind(
     ),
     VPN(
         "Local VPN (website filter)",
-        "Creates a VPN that runs only on this phone. It checks website names (DNS) against the adult-domain list. Page content, passwords and messages are not read. Allowed lookups are sent to the resolver you choose in Settings.",
+        "Creates a VPN that runs only on this phone and receives only DNS lookups (website names). Each name is checked against the adult-site list on the phone. Emails, passwords, messages and page contents never pass through it, and no browsing history is kept. Allowed lookups go to the resolver chosen in Settings.",
         "Website protection",
         "Website protection",
     ),

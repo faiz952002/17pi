@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -58,7 +57,8 @@ class FilterVpnService : VpnService() {
     private var scope: CoroutineScope? = null
     private val filter = AtomicReference<DnsFilter?>(null)
     private val resolver = AtomicReference<UpstreamResolver?>(null)
-    private val lastCounted = ConcurrentHashMap<String, Long>()
+    // Duplicate-count guard: keyed by a hash of the name, so not even memory holds a list of domains.
+    private val lastCounted = ConcurrentHashMap<Int, Long>()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -173,8 +173,10 @@ class FilterVpnService : VpnService() {
                     runCatching { reply(pkt, DnsMessage.buildBlockedResponse(query)) }
                     countBlock(verdict.host)
                 }
-                is DnsVerdict.SafeSearch -> s.launch {
-                    forwardLimit.withPermit {
+                // At most MAX_INFLIGHT lookups wait for the resolver; beyond that answer SERVFAIL at once,
+                // so a flood of DNS queries from any app cannot exhaust memory.
+                is DnsVerdict.SafeSearch -> if (!forwardLimit.tryAcquire()) runCatching { reply(pkt, servFail(query)) } else s.launch {
+                    try {
                         val addrs = resolver.get()?.resolveSafeTarget(verdict.target).orEmpty()
                         val answer = if (addrs.isNotEmpty()) {
                             DnsMessage.buildResponse(query, ipv4Answers = addrs, ttlSeconds = 300)
@@ -182,13 +184,13 @@ class FilterVpnService : VpnService() {
                             DnsMessage.buildResponse(query, rcode = RCODE_SERVFAIL) // fail closed
                         }
                         runCatching { reply(pkt, answer) }
-                    }
+                    } finally { forwardLimit.release() }
                 }
-                DnsVerdict.Forward -> s.launch {
-                    forwardLimit.withPermit {
+                DnsVerdict.Forward -> if (!forwardLimit.tryAcquire()) runCatching { reply(pkt, servFail(query)) } else s.launch {
+                    try {
                         val answer = resolver.get()?.forward(pkt.payload) ?: servFail(query)
                         runCatching { reply(pkt, answer) }
-                    }
+                    } finally { forwardLimit.release() }
                 }
             }
         }
@@ -199,9 +201,10 @@ class FilterVpnService : VpnService() {
     /** Counts one block per domain per 30 s (apps retry lookups); the domain itself is not stored. */
     private fun countBlock(host: String) {
         val now = System.currentTimeMillis()
-        val prev = lastCounted[host]
+        val key = host.lowercase().hashCode()
+        val prev = lastCounted[key]
         if (prev != null && now - prev < 30_000) return
-        lastCounted[host] = now
+        lastCounted[key] = now
         if (lastCounted.size > 512) lastCounted.clear()
         scope?.launch { container.stats.record(EventSource.WEBSITE, ProtectionLevel.BLOCK) }
     }

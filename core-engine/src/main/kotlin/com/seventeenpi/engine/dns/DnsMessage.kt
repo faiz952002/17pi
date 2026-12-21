@@ -26,6 +26,45 @@ object DnsMessage {
     private const val HEADER = 12
 
     /** Returns null for anything that is not a well-formed single-question query. */
+    /**
+     * True only if [response] really answers [query]: same transaction ID, the response flag set,
+     * same opcode, one question, and the same question (name compared case-insensitively, type, class).
+     * Used to reject spoofed or stray UDP packets from the network.
+     */
+    fun isResponseTo(query: ByteArray, response: ByteArray): Boolean {
+        if (query.size < HEADER + 5 || response.size < HEADER + 5) return false
+        fun u16(b: ByteArray, p: Int) = ((b[p].toInt() and 0xFF) shl 8) or (b[p + 1].toInt() and 0xFF)
+        if (u16(query, 0) != u16(response, 0)) return false
+        val qf = u16(query, 2)
+        val rf = u16(response, 2)
+        if ((rf and 0x8000) == 0 || (qf and 0x8000) != 0) return false
+        if (((qf shr 11) and 0xF) != ((rf shr 11) and 0xF)) return false
+        if (u16(response, 4) != 1) return false
+        val qEnd = questionEnd(query) ?: return false
+        if (response.size < qEnd) return false
+        for (i in HEADER until qEnd) {
+            val x = query[i].toInt() and 0xFF
+            val y = response[i].toInt() and 0xFF
+            val lx = if (x in 'A'.code..'Z'.code) x + 32 else x
+            val ly = if (y in 'A'.code..'Z'.code) y + 32 else y
+            if (lx != ly) return false
+        }
+        return true
+    }
+
+    /** Offset just after the first question (name + type + class), or null if malformed or compressed. */
+    private fun questionEnd(msg: ByteArray): Int? {
+        var p = HEADER
+        while (true) {
+            if (p >= msg.size) return null
+            val len = msg[p].toInt() and 0xFF
+            if (len == 0) { p++; break }
+            if (len and 0xC0 != 0) return null
+            p += 1 + len
+        }
+        return if (p + 4 <= msg.size) p + 4 else null
+    }
+
     fun parseQuery(msg: ByteArray, offset: Int = 0, length: Int = msg.size - offset): DnsQuery? {
         if (length < HEADER + 5) return null
         val end = offset + length

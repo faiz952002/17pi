@@ -19,20 +19,32 @@ class UpstreamResolver(
     private val servers: List<InetAddress> = serverAddresses.map { InetAddress.getByName(it) } // literal IPs, no lookup
     private val safeCache = ConcurrentHashMap<String, Pair<Long, List<ByteArray>>>()
 
+    /**
+     * Sends [query] to the chosen resolver and returns its answer. A reply is accepted only if it comes
+     * from that server's port 53 and really answers this query (ID, flags and question match), so stray
+     * or spoofed packets are ignored. Each query uses a fresh socket (random source port).
+     */
     fun forward(query: ByteArray): ByteArray? {
         for (server in servers) {
             try {
                 DatagramSocket().use { socket ->
                     if (!service.protect(socket)) return@use
-                    socket.soTimeout = TIMEOUT_MS
                     socket.send(DatagramPacket(query, query.size, server, 53))
+                    val deadline = System.currentTimeMillis() + TIMEOUT_MS
                     val buf = ByteArray(4096)
-                    val resp = DatagramPacket(buf, buf.size)
-                    socket.receive(resp)
-                    return buf.copyOf(resp.length)
+                    while (true) {
+                        val left = deadline - System.currentTimeMillis()
+                        if (left <= 0) break
+                        socket.soTimeout = left.toInt()
+                        val resp = DatagramPacket(buf, buf.size)
+                        socket.receive(resp)
+                        if (resp.address != server || resp.port != 53) continue
+                        val answer = buf.copyOf(resp.length)
+                        if (DnsMessage.isResponseTo(query, answer)) return answer
+                    }
                 }
             } catch (_: Exception) {
-                // try the next server
+                // timeout or network error: try the next server
             }
         }
         return null

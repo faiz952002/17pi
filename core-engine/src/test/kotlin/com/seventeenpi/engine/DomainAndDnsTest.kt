@@ -153,4 +153,27 @@ class DomainAndDnsTest {
         // Blocking always wins.
         assertEquals(DnsVerdict.Block("blocked.example"), v(ytOff, "blocked.example"))
     }
+
+    @Test fun upstreamResponsesAreValidated() {
+        val q = DnsMessage.buildQuery(0x1234, "Example.COM", DnsMessage.TYPE_A)
+        val parsed = DnsMessage.parseQuery(q)!!
+        val good = DnsMessage.buildResponse(parsed, ipv4Answers = listOf(byteArrayOf(1, 2, 3, 4)))
+        assertTrue(DnsMessage.isResponseTo(q, good))
+        // Wrong transaction ID (a spoofing attempt has to guess it).
+        val wrongId = good.copyOf().also { it[1] = 0x35 }
+        assertFalse(DnsMessage.isResponseTo(q, wrongId))
+        // A query echoed back is not a response.
+        assertFalse(DnsMessage.isResponseTo(q, q))
+        // Answer for a different name.
+        val other = DnsMessage.buildResponse(DnsMessage.parseQuery(DnsMessage.buildQuery(0x1234, "evil.com", 1))!!, ipv4Answers = listOf(byteArrayOf(6, 6, 6, 6)))
+        assertFalse(DnsMessage.isResponseTo(q, other))
+        // Different type.
+        val aaaa = DnsMessage.buildResponse(DnsMessage.parseQuery(DnsMessage.buildQuery(0x1234, "example.com", DnsMessage.TYPE_AAAA))!!)
+        assertFalse(DnsMessage.isResponseTo(q, aaaa))
+        // Case differences in the name are fine (resolvers may echo 0x20 case).
+        val lower = DnsMessage.buildResponse(DnsMessage.parseQuery(DnsMessage.buildQuery(0x1234, "example.com", 1))!!)
+        assertTrue(DnsMessage.isResponseTo(q, lower))
+        // Truncated garbage.
+        assertFalse(DnsMessage.isResponseTo(q, good.copyOf(10)))
+    }
 }

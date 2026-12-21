@@ -93,7 +93,7 @@ fun PermissionManagerScreen(state: ProtectionUiState, vm: ProtectionViewModel, o
 
 /** 12. Privacy center. */
 @Composable
-fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
+fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onVpnPrivacy: () -> Unit = {}) {
     var confirm by remember { mutableStateOf(false) }
     PiScaffold("Privacy center", onBack) {
         state.message?.let {
@@ -106,7 +106,8 @@ fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBac
         }
         PiCard {
             Text("What leaves this phone", style = MaterialTheme.typography.titleMedium)
-            Note("• When website protection is on, allowed DNS lookups go to the resolver chosen in Settings (as they would to your network's resolver without 17π).\n• Nothing else. No analytics, no advertising SDKs, no account, no cloud upload of media.")
+            Note("• When website protection is on, allowed DNS lookups go to the resolver chosen in Settings (as they would to your network's resolver without 17π).\n• Once a day, an update check with GitHub (switch off in App updates); nothing about you is sent.\n• Nothing else. No analytics, no advertising SDKs, no account, no cloud upload of media.")
+            SecondaryButton("How website protection works", onClick = onVpnPrivacy)
         }
         PiCard {
             Text("What 17π never does", style = MaterialTheme.typography.titleMedium)

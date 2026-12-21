@@ -71,6 +71,7 @@ object Routes {
     const val MIND = "mind"
     const val PRODUCTIVITY = "productivity"
     const val UPDATE = "update"
+    const val VPN_PRIVACY = "vpn_privacy"
 }
 
 /** The four main tabs share a bottom bar (neon design). */
@@ -158,13 +159,14 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         composable(Routes.PRODUCTIVITY) { ProductivityScreen(growthVm, back) }
         composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
-        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS)) }
+        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY)) }
         composable(Routes.AI) { AiStatusScreen(state, vm, back) }
         composable(Routes.WEBSITES) { BlockedWebsitesScreen(state, vm, back) }
         composable(Routes.STATS) { Tabbed(MainTab.STATS, selectTab) { StatisticsScreen(state, vm, back) } }
         composable(Routes.DEVICE) { DeviceStatusScreen(state, back, go(Routes.BATTERY)) }
         composable(Routes.BATTERY) { BatteryGuideScreen(state, back) }
-        composable(Routes.PRIVACY) { PrivacyCenterScreen(state, vm, back) }
+        composable(Routes.PRIVACY) { PrivacyCenterScreen(state, vm, back, go(Routes.VPN_PRIVACY)) }
+        composable(Routes.VPN_PRIVACY) { com.seventeenpi.feature.protection.VpnPrivacyScreen(state, back, go(Routes.SETTINGS)) }
         composable(Routes.SETTINGS) {
             Tabbed(MainTab.SETTINGS, selectTab) { SettingsScreen(
                 state, vm,

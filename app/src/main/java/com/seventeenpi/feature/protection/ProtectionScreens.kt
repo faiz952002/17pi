@@ -55,7 +55,7 @@ private fun MessageNote(state: ProtectionUiState, vm: ProtectionViewModel) {
 
 /** 6. Protection activation. */
 @Composable
-fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit) {
+fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}) {
     val ctx = LocalContext.current
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm.enableWebsiteProtection() else vm.refresh()
@@ -84,6 +84,8 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             ToggleRow("Safe Search", "Forces Google, Bing and DuckDuckGo into their strict modes", state.settings.safeSearch) { vm.setSafeSearch(it) }
             ToggleRow("YouTube Restricted Mode", "Hides mature videos on YouTube. YouTube also hides all comments while it is on. Restart YouTube after changing this.", state.settings.youtubeRestricted) { vm.setYouTubeRestricted(it) }
             Note("Works in all browsers and apps that use Android's DNS. Apps with their own encrypted DNS, or a Private DNS setting, may bypass it — see Device status.")
+            Note("Only website names are checked. Emails, passwords, messages and page contents never pass through 17π.")
+            SecondaryButton("How it works and what is (not) collected", onClick = onVpnPrivacy)
         }
 
         SectionLabel("Screen Guard (cross-app)")
