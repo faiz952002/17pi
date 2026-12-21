@@ -92,6 +92,13 @@ class FilterVpnService : VpnService() {
     private fun startTunnel() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope = s
+        // Protected time for the dashboard: one minute counted per minute the filter is running.
+        s.launch {
+            while (isActive) {
+                kotlinx.coroutines.delay(60_000)
+                if (isRunning.value) runCatching { container.growth.addProtectedMinute() }
+            }
+        }
         s.launch {
             try {
                 // Build the filter before any packet can arrive.

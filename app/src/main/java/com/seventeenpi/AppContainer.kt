@@ -7,6 +7,8 @@ import com.seventeenpi.core.ai.MediaAnalyzer
 import com.seventeenpi.core.permissions.PermissionManager
 import com.seventeenpi.core.security.LocalCrypto
 import com.seventeenpi.data.db.AppDatabase
+import com.seventeenpi.data.db.GrowthDatabase
+import com.seventeenpi.data.repositories.GrowthRepository
 import com.seventeenpi.data.repositories.BlocklistRepository
 import com.seventeenpi.data.repositories.MediaRepository
 import com.seventeenpi.data.repositories.Sensitivity
@@ -31,6 +33,8 @@ class AppContainer(context: Context) {
     val permissions = PermissionManager(app)
     val blocklist = BlocklistRepository(app)
     val stats: StatsRepository by lazy { StatsRepository(database) }
+    val growthDb: GrowthDatabase by lazy { GrowthDatabase.create(app) }
+    val growth: GrowthRepository by lazy { GrowthRepository(growthDb) }
 
     val classifier: ContentClassifier by lazy { LiteRtClassifier(app) }
 

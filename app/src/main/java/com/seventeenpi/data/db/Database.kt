@@ -62,6 +62,9 @@ interface ProtectionEventDao {
     @Query("SELECT COUNT(*) FROM protection_event WHERE timestamp >= :since")
     fun countSince(since: Long): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM protection_event WHERE level = :level AND timestamp >= :from AND timestamp < :to")
+    fun countLevelBetween(level: String, from: Long, to: Long): Flow<Int>
+
     @Query("DELETE FROM protection_event WHERE timestamp < :cutoff")
     suspend fun deleteOlderThan(cutoff: Long)
 

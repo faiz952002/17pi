@@ -33,6 +33,21 @@ import com.seventeenpi.feature.settings.PermissionManagerScreen
 import com.seventeenpi.feature.settings.PrivacyCenterScreen
 import com.seventeenpi.feature.settings.SettingsNav
 import com.seventeenpi.feature.settings.SettingsScreen
+import com.seventeenpi.feature.growth.DevelopmentScreen
+import com.seventeenpi.feature.growth.GoalsScreen
+import com.seventeenpi.feature.growth.GrowthNav
+import com.seventeenpi.feature.growth.GrowthViewModel
+import com.seventeenpi.feature.growth.MindScreen
+import com.seventeenpi.feature.growth.ProductivityScreen
+import com.seventeenpi.feature.growth.SkillsScreen
+import com.seventeenpi.ui.components.MainTab
+import com.seventeenpi.ui.components.NeonBackground
+import com.seventeenpi.ui.components.NeonBottomBar
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
 
 object Routes {
     const val SPLASH = "splash"
@@ -50,16 +65,44 @@ object Routes {
     const val SETTINGS = "settings"
     const val ABOUT = "about"
     const val MEDIA = "media"
+    const val DEVELOPMENT = "development"
+    const val SKILLS = "skills"
+    const val GOALS = "goals"
+    const val MIND = "mind"
+    const val PRODUCTIVITY = "productivity"
+}
+
+/** The four main tabs share a bottom bar (neon design). */
+@Composable
+private fun Tabbed(selected: MainTab, onSelect: (MainTab) -> Unit, content: @Composable () -> Unit) {
+    NeonBackground {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            NeonBottomBar(selected, onSelect)
+        }
+    }
 }
 
 @Composable
 fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavController()) {
     val vm: ProtectionViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
+    val growthVm: GrowthViewModel = viewModel()
+    val growth by growthVm.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh(); growthVm.refresh() }
 
     val back: () -> Unit = { nav.popBackStack() }
     fun go(route: String): () -> Unit = { nav.navigate(route) { launchSingleTop = true } }
+    val selectTab: (MainTab) -> Unit = { tab ->
+        val route = when (tab) {
+            MainTab.HOME -> Routes.DASHBOARD
+            MainTab.STATS -> Routes.STATS
+            MainTab.DEVELOPMENT -> Routes.DEVELOPMENT
+            MainTab.SETTINGS -> Routes.SETTINGS
+        }
+        nav.navigate(route) { popUpTo(Routes.DASHBOARD); launchSingleTop = true }
+    }
+    val growthNav = GrowthNav(go(Routes.SKILLS), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY))
 
     NavHost(
         navController = nav,
@@ -85,7 +128,7 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
             }
         }
         composable(Routes.DASHBOARD) {
-            DashboardScreen(
+            Tabbed(MainTab.HOME, selectTab) { DashboardScreen(
                 state,
                 DashboardNav(
                     activation = go(Routes.ACTIVATION),
@@ -95,20 +138,31 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
                     device = go(Routes.DEVICE),
                     permissions = go(Routes.PERMISSIONS),
                     media = go(Routes.MEDIA),
-                    settings = go(Routes.SETTINGS),
+                    settings = { selectTab(MainTab.SETTINGS) },
+                    development = { selectTab(MainTab.DEVELOPMENT) },
+                    skills = go(Routes.SKILLS),
+                    goals = go(Routes.GOALS),
+                    mind = go(Routes.MIND),
+                    productivity = go(Routes.PRODUCTIVITY),
                 ),
-            )
+                vm, growth,
+            ) }
         }
+        composable(Routes.DEVELOPMENT) { Tabbed(MainTab.DEVELOPMENT, selectTab) { DevelopmentScreen(growthVm, growthNav) } }
+        composable(Routes.SKILLS) { SkillsScreen(growthVm, back) }
+        composable(Routes.GOALS) { GoalsScreen(growthVm, back) }
+        composable(Routes.MIND) { MindScreen(growthVm, back) }
+        composable(Routes.PRODUCTIVITY) { ProductivityScreen(growthVm, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
         composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS)) }
         composable(Routes.AI) { AiStatusScreen(state, vm, back) }
         composable(Routes.WEBSITES) { BlockedWebsitesScreen(state, vm, back) }
-        composable(Routes.STATS) { StatisticsScreen(state, vm, back) }
+        composable(Routes.STATS) { Tabbed(MainTab.STATS, selectTab) { StatisticsScreen(state, vm, back) } }
         composable(Routes.DEVICE) { DeviceStatusScreen(state, back, go(Routes.BATTERY)) }
         composable(Routes.BATTERY) { BatteryGuideScreen(state, back) }
         composable(Routes.PRIVACY) { PrivacyCenterScreen(state, vm, back) }
         composable(Routes.SETTINGS) {
-            SettingsScreen(
+            Tabbed(MainTab.SETTINGS, selectTab) { SettingsScreen(
                 state, vm,
                 SettingsNav(
                     protection = go(Routes.ACTIVATION),
@@ -120,7 +174,7 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
                     about = go(Routes.ABOUT),
                 ),
                 back,
-            )
+            ) }
         }
         composable(Routes.ABOUT) { AboutScreen(back) }
         composable(Routes.MEDIA) { MediaScreen(back) }

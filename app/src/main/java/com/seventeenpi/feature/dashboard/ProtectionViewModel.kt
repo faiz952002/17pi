@@ -170,6 +170,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
         ScreenGuardService.stop(getApplication())
         c.stats.clear()
         c.media.clear()
+        c.growth.clear()
         c.blocklist.clearImported()
         c.settings.resetProtectionSettings()
         c.crypto.destroyKey()

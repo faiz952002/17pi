@@ -35,6 +35,9 @@ class StatsRepository(private val db: AppDatabase) {
         )
     }
 
+    /** Count of [level] events in [from, to) (milliseconds). */
+    fun countBetween(level: ProtectionLevel, from: Long, to: Long): Flow<Int> = db.events().countLevelBetween(level.name, from, to)
+
     /** Call again after midnight to get a fresh "today" window. */
     fun todayCount(): Flow<Int> = db.events().countSince(startOfToday())
 

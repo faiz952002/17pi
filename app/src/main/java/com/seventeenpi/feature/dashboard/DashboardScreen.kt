@@ -1,50 +1,86 @@
 package com.seventeenpi.feature.dashboard
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import android.app.Activity
+import android.net.VpnService
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.seventeenpi.BuildConfig
 import com.seventeenpi.core.ai.ModelStatus
-import com.seventeenpi.ui.components.BigNumber
-import com.seventeenpi.ui.components.Divider
-import com.seventeenpi.ui.components.PiCard
-import com.seventeenpi.ui.components.PiLogo
-import com.seventeenpi.ui.components.PiScaffold
-import com.seventeenpi.ui.components.SectionLabel
-import com.seventeenpi.ui.components.Status
-import com.seventeenpi.ui.components.StatusRow
-import com.seventeenpi.ui.theme.PiColors
-import java.text.DateFormat
-import java.util.Date
+import com.seventeenpi.engine.growth.Change
+import com.seventeenpi.engine.growth.Durations
+import com.seventeenpi.feature.growth.GrowthUi
+import com.seventeenpi.ui.components.GlassCard
+import com.seventeenpi.ui.components.GradientButton
+import com.seventeenpi.ui.components.MountainScene
+import com.seventeenpi.ui.components.Neon
+import com.seventeenpi.ui.components.NeonBadge
+import com.seventeenpi.ui.components.NeonSwitch
+import com.seventeenpi.ui.components.ProgressRing
+import com.seventeenpi.ui.components.ShieldArt
+import com.seventeenpi.ui.components.StatCard
 
 data class DashboardNav(
     val activation: () -> Unit,
@@ -55,123 +91,284 @@ data class DashboardNav(
     val permissions: () -> Unit,
     val media: () -> Unit,
     val settings: () -> Unit,
+    val development: () -> Unit = {},
+    val skills: () -> Unit = {},
+    val goals: () -> Unit = {},
+    val mind: () -> Unit = {},
+    val productivity: () -> Unit = {},
 )
 
-/** 5. Main dashboard. Every value is read from real state; zero is shown as zero. */
+/** 5. Main dashboard (neon design, Dec 2026). Every number and switch is real; nothing is simulated. */
 @Composable
-fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav) {
-    PiScaffold(
-        title = "",
-        actions = { IconButton(onClick = nav.settings) { Icon(Icons.Outlined.Settings, "Settings") } },
+fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionViewModel? = null, growth: GrowthUi = GrowthUi()) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PiLogo(44.dp)
-            Spacer(Modifier.width(10.dp))
-            Text("17π", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Header(state, nav)
+        Hero(state, nav.activation)
+        Stats(state, growth, nav.statistics)
+        Layers(state, nav, vm)
+        Development(nav)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DeviceCard(state, nav.device, Modifier.weight(1f).fillMaxHeight())
+            ProgressCard(state, growth, nav.development, Modifier.weight(1f).fillMaxHeight())
         }
+        Banner(nav.goals)
+        Spacer(Modifier.height(8.dp))
+    }
+}
 
-        HeroStatus(state, nav.activation)
+private fun warnings(s: ProtectionUiState): Int {
+    var n = 0
+    if (!s.anyProtectionActive) n++
+    if (!s.batteryUnrestricted) n++
+    if (s.permissions.any { !it.granted && !it.perSession }) n++
+    if (s.device?.privateDnsActive == true || s.device?.anotherVpnActive == true) n++
+    return n
+}
 
-        PiCard(onClick = nav.statistics) {
-            Row(Modifier.fillMaxWidth()) {
-                BigNumber(state.totals.blocked.toString(), "Blocked", Modifier.weight(1f))
-                BigNumber(state.totals.blurred.toString(), "Blurred", Modifier.weight(1f))
-                BigNumber(state.today.toString(), "Today", Modifier.weight(1f))
-            }
+@Composable
+private fun Header(state: ProtectionUiState, nav: DashboardNav) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(58.dp).shadow(12.dp, RoundedCornerShape(16.dp), ambientColor = Neon.Purple, spotColor = Neon.Purple)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.linearGradient(listOf(Neon.Cyan, Neon.Blue, Neon.Purple, Neon.Pink))),
+            contentAlignment = Alignment.Center,
+        ) { Text("π", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("17π", color = Neon.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text("Safe. Focused. Growing.", color = Neon.Muted, fontSize = 14.sp)
         }
-
-        SectionLabel("Protection layers")
-        PiCard {
-            StatusRow(
-                "Website protection",
-                when {
-                    state.vpnRunning -> "On · ${state.blocklistSize} domains" + if (state.settings.safeSearch) " · Safe Search" else ""
-                    state.settings.websiteProtection -> "Switched on but not running — tap to fix"
-                    else -> "Off"
-                },
-                when {
-                    state.vpnRunning -> Status.ON
-                    state.settings.websiteProtection -> Status.WARN
-                    else -> Status.OFF
-                },
-                Icons.Outlined.Language, nav.websites,
-            )
-            Divider()
-            StatusRow(
-                "Screen Guard",
-                if (state.screenRunning) "Analysing screen on this device" else "Off",
-                if (state.screenRunning) Status.ON else Status.OFF,
-                Icons.Outlined.Shield, nav.activation,
-            )
-            Divider()
-            StatusRow(
-                "AI engine",
-                when (val m = state.model) {
-                    is ModelStatus.Ready -> "Ready · on-device"
-                    ModelStatus.NotInstalled -> "Model not installed"
-                    is ModelStatus.Failed -> "Error: ${m.message}"
-                },
-                if (state.model is ModelStatus.Ready) Status.ON else Status.WARN,
-                Icons.Outlined.Memory, nav.aiStatus,
-            )
-            Divider()
-            StatusRow(
-                "Media scan",
-                state.lastScanAt?.let { "Last scan " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
-                    ?: "No scans yet",
-                null, Icons.Outlined.PhotoLibrary, nav.media,
-            )
+        // The bell shows real things that need attention (open Device status); the dot only when there are some.
+        Box {
+            IconButton(onClick = nav.device) { Icon(Icons.Rounded.NotificationsNone, "Things that need attention", tint = Neon.Text, modifier = Modifier.size(28.dp)) }
+            if (warnings(state) > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(10.dp).clip(CircleShape).background(Neon.Rose))
         }
-
-        SectionLabel("This device")
-        PiCard {
-            val granted = state.permissions.count { it.granted && !it.perSession }
-            val total = state.permissions.count { !it.perSession }
-            StatusRow(
-                "Permissions", "$granted of $total granted",
-                if (granted == total) Status.ON else Status.WARN,
-                Icons.Outlined.VerifiedUser, nav.permissions,
-            )
-            Divider()
-            val deviceWarn = state.device?.privateDnsActive == true || state.device?.anotherVpnActive == true || !state.batteryUnrestricted
-            StatusRow(
-                "Device status",
-                state.device?.let { "${it.manufacturer} ${it.model} · Android ${it.androidVersion}" } ?: "Checking…",
-                if (deviceWarn) Status.WARN else Status.ON,
-                Icons.Outlined.PhoneAndroid, nav.device,
-            )
-            Divider()
-            StatusRow("Statistics", "Details by protection layer", null, Icons.Outlined.BarChart, nav.statistics)
+        IconButton(onClick = nav.settings, modifier = Modifier.clip(CircleShape).background(Color(0xFF161C42))) {
+            Icon(Icons.Rounded.Settings, "Settings", tint = Neon.Text)
         }
     }
 }
 
 @Composable
-private fun HeroStatus(state: ProtectionUiState, onClick: () -> Unit) {
+private fun Hero(state: ProtectionUiState, onDetails: () -> Unit) {
     val on = state.anyProtectionActive
-    val bg by animateColorAsState(if (on) PiColors.Green else MaterialTheme.colorScheme.surface, tween(500), label = "hero")
-    val fg = if (on) Color.White else MaterialTheme.colorScheme.onSurface
-    PiCard(onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        Box(Modifier.fillMaxWidth().background(bg).padding(22.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(12.dp).clip(RoundedCornerShape(6.dp))
-                            .background(if (on) Color(0xFFBFF0D2) else PiColors.Off),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (on) "PROTECTION ON" else "PROTECTION OFF", style = MaterialTheme.typography.labelMedium, color = fg)
+    GlassCard(Neon.Violet, Modifier.fillMaxWidth(), padding = PaddingValues(0.dp), onClick = onDetails) {
+        Box(Modifier.fillMaxWidth().height(196.dp)) {
+            Row(Modifier.fillMaxSize()) {
+                Spacer(Modifier.weight(0.42f))
+                MountainScene(Modifier.weight(0.58f).fillMaxHeight(), figure = false)
+            }
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.35f to Neon.Glass, 0.75f to Color.Transparent)))
+            Row(Modifier.fillMaxSize().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ShieldArt(Modifier.weight(0.42f).fillMaxHeight())
+                Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeonBadge(if (on) "Protection Active" else "Protection Off", if (on) Neon.Green else Neon.Warn, if (on) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber)
+                    Text(if (on) "You're Protected!" else "Not protected yet", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(if (on) "Safe on internet. Focused in life." else "Switch on a protection layer below.", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+                    GradientButton("View Details", onClick = onDetails)
                 }
-                Text(
-                    if (on) "You're protected" else "Protection is off",
-                    style = MaterialTheme.typography.headlineSmall, color = fg,
-                )
-                Text(
-                    if (on) "Active layers are listed below. Coverage depends on what Android allows for each app."
-                    else "Tap to choose which protection layers to switch on.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (on) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stats(state: ProtectionUiState, g: GrowthUi, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StatCard(Icons.Rounded.Block, Neon.Rose, state.totals.blocked.toString(), "Blocked",
+            Change.label(Change.percent(g.blockedWeek.toLong(), g.blockedLastWeek.toLong())), Neon.Purple, Modifier.weight(1f), onClick)
+        StatCard(Icons.Rounded.VisibilityOff, Neon.Cyan, state.totals.blurred.toString(), "Blurred",
+            Change.label(Change.percent(g.blurredWeek.toLong(), g.blurredLastWeek.toLong())), Neon.Blue, Modifier.weight(1f), onClick)
+        StatCard(Icons.Rounded.Schedule, Neon.Orange, Durations.minutes(g.week.protectedMinutes), "Protected Time",
+            Change.label(Change.percent(g.week.protectedMinutes, g.week.protectedMinutesLastWeek)), Neon.Orange, Modifier.weight(1f), onClick)
+    }
+}
+
+@Composable
+private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionViewModel?) {
+    val ctx = LocalContext.current
+    val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == Activity.RESULT_OK) vm?.enableWebsiteProtection() else vm?.refresh()
+    }
+    val websiteOn = state.settings.websiteProtection && state.vpnRunning
+    val ytOn = state.settings.youtubeRestricted
+    val safeOn = state.settings.safeSearch
+    val screenOn = state.screenRunning
+    val active = listOf(websiteOn, ytOn && websiteOn, screenOn, safeOn && websiteOn).count { it }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Shield, null, tint = Neon.Cyan, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(10.dp))
+        Text("Protection Layers", color = Neon.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        NeonBadge(if (active == 4) "All Active" else "$active of 4 active", if (active == 4) Neon.Green else Neon.Warn, if (active == 4) Icons.Rounded.CheckCircle else null)
+    }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LayerCard(Icons.Rounded.Language, Neon.Blue, "Website Protection", websiteOn, Modifier.weight(1f), onOpen = nav.websites) { on ->
+            if (on) {
+                val consent = VpnService.prepare(ctx)
+                if (consent != null) vpnConsent.launch(consent) else vm?.enableWebsiteProtection()
+            } else vm?.disableWebsiteProtection()
+        }
+        LayerCard(Icons.Rounded.SmartDisplay, Neon.Pink, "YouTube Restricted Mode", ytOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setYouTubeRestricted(it) }
+        LayerCard(Icons.Rounded.Shield, Neon.Green, "Screen Guard", screenOn, Modifier.weight(1f), onOpen = nav.activation) { on ->
+            val overlayOk = state.permissions.firstOrNull { it.kind.name == "OVERLAY" }?.granted == true
+            when {
+                !on -> vm?.stopScreenGuard()
+                state.model !is ModelStatus.Ready -> nav.aiStatus()
+                !overlayOk -> nav.activation() // asks for "Display over other apps" there
+                else -> vm?.startScreenGuard()
+            }
+        }
+        LayerCard(Icons.Rounded.Search, Neon.Orange, "Safe Search", safeOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setSafeSearch(it) }
+        // The AI engine has no on/off: it is either ready or not. Shown as status, never as a fake switch.
+        GlassCard(Neon.Purple, Modifier.weight(1f).fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 4.dp), onClick = nav.aiStatus) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Rounded.Memory, null, tint = Neon.Violet, modifier = Modifier.size(28.dp))
+                Text("AI Engine", color = Neon.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+                val ready = state.model is ModelStatus.Ready
+                Text(if (ready) "Ready" else "Not ready", color = if (ready) Neon.Lime else Neon.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    if (!state.vpnRunning && (ytOn || safeOn)) {
+        Text("YouTube Restricted Mode and Safe Search work while Website Protection is on.", color = Neon.Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun LayerCard(icon: ImageVector, accent: Color, title: String, checked: Boolean, modifier: Modifier, onOpen: () -> Unit, onChange: (Boolean) -> Unit) {
+    GlassCard(accent, modifier.fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 4.dp), onClick = onOpen) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(28.dp))
+            Text(title, color = Neon.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+            Box(Modifier.scale(0.78f)) { NeonSwitch(checked, accent) { onChange(it) } }
+        }
+    }
+}
+
+@Composable
+private fun Development(nav: DashboardNav) {
+    GlassCard(Neon.Purple, Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Insights, null, tint = Neon.Lime, modifier = Modifier.size(32.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Personal Development", color = Neon.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Build a better you, every day.", color = Neon.Muted, fontSize = 13.sp)
+            }
+            GradientButton("Explore", onClick = nav.development)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DevTile(Icons.Rounded.AutoStories, "Learn New Skills", "Grow Knowledge", listOf(Color(0xFF1D4ED8), Color(0xFF0EA5E9)), Modifier.weight(1f), nav.skills)
+            DevTile(Icons.Rounded.TrackChanges, "Achieve Your Goals", "Stay Motivated", listOf(Color(0xFF6D28D9), Color(0xFFC026D3)), Modifier.weight(1f), nav.goals)
+            DevTile(Icons.Rounded.Spa, "Mind & Health", "Stay Calm & Fit", listOf(Color(0xFF047857), Color(0xFF14B8A6)), Modifier.weight(1f), nav.mind)
+            DevTile(Icons.Rounded.BarChart, "Productivity", "Do More", listOf(Color(0xFFC2410C), Color(0xFFF59E0B)), Modifier.weight(1f), nav.productivity)
+        }
+    }
+}
+
+@Composable
+private fun DevTile(icon: ImageVector, title: String, subtitle: String, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.fillMaxHeight().shadow(10.dp, shape, ambientColor = colors.last(), spotColor = colors.last()).clip(shape)
+            .background(Brush.verticalGradient(colors)).border(1.dp, Color.White.copy(alpha = 0.25f), shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(34.dp))
+        Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 15.sp)
+        Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun DeviceCard(state: ProtectionUiState, onClick: () -> Unit, modifier: Modifier) {
+    val granted = state.permissions.count { it.granted && !it.perSession }
+    val total = state.permissions.count { !it.perSession }
+    val ok = state.batteryUnrestricted && granted == total && state.device?.privateDnsActive != true && state.device?.anotherVpnActive != true
+    GlassCard(Neon.Blue, modifier, padding = PaddingValues(12.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.PhoneAndroid, null, tint = Neon.Cyan, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(6.dp))
+            Column {
+                Text("Device Status", color = Neon.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(if (ok) "All Systems Optimal" else "Needs attention", color = if (ok) Neon.Lime else Neon.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.BatteryChargingFull, null, tint = Neon.Cyan, modifier = Modifier.size(42.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                InfoLine(Icons.Rounded.BatteryChargingFull, "Battery", if (state.batteryUnrestricted) "Unrestricted" else "Optimised", state.batteryUnrestricted)
+                InfoLine(Icons.Rounded.VerifiedUser, "Permissions", if (granted == total) "Granted" else "$granted of $total", granted == total)
+                InfoLine(Icons.Rounded.Info, "Version", BuildConfig.VERSION_NAME.substringBefore('-'), true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(icon: ImageVector, label: String, value: String, good: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Neon.Muted, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, color = Neon.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
+        Text(value, color = if (good) Neon.Lime else Neon.Warn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ProgressCard(state: ProtectionUiState, g: GrowthUi, onClick: () -> Unit, modifier: Modifier) {
+    GlassCard(Neon.Purple, modifier, padding = PaddingValues(12.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.BarChart, null, tint = Neon.Violet, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(6.dp))
+            Column {
+                Text("Your Progress", color = Neon.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("This Week", color = Neon.Muted, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProgressRing(g.week.goals.completionPercent, 78.dp)
+            Spacer(Modifier.width(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Mini("Focus Time", Durations.minutes(g.week.focusMinutes + g.week.learningMinutes), Neon.Cyan)
+                Mini("Blocked", g.blockedWeek.toString(), Neon.Orange)
+                Mini("Goals Met", "${g.week.goals.daysAllDone}/7", Neon.Orange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Mini(label: String, value: String, color: Color) {
+    Column {
+        Text(label, color = Neon.Muted, fontSize = 11.sp)
+        Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun Banner(onKeepGoing: () -> Unit) {
+    GlassCard(Neon.Violet, Modifier.fillMaxWidth(), padding = PaddingValues(0.dp), onClick = onKeepGoing) {
+        Box(Modifier.fillMaxWidth().height(104.dp)) {
+            MountainScene(Modifier.fillMaxSize(), figure = true)
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Neon.Glass, 0.55f to Neon.Glass.copy(alpha = 0.6f), 1f to Color.Transparent)))
+            Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.EmojiEvents, null, tint = Neon.Gold, modifier = Modifier.size(44.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Small Steps. Big Change.", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("You're on the right path!", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                }
+                GradientButton("Keep Going", onClick = onKeepGoing)
             }
         }
     }

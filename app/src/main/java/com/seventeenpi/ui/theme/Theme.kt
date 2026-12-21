@@ -40,18 +40,20 @@ private val Light = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
+// Navy / neon (Dec 2026 redesign).
 private val Dark = darkColorScheme(
-    primary = Color(0xFF7CCB9C),
-    onPrimary = Color(0xFF00391F),
-    primaryContainer = Color(0xFF14432C),
-    onPrimaryContainer = Color(0xFFCDEBD8),
-    secondary = Color(0xFF8FD1A8),
-    background = Color(0xFF0E1411),
-    onBackground = Color(0xFFE3EAE5),
-    surface = Color(0xFF151C18),
-    onSurface = Color(0xFFE3EAE5),
-    onSurfaceVariant = Color(0xFFA9B4AD),
-    outlineVariant = Color(0xFF2A332E),
+    primary = Color(0xFFB79CFF),
+    onPrimary = Color(0xFF1E0B4B),
+    primaryContainer = Color(0xFF2E1A6B),
+    onPrimaryContainer = Color(0xFFE6DDFF),
+    secondary = Color(0xFF22D3EE),
+    background = Color(0xFF070A1C),
+    onBackground = Color(0xFFF3F4FF),
+    surface = Color(0xFF111735),
+    onSurface = Color(0xFFF3F4FF),
+    surfaceVariant = Color(0xFF1A2048),
+    onSurfaceVariant = Color(0xFFA7ABCF),
+    outlineVariant = Color(0xFF262C5A),
 )
 
 private val Sans = FontFamily.SansSerif
@@ -68,6 +70,8 @@ private val PiTypography = Typography(
 )
 
 @Composable
-fun SeventeenPiTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun SeventeenPiTheme(@Suppress("UNUSED_PARAMETER") systemDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    // The 17π design is always dark navy.
+    val dark = true
     MaterialTheme(colorScheme = if (dark) Dark else Light, typography = PiTypography, content = content)
 }

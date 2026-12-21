@@ -166,7 +166,12 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: |
+            adb logcat -c
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            adb logcat -d -s PI17SHOT:I > pi17shot.txt || true
+            echo "screenshot lines: $(wc -l < pi17shot.txt)"
+            grep -o 'PI17SHOT.*' pi17shot.txt || true
 
       - name: Upload instrumented test reports
         if: always()
