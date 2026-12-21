@@ -150,15 +150,15 @@ private fun Header(state: ProtectionUiState, nav: DashboardNav) {
         ) { Text("π", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("17π", color = Neon.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Safe. Focused. Growing.", color = Neon.Muted, fontSize = 13.sp, maxLines = 1)
+            Text("17π", color = Neon.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Safe. Focused. Growing.", color = Neon.Muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
         }
         // The bell shows real things that need attention (open Device status); the dot only when there are some.
         Box {
             IconButton(onClick = nav.device) { Icon(Icons.Rounded.NotificationsNone, "Things that need attention", tint = Neon.Text, modifier = Modifier.size(28.dp)) }
             if (warnings(state) > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(10.dp).clip(CircleShape).background(Neon.Rose))
         }
-        IconButton(onClick = nav.settings, modifier = Modifier.clip(CircleShape).background(Color(0xFF161C42))) {
+        IconButton(onClick = nav.settings, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF161C42))) {
             Icon(Icons.Rounded.Settings, "Settings", tint = Neon.Text)
         }
     }
