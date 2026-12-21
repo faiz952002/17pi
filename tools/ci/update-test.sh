@@ -16,9 +16,9 @@ adb install /tmp/v1000.apk
 adb shell am start -W -n $PKG/$ACT >/dev/null
 sleep 6
 # App data the way the app keeps it: settings (DataStore), databases, files.
-adb shell run-as $PKG sh -c 'mkdir -p files && echo keep-me-17pi > files/update-marker.txt'
-adb shell run-as $PKG sh -c 'mkdir -p files/datastore && ls files/datastore' || true
-before=$(adb shell run-as $PKG sh -c 'find files databases shared_prefs -type f 2>/dev/null | sort' | tr -d '\r')
+adb shell "run-as $PKG sh -c 'mkdir -p files && echo keep-me-17pi > files/update-marker.txt'"
+adb shell "run-as $PKG ls files/datastore" || true
+before=$(adb shell "run-as $PKG sh -c 'find files databases shared_prefs -type f 2>/dev/null | sort'" | tr -d '\r')
 echo "Data before update:"; echo "$before"
 adb shell am force-stop $PKG
 
@@ -30,7 +30,7 @@ echo "Installed after update: $code"
 
 marker=$(adb shell run-as $PKG cat files/update-marker.txt | tr -d '\r')
 [ "$marker" = "keep-me-17pi" ] || { echo "UPDATE TEST FAILED: app data lost"; exit 1; }
-after=$(adb shell run-as $PKG sh -c 'find files databases shared_prefs -type f 2>/dev/null | sort' | tr -d '\r')
+after=$(adb shell "run-as $PKG sh -c 'find files databases shared_prefs -type f 2>/dev/null | sort'" | tr -d '\r')
 missing=$(comm -23 <(echo "$before") <(echo "$after"))
 [ -z "$missing" ] || { echo "UPDATE TEST FAILED: files lost:"; echo "$missing"; exit 1; }
 
