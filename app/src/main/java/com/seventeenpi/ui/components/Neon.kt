@@ -87,7 +87,8 @@ fun GlassCard(
     val m = modifier
         .shadow(14.dp, CardShape, ambientColor = accent, spotColor = accent)
         .clip(CardShape)
-        .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.26f), Neon.Glass.copy(alpha = 0.92f))))
+        .background(Neon.Glass)
+        .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.26f), Color.Transparent)))
         .border(BorderStroke(1.2.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.95f), accent.copy(alpha = 0.25f)))), CardShape)
         .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
         .padding(padding)
@@ -111,7 +112,7 @@ fun NeonSwitch(checked: Boolean, accent: Color, enabled: Boolean = true, onChang
 
 /** Pill button with a purple→blue gradient. */
 @Composable
-fun GradientButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun GradientButton(text: String, modifier: Modifier = Modifier, compact: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier
             .shadow(10.dp, CircleShape, ambientColor = Neon.Purple, spotColor = Neon.Purple)
@@ -119,12 +120,12 @@ fun GradientButton(text: String, modifier: Modifier = Modifier, onClick: () -> U
             .background(Brush.horizontalGradient(listOf(Color(0xFF4C1D95), Neon.Purple, Color(0xFF6D28D9))))
             .border(1.dp, Neon.Violet.copy(alpha = 0.8f), CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        Spacer(Modifier.width(8.dp))
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1)
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(if (compact) 15.dp else 18.dp))
     }
 }
 
@@ -236,7 +237,7 @@ fun StatCard(icon: ImageVector, iconTint: Color, value: String, label: String, c
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, null, tint = iconTint, modifier = Modifier.size(30.dp))
             Text(value, color = Neon.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(label, color = Neon.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1)
+            Text(label, color = Neon.Muted, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 14.sp, maxLines = 2)
             Text(change ?: " ", color = if (change?.startsWith("-") == true) Neon.Sunset else Neon.Lime, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }

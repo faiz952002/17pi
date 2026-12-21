@@ -9,6 +9,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -110,9 +112,18 @@ fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionV
         Stats(state, growth, nav.statistics)
         Layers(state, nav, vm)
         Development(nav)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DeviceCard(state, nav.device, Modifier.weight(1f).fillMaxHeight())
-            ProgressCard(state, growth, nav.development, Modifier.weight(1f).fillMaxHeight())
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 420.dp) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DeviceCard(state, nav.device, Modifier.weight(1f).fillMaxHeight())
+                    ProgressCard(state, growth, nav.development, Modifier.weight(1f).fillMaxHeight())
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    DeviceCard(state, nav.device, Modifier.fillMaxWidth())
+                    ProgressCard(state, growth, nav.development, Modifier.fillMaxWidth())
+                }
+            }
         }
         Banner(nav.goals)
         Spacer(Modifier.height(8.dp))
@@ -132,15 +143,15 @@ private fun warnings(s: ProtectionUiState): Int {
 private fun Header(state: ProtectionUiState, nav: DashboardNav) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(58.dp).shadow(12.dp, RoundedCornerShape(16.dp), ambientColor = Neon.Purple, spotColor = Neon.Purple)
+            Modifier.size(52.dp).shadow(12.dp, RoundedCornerShape(16.dp), ambientColor = Neon.Purple, spotColor = Neon.Purple)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Brush.linearGradient(listOf(Neon.Cyan, Neon.Blue, Neon.Purple, Neon.Pink))),
             contentAlignment = Alignment.Center,
         ) { Text("π", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("17π", color = Neon.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            Text("Safe. Focused. Growing.", color = Neon.Muted, fontSize = 14.sp)
+            Text("17π", color = Neon.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("Safe. Focused. Growing.", color = Neon.Muted, fontSize = 13.sp, maxLines = 1)
         }
         // The bell shows real things that need attention (open Device status); the dot only when there are some.
         Box {
@@ -157,19 +168,19 @@ private fun Header(state: ProtectionUiState, nav: DashboardNav) {
 private fun Hero(state: ProtectionUiState, onDetails: () -> Unit) {
     val on = state.anyProtectionActive
     GlassCard(Neon.Violet, Modifier.fillMaxWidth(), padding = PaddingValues(0.dp), onClick = onDetails) {
-        Box(Modifier.fillMaxWidth().height(196.dp)) {
-            Row(Modifier.fillMaxSize()) {
-                Spacer(Modifier.weight(0.42f))
-                MountainScene(Modifier.weight(0.58f).fillMaxHeight(), figure = false)
+        Box(Modifier.fillMaxWidth()) {
+            Row(Modifier.matchParentSize()) {
+                Spacer(Modifier.weight(0.4f))
+                MountainScene(Modifier.weight(0.6f).fillMaxHeight(), figure = false)
             }
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.35f to Neon.Glass, 0.75f to Color.Transparent)))
-            Row(Modifier.fillMaxSize().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                ShieldArt(Modifier.weight(0.42f).fillMaxHeight())
-                Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0.35f to Neon.Glass, 0.8f to Color.Transparent)))
+            Row(Modifier.fillMaxWidth().heightIn(min = 190.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ShieldArt(Modifier.weight(0.4f).height(160.dp))
+                Column(Modifier.weight(0.6f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NeonBadge(if (on) "Protection Active" else "Protection Off", if (on) Neon.Green else Neon.Warn, if (on) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber)
-                    Text(if (on) "You're Protected!" else "Not protected yet", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text(if (on) "Safe on internet. Focused in life." else "Switch on a protection layer below.", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
-                    GradientButton("View Details", onClick = onDetails)
+                    Text(if (on) "You're Protected!" else "Not protected yet", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
+                    Text(if (on) "Safe on internet. Focused in life." else "Switch on a protection layer below.", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                    GradientButton("View Details", compact = true, onClick = onDetails)
                 }
             }
         }
@@ -203,18 +214,18 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Shield, null, tint = Neon.Cyan, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(10.dp))
-        Text("Protection Layers", color = Neon.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("Protection Layers", color = Neon.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
         NeonBadge(if (active == 4) "All Active" else "$active of 4 active", if (active == 4) Neon.Green else Neon.Warn, if (active == 4) Icons.Rounded.CheckCircle else null)
     }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        LayerCard(Icons.Rounded.Language, Neon.Blue, "Website Protection", websiteOn, Modifier.weight(1f), onOpen = nav.websites) { on ->
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        LayerCard(Icons.Rounded.Language, Neon.Blue, "Website\nProtection", websiteOn, Modifier.weight(1f), onOpen = nav.websites) { on ->
             if (on) {
                 val consent = VpnService.prepare(ctx)
                 if (consent != null) vpnConsent.launch(consent) else vm?.enableWebsiteProtection()
             } else vm?.disableWebsiteProtection()
         }
-        LayerCard(Icons.Rounded.SmartDisplay, Neon.Pink, "YouTube Restricted Mode", ytOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setYouTubeRestricted(it) }
-        LayerCard(Icons.Rounded.Shield, Neon.Green, "Screen Guard", screenOn, Modifier.weight(1f), onOpen = nav.activation) { on ->
+        LayerCard(Icons.Rounded.SmartDisplay, Neon.Pink, "YouTube\nRestricted\nMode", ytOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setYouTubeRestricted(it) }
+        LayerCard(Icons.Rounded.Shield, Neon.Green, "Screen\nGuard", screenOn, Modifier.weight(1f), onOpen = nav.activation) { on ->
             val overlayOk = state.permissions.firstOrNull { it.kind.name == "OVERLAY" }?.granted == true
             when {
                 !on -> vm?.stopScreenGuard()
@@ -223,12 +234,12 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
                 else -> vm?.startScreenGuard()
             }
         }
-        LayerCard(Icons.Rounded.Search, Neon.Orange, "Safe Search", safeOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setSafeSearch(it) }
+        LayerCard(Icons.Rounded.Search, Neon.Orange, "Safe\nSearch", safeOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setSafeSearch(it) }
         // The AI engine has no on/off: it is either ready or not. Shown as status, never as a fake switch.
         GlassCard(Neon.Purple, Modifier.weight(1f).fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 4.dp), onClick = nav.aiStatus) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Rounded.Memory, null, tint = Neon.Violet, modifier = Modifier.size(28.dp))
-                Text("AI Engine", color = Neon.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+                Text("AI\nEngine", color = Neon.Text, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
                 val ready = state.model is ModelStatus.Ready
                 Text(if (ready) "Ready" else "Not ready", color = if (ready) Neon.Lime else Neon.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -241,10 +252,10 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
 
 @Composable
 private fun LayerCard(icon: ImageVector, accent: Color, title: String, checked: Boolean, modifier: Modifier, onOpen: () -> Unit, onChange: (Boolean) -> Unit) {
-    GlassCard(accent, modifier.fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 4.dp), onClick = onOpen) {
+    GlassCard(accent, modifier.fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 2.dp), onClick = onOpen) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
             Icon(icon, null, tint = accent, modifier = Modifier.size(28.dp))
-            Text(title, color = Neon.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+            Text(title, color = Neon.Text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 13.sp, softWrap = false, modifier = Modifier.padding(vertical = 4.dp))
             Box(Modifier.scale(0.78f)) { NeonSwitch(checked, accent) { onChange(it) } }
         }
     }
@@ -257,10 +268,10 @@ private fun Development(nav: DashboardNav) {
             Icon(Icons.Rounded.Insights, null, tint = Neon.Lime, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Personal Development", color = Neon.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Build a better you, every day.", color = Neon.Muted, fontSize = 13.sp)
+                Text("Personal Development", color = Neon.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Build a better you, every day.", color = Neon.Muted, fontSize = 12.sp, maxLines = 1)
             }
-            GradientButton("Explore", onClick = nav.development)
+            GradientButton("Explore", compact = true, onClick = nav.development)
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -282,8 +293,8 @@ private fun DevTile(icon: ImageVector, title: String, subtitle: String, colors: 
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(34.dp))
-        Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 15.sp)
-        Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, textAlign = TextAlign.Center)
+        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 14.sp)
+        Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, textAlign = TextAlign.Center, lineHeight = 12.sp)
     }
 }
 
@@ -303,8 +314,9 @@ private fun DeviceCard(state: ProtectionUiState, onClick: () -> Unit, modifier: 
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.BatteryChargingFull, null, tint = Neon.Cyan, modifier = Modifier.size(42.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.BatteryChargingFull, null, tint = Neon.Cyan, modifier = Modifier.size(48.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoLine(Icons.Rounded.BatteryChargingFull, "Battery", if (state.batteryUnrestricted) "Unrestricted" else "Optimised", state.batteryUnrestricted)
                 InfoLine(Icons.Rounded.VerifiedUser, "Permissions", if (granted == total) "Granted" else "$granted of $total", granted == total)
                 InfoLine(Icons.Rounded.Info, "Version", BuildConfig.VERSION_NAME.substringBefore('-'), true)
@@ -318,8 +330,8 @@ private fun InfoLine(icon: ImageVector, label: String, value: String, good: Bool
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = Neon.Muted, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
-        Text(label, color = Neon.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
-        Text(value, color = if (good) Neon.Lime else Neon.Warn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = Neon.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+        Text(value, color = if (good) Neon.Lime else Neon.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -336,9 +348,9 @@ private fun ProgressCard(state: ProtectionUiState, g: GrowthUi, onClick: () -> U
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ProgressRing(g.week.goals.completionPercent, 78.dp)
-            Spacer(Modifier.width(6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ProgressRing(g.week.goals.completionPercent, 96.dp)
+            Spacer(Modifier.width(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Mini("Focus Time", Durations.minutes(g.week.focusMinutes + g.week.learningMinutes), Neon.Cyan)
                 Mini("Blocked", g.blockedWeek.toString(), Neon.Orange)
                 Mini("Goals Met", "${g.week.goals.daysAllDone}/7", Neon.Orange)
@@ -350,25 +362,26 @@ private fun ProgressCard(state: ProtectionUiState, g: GrowthUi, onClick: () -> U
 @Composable
 private fun Mini(label: String, value: String, color: Color) {
     Column {
-        Text(label, color = Neon.Muted, fontSize = 11.sp)
-        Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Neon.Muted, fontSize = 12.sp, maxLines = 1)
+        Text(value, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
 private fun Banner(onKeepGoing: () -> Unit) {
     GlassCard(Neon.Violet, Modifier.fillMaxWidth(), padding = PaddingValues(0.dp), onClick = onKeepGoing) {
-        Box(Modifier.fillMaxWidth().height(104.dp)) {
-            MountainScene(Modifier.fillMaxSize(), figure = true)
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Neon.Glass, 0.55f to Neon.Glass.copy(alpha = 0.6f), 1f to Color.Transparent)))
-            Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.EmojiEvents, null, tint = Neon.Gold, modifier = Modifier.size(44.dp))
-                Spacer(Modifier.width(10.dp))
+        Box(Modifier.fillMaxWidth()) {
+            MountainScene(Modifier.matchParentSize(), figure = true)
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Neon.Glass, 0.55f to Neon.Glass.copy(alpha = 0.6f), 1f to Color.Transparent)))
+            Row(Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.EmojiEvents, null, tint = Neon.Gold, modifier = Modifier.size(40.dp))
+                Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Small Steps. Big Change.", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("You're on the right path!", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                    Text("Small Steps. Big Change.", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
+                    Text("You're on the right path!", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
                 }
-                GradientButton("Keep Going", onClick = onKeepGoing)
+                Spacer(Modifier.width(6.dp))
+                GradientButton("Keep Going", compact = true, onClick = onKeepGoing)
             }
         }
     }
