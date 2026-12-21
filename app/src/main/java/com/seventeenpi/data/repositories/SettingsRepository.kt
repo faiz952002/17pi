@@ -29,6 +29,8 @@ data class AppSettings(
     val websiteProtection: Boolean = false,
     val safeSearch: Boolean = true,
     val youtubeRestricted: Boolean = true,
+    val autoUpdateCheck: Boolean = true,
+    val lastNotifiedUpdate: Int = 0,
     val sensitivity: Sensitivity = Sensitivity.STANDARD,
     val upstream: UpstreamDns = UpstreamDns.FAMILY,
     val customBlocked: Set<String> = emptySet(),
@@ -47,6 +49,8 @@ class SettingsRepository(private val context: Context) {
         val website = booleanPreferencesKey("website_protection")
         val safeSearch = booleanPreferencesKey("safe_search")
         val youtube = booleanPreferencesKey("youtube_restricted")
+        val autoUpdate = booleanPreferencesKey("auto_update_check")
+        val notifiedUpdate = androidx.datastore.preferences.core.intPreferencesKey("last_notified_update")
         val sensitivity = stringPreferencesKey("sensitivity")
         val upstream = stringPreferencesKey("upstream_dns")
         val blocked = stringSetPreferencesKey("custom_blocked")
@@ -62,6 +66,8 @@ class SettingsRepository(private val context: Context) {
         websiteProtection = this[Keys.website] ?: false,
         safeSearch = this[Keys.safeSearch] ?: true,
         youtubeRestricted = this[Keys.youtube] ?: true,
+        autoUpdateCheck = this[Keys.autoUpdate] ?: true,
+        lastNotifiedUpdate = this[Keys.notifiedUpdate] ?: 0,
         sensitivity = runCatching { Sensitivity.valueOf(this[Keys.sensitivity] ?: "") }.getOrDefault(Sensitivity.STANDARD),
         upstream = runCatching { UpstreamDns.valueOf(this[Keys.upstream] ?: "") }.getOrDefault(UpstreamDns.FAMILY),
         customBlocked = this[Keys.blocked] ?: emptySet(),
@@ -72,6 +78,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setWebsiteProtection(on: Boolean) = context.dataStore.edit { it[Keys.website] = on }
     suspend fun setSafeSearch(on: Boolean) = context.dataStore.edit { it[Keys.safeSearch] = on }
     suspend fun setYouTubeRestricted(on: Boolean) = context.dataStore.edit { it[Keys.youtube] = on }
+    suspend fun setAutoUpdateCheck(on: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = on }
+    suspend fun setLastNotifiedUpdate(code: Int) = context.dataStore.edit { it[Keys.notifiedUpdate] = code }
     suspend fun setSensitivity(s: Sensitivity) = context.dataStore.edit { it[Keys.sensitivity] = s.name }
     suspend fun setUpstream(u: UpstreamDns) = context.dataStore.edit { it[Keys.upstream] = u.name }
 

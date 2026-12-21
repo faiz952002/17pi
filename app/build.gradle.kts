@@ -21,8 +21,9 @@ android {
         applicationId = "com.seventeenpi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.0"
+        // versionCodeOverride exists only for the CI update test (install N, then N+1 over it).
+        versionCode = (project.findProperty("versionCodeOverride") as String?)?.toInt() ?: 5
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -42,12 +43,17 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Test builds are a separate app ("com.seventeenpi.debug") and never update themselves.
+            buildConfigField("boolean", "UPDATES_ENABLED", "false")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Shrinking stays off until the release build has its own on-device test run (R8 can break
+            // reflection used by Room, LiteRT and Compose). Size is acceptable without it.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+            buildConfigField("boolean", "UPDATES_ENABLED", "true")
         }
     }
 

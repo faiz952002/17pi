@@ -18,6 +18,7 @@ class SeventeenPiApp : Application(), Configuration.Provider {
         container = AppContainer(this)
         Notifications.ensureChannels(this)
         RetentionWorker.schedule(this)
+        if (BuildConfig.UPDATES_ENABLED) com.seventeenpi.core.update.UpdateWorker.schedule(this)
     }
 }
 

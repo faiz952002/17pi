@@ -70,6 +70,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.seventeenpi.BuildConfig
+import com.seventeenpi.container
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seventeenpi.core.ai.ModelStatus
 import com.seventeenpi.engine.growth.Change
 import com.seventeenpi.engine.growth.Durations
@@ -98,6 +102,7 @@ data class DashboardNav(
     val goals: () -> Unit = {},
     val mind: () -> Unit = {},
     val productivity: () -> Unit = {},
+    val update: () -> Unit = {},
 )
 
 /** 5. Main dashboard (neon design, Dec 2026). Every number and switch is real; nothing is simulated. */
@@ -108,6 +113,7 @@ fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionV
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Header(state, nav)
+        UpdateBanner(nav.update)
         Hero(state, nav.activation)
         Stats(state, growth, nav.statistics)
         Layers(state, nav, vm)
@@ -160,6 +166,29 @@ private fun Header(state: ProtectionUiState, nav: DashboardNav) {
         }
         IconButton(onClick = nav.settings, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF161C42))) {
             Icon(Icons.Rounded.Settings, "Settings", tint = Neon.Text)
+        }
+    }
+}
+
+/** Shown only when a newer released version exists (checked on app start, at most once a day). */
+@Composable
+private fun UpdateBanner(onOpen: () -> Unit) {
+    val ctx = LocalContext.current
+    val updater = ctx.container.updater
+    val status by updater.status.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        if (updater.enabled && status is com.seventeenpi.core.update.UpdateStatus.Idle && ctx.container.settings.current().autoUpdateCheck) updater.check()
+    }
+    val s = status
+    if (s is com.seventeenpi.core.update.UpdateStatus.Available) {
+        GlassCard(Neon.Green, Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = onOpen) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Update available: ${s.manifest.versionName}", color = Neon.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Your data and settings stay.", color = Neon.Muted, fontSize = 12.sp)
+                }
+                GradientButton("Update Now", compact = true, onClick = onOpen)
+            }
         }
     }
 }

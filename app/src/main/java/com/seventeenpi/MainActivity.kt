@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
             setContent {
                 SeventeenPiTheme {
                     val done by remember { mutableStateOf(onboardingDone) }
-                    AppNavigation(onboardingDone = done)
+                    AppNavigation(onboardingDone = done, openUpdate = intent?.getBooleanExtra(com.seventeenpi.core.update.UpdateWorker.EXTRA_OPEN_UPDATE, false) == true)
                 }
             }
         }

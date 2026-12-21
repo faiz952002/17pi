@@ -16,6 +16,7 @@ import com.seventeenpi.R
  */
 object Notifications {
     const val CHANNEL_PROTECTION = "protection"
+    const val CHANNEL_UPDATES = "updates"
     const val ID_VPN = 1701
     const val ID_SCREEN = 1702
 
@@ -32,6 +33,11 @@ object Notifications {
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         nm.createNotificationChannel(ch)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_UPDATES, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Tells you when a new version of 17π is available."
+            },
+        )
     }
 
     fun protection(

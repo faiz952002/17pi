@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -137,6 +138,7 @@ data class SettingsNav(
     val battery: () -> Unit,
     val privacy: () -> Unit,
     val about: () -> Unit,
+    val updates: () -> Unit = {},
 )
 
 /** 13. Settings. */
@@ -155,6 +157,8 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
             StatusRow("Battery guide", "Keep protection running", null, Icons.Outlined.BatteryChargingFull, nav.battery)
             Divider()
             StatusRow("Privacy center", "Your data and deletion", null, Icons.Outlined.Lock, nav.privacy)
+            Divider()
+            StatusRow("App updates", "Check for a new version", null, Icons.Outlined.SystemUpdate, nav.updates)
             Divider()
             StatusRow("About 17π", "Version ${BuildConfig.VERSION_NAME}", null, Icons.Outlined.Info, nav.about)
         }

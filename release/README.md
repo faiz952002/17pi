@@ -1,0 +1,10 @@
+# Release signing
+
+- `signing.enc` — the permanent release keystore and its passwords, encrypted with AES-256
+  (`openssl enc -aes-256-cbc -pbkdf2 -iter 600000`). Useless without the passphrase.
+- The passphrase is stored only as the GitHub secret `SIGNING_PASSPHRASE` and by the owner offline.
+  Losing it means future versions can no longer update installed apps.
+- `signing-cert.sha256` — SHA-256 of the public signing certificate; CI refuses to publish an APK with any other key.
+
+Publishing: set `versionCode`/`versionName` in `app/build.gradle.kts`, add `release/notes/vX.Y.Z.md`, push tag `vX.Y.Z`.
+Permanent download link: https://github.com/faiz952002/17pi/releases/latest/download/17pi.apk

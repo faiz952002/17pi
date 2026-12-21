@@ -70,6 +70,7 @@ object Routes {
     const val GOALS = "goals"
     const val MIND = "mind"
     const val PRODUCTIVITY = "productivity"
+    const val UPDATE = "update"
 }
 
 /** The four main tabs share a bottom bar (neon design). */
@@ -84,7 +85,7 @@ private fun Tabbed(selected: MainTab, onSelect: (MainTab) -> Unit, content: @Com
 }
 
 @Composable
-fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavController()) {
+fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: NavHostController = rememberNavController()) {
     val vm: ProtectionViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val growthVm: GrowthViewModel = viewModel()
@@ -117,6 +118,7 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
                 nav.navigate(if (onboardingDone) Routes.DASHBOARD else Routes.WELCOME) {
                     popUpTo(Routes.SPLASH) { inclusive = true }
                 }
+                if (onboardingDone && openUpdate) nav.navigate(Routes.UPDATE)
             }
         }
         composable(Routes.WELCOME) { WelcomeScreen(go(Routes.PERMISSION_EXPLAIN)) }
@@ -144,6 +146,7 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
                     goals = go(Routes.GOALS),
                     mind = go(Routes.MIND),
                     productivity = go(Routes.PRODUCTIVITY),
+                    update = go(Routes.UPDATE),
                 ),
                 vm, growth,
             ) }
@@ -153,6 +156,7 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
         composable(Routes.GOALS) { GoalsScreen(growthVm, back) }
         composable(Routes.MIND) { MindScreen(growthVm, back) }
         composable(Routes.PRODUCTIVITY) { ProductivityScreen(growthVm, back) }
+        composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
         composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS)) }
         composable(Routes.AI) { AiStatusScreen(state, vm, back) }
@@ -172,6 +176,7 @@ fun AppNavigation(onboardingDone: Boolean, nav: NavHostController = rememberNavC
                     battery = go(Routes.BATTERY),
                     privacy = go(Routes.PRIVACY),
                     about = go(Routes.ABOUT),
+                    updates = go(Routes.UPDATE),
                 ),
                 back,
             ) }

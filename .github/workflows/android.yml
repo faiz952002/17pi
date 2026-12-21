@@ -5,6 +5,7 @@ name: Android CI
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
@@ -172,6 +173,7 @@ jobs:
             adb logcat -d -s PI17SHOT:I > pi17shot.txt || true
             echo "screenshot lines: $(wc -l < pi17shot.txt)"
             grep -o 'PI17SHOT.*' pi17shot.txt || true
+            bash tools/ci/update-test.sh
 
       - name: Upload instrumented test reports
         if: always()
@@ -453,3 +455,77 @@ jobs:
           name: 17pi-browser-extension
           path: browser-extension/dist/*.zip
           if-no-files-found: ignore
+
+  release:
+    # Publishes a signed release when a version tag (v0.3.0, ...) is pushed. Runs only after every test job passed.
+    name: Signed release (GitHub Releases)
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: [model, build, instrumented, browser-extension]
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add AI model to app assets
+        uses: actions/download-artifact@v4
+        with:
+          name: nsfw-model
+          path: app/src/main/assets/models/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unlock the signing key
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -z "$SIGNING_PASSPHRASE" ]; then echo "::error::Secret SIGNING_PASSPHRASE is not set"; exit 1; fi
+          mkdir -p release
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in release/signing.enc -pass env:SIGNING_PASSPHRASE | tar -x -C release
+          mv release/keystore.properties keystore.properties
+
+      - name: Build the signed release APK
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NAME=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
+          [ "v$NAME" = "$TAG" ] || { echo "::error::Tag $TAG does not match versionName $NAME"; exit 1; }
+          ./gradlew :app:assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk 17pi.apk
+          rm -f keystore.properties release/17pi-release.jks
+
+      - name: Verify signature is the permanent 17pi key
+        run: |
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          "$AS" verify --verbose 17pi.apk | head -5
+          GOT=$("$AS" verify --print-certs 17pi.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          WANT=$(cat release/signing-cert.sha256)
+          echo "certificate: $GOT"
+          [ "$GOT" = "$WANT" ] || { echo "::error::APK is not signed with the permanent key"; exit 1; }
+          unzip -l 17pi.apk | grep -q "assets/models/nsfw.tflite" || { echo "::error::model missing"; exit 1; }
+
+      - name: Check the version is newer than the published one
+        run: |
+          CODE=$(grep -o 'versionCodeOverride") as String?)?.toInt() ?: [0-9]*' app/build.gradle.kts | grep -o '[0-9]*$')
+          echo "versionCode $CODE" ; echo "$CODE" > code.txt
+          PREV=$(curl -sfL https://github.com/${{ github.repository }}/releases/latest/download/version.json | grep -o '"versionCode": *[0-9]*' | grep -o '[0-9]*$' || echo 0)
+          echo "published versionCode: ${PREV:-0}"
+          [ "$CODE" -gt "${PREV:-0}" ] || { echo "::error::versionCode must increase ($CODE <= $PREV)"; exit 1; }
+
+      - name: Publish release (17pi.apk + version.json)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          SHA=$(sha256sum 17pi.apk | cut -d' ' -f1)
+          NOTES_FILE="release/notes/${TAG}.md"
+          [ -f "$NOTES_FILE" ] || { mkdir -p release/notes; echo "17π ${TAG}" > "$NOTES_FILE"; }
+          NOTES=$(python3 -c "import json,sys;print(json.dumps(open(sys.argv[1]).read().strip()))" "$NOTES_FILE")
+          cat > version.json <<JSON
+          {"versionCode": $(cat code.txt), "versionName": "${TAG#v}", "apkUrl": "https://github.com/${{ github.repository }}/releases/download/${TAG}/17pi.apk", "sha256": "${SHA}", "minSdk": 26, "notes": ${NOTES}}
+          JSON
+          cat version.json
+          gh release create "$TAG" 17pi.apk version.json --title "17π ${TAG}" --notes-file "$NOTES_FILE" --latest
+          echo "Permanent link: https://github.com/${{ github.repository }}/releases/latest/download/17pi.apk"

@@ -35,6 +35,7 @@ class AppContainer(context: Context) {
     val stats: StatsRepository by lazy { StatsRepository(database) }
     val growthDb: GrowthDatabase by lazy { GrowthDatabase.create(app) }
     val growth: GrowthRepository by lazy { GrowthRepository(growthDb) }
+    val updater: com.seventeenpi.core.update.Updater by lazy { com.seventeenpi.core.update.Updater(app) }
 
     val classifier: ContentClassifier by lazy { LiteRtClassifier(app) }
 
