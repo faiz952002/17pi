@@ -71,9 +71,15 @@ class DashboardScreenshotTest {
         shot("bottom")
     }
 
+    /** Best effort: window capture can time out on a slow CI emulator; the assertions above still decide the test. */
     private fun shot(name: String) {
         rule.waitForIdle()
-        val full = rule.onRoot().captureToImage().asAndroidBitmap()
+        val full = try {
+            rule.onRoot().captureToImage().asAndroidBitmap()
+        } catch (e: Throwable) {
+            Log.w("PI17SHOT", "screenshot $name skipped: ${e.message}")
+            return
+        }
         val w = 400
         val small = Bitmap.createScaledBitmap(full, w, full.height * w / full.width, true)
         val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 72, it) }.toByteArray()
