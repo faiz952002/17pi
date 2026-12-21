@@ -156,7 +156,7 @@ class ScreenGuardService : Service() {
                 if (!power.isInteractive || overlay.isShowing) continue
                 val frame = grabFrame() ?: continue
                 val decision = try {
-                    container.mediaAnalyzer.analyzeBitmap(frame)
+                    container.mediaAnalyzer.analyzeScreen(frame)
                 } finally {
                     frame.recycle() // the frame is never stored
                 } ?: continue

@@ -1,5 +1,6 @@
 package com.seventeenpi.core.ai
 
+import com.seventeenpi.engine.ScreenTiles
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
@@ -51,6 +52,24 @@ class MediaAnalyzer(
     suspend fun analyzeBitmap(bitmap: Bitmap): ImageDecision? {
         val scores = classifier.classify(bitmap) ?: return null
         return policyProvider().decide(scores)
+    }
+
+    /**
+     * Screen Guard: the whole screen plus a grid of tiles (see [ScreenTiles]); the strictest wins.
+     * Tiles are temporary bitmaps, recycled at once; nothing is kept.
+     */
+    suspend fun analyzeScreen(screen: Bitmap): ImageDecision? {
+        val policy = policyProvider()
+        var worst: ImageDecision? = null
+        for (t in ScreenTiles.of(screen.width, screen.height)) {
+            val whole = t.width == screen.width && t.height == screen.height
+            val region = if (whole) screen else Bitmap.createBitmap(screen, t.x, t.y, t.width, t.height)
+            val scores = try { classifier.classify(region) } finally { if (!whole) region.recycle() } ?: continue
+            val d = policy.decide(scores)
+            if (worst == null || d.level.ordinal > worst.level.ordinal) worst = d
+            if (d.level == ProtectionLevel.BLOCK) break
+        }
+        return worst
     }
 
     private suspend fun analyzeImage(uri: Uri): AnalysisResult {
