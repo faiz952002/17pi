@@ -59,7 +59,7 @@ class MediaAnalyzer(
      * Tiles are temporary bitmaps, recycled at once; nothing is kept.
      */
     suspend fun analyzeScreen(screen: Bitmap): ImageDecision? {
-        val policy = policyProvider()
+        val policy = ThresholdPolicy(policyProvider().config.forScreen())
         var worst: ImageDecision? = null
         for (t in ScreenTiles.of(screen.width, screen.height)) {
             val whole = t.width == screen.width && t.height == screen.height

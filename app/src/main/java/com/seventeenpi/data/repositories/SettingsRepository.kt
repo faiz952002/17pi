@@ -31,6 +31,8 @@ data class AppSettings(
     val youtubeRestricted: Boolean = true,
     val autoUpdateCheck: Boolean = true,
     val lastNotifiedUpdate: Int = 0,
+    /** How often the user said a Screen Guard cover was wrong (a number only). */
+    val falseAlarms: Int = 0,
     val sensitivity: Sensitivity = Sensitivity.STANDARD,
     val upstream: UpstreamDns = UpstreamDns.FAMILY,
     val customBlocked: Set<String> = emptySet(),
@@ -51,6 +53,7 @@ class SettingsRepository(private val context: Context) {
         val youtube = booleanPreferencesKey("youtube_restricted")
         val autoUpdate = booleanPreferencesKey("auto_update_check")
         val notifiedUpdate = androidx.datastore.preferences.core.intPreferencesKey("last_notified_update")
+        val falseAlarms = androidx.datastore.preferences.core.intPreferencesKey("screen_false_alarms")
         val sensitivity = stringPreferencesKey("sensitivity")
         val upstream = stringPreferencesKey("upstream_dns")
         val blocked = stringSetPreferencesKey("custom_blocked")
@@ -68,6 +71,7 @@ class SettingsRepository(private val context: Context) {
         youtubeRestricted = this[Keys.youtube] ?: true,
         autoUpdateCheck = this[Keys.autoUpdate] ?: true,
         lastNotifiedUpdate = this[Keys.notifiedUpdate] ?: 0,
+        falseAlarms = this[Keys.falseAlarms] ?: 0,
         sensitivity = runCatching { Sensitivity.valueOf(this[Keys.sensitivity] ?: "") }.getOrDefault(Sensitivity.STANDARD),
         upstream = runCatching { UpstreamDns.valueOf(this[Keys.upstream] ?: "") }.getOrDefault(UpstreamDns.FAMILY),
         customBlocked = this[Keys.blocked] ?: emptySet(),
@@ -80,6 +84,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setYouTubeRestricted(on: Boolean) = context.dataStore.edit { it[Keys.youtube] = on }
     suspend fun setAutoUpdateCheck(on: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = on }
     suspend fun setLastNotifiedUpdate(code: Int) = context.dataStore.edit { it[Keys.notifiedUpdate] = code }
+    suspend fun addFalseAlarm() = context.dataStore.edit { it[Keys.falseAlarms] = (it[Keys.falseAlarms] ?: 0) + 1 }
     suspend fun setSensitivity(s: Sensitivity) = context.dataStore.edit { it[Keys.sensitivity] = s.name }
     suspend fun setUpstream(u: UpstreamDns) = context.dataStore.edit { it[Keys.upstream] = u.name }
 

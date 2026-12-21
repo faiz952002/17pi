@@ -65,14 +65,21 @@ class ScreenGuardService : Service() {
     private var reader: ImageReader? = null
     private val captureLock = Any()
     private var scope: CoroutineScope? = null
-    private val smoother = LiveFrameSmoother()
+    // About 3 seconds of consistent detection (3 of the last 4 one-second frames) before covering.
+    private val smoother = LiveFrameSmoother(windowSize = 4, framesToEscalate = 3)
+    /** After "This is a mistake": no analysis until this time. */
+    @Volatile private var pausedUntil = 0L
     private lateinit var overlay: ShieldOverlay
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        overlay = ShieldOverlay(this) { smoother.reset() }
+        overlay = ShieldOverlay(this, onDismissed = { smoother.reset() }, onMistake = {
+            smoother.reset()
+            pausedUntil = System.currentTimeMillis() + MISTAKE_PAUSE_MS
+            container.appScope.launch { container.settings.addFalseAlarm() }
+        })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -153,7 +160,7 @@ class ScreenGuardService : Service() {
         s.launch {
             while (isActive) {
                 delay(SAMPLE_INTERVAL_MS)
-                if (!power.isInteractive || overlay.isShowing) continue
+                if (!power.isInteractive || overlay.isShowing || System.currentTimeMillis() < pausedUntil) continue
                 val frame = grabFrame() ?: continue
                 val decision = try {
                     container.mediaAnalyzer.analyzeScreen(frame)
@@ -235,6 +242,7 @@ class ScreenGuardService : Service() {
         private const val EXTRA_DATA = "data"
         private const val CAPTURE_WIDTH = 360
         private const val SAMPLE_INTERVAL_MS = 1_000L
+        private const val MISTAKE_PAUSE_MS = 60_000L
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning

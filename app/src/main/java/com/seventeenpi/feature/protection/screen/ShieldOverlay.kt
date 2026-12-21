@@ -23,11 +23,13 @@ import com.seventeenpi.engine.ProtectionLevel
  *
  * Level 3 (BLOCK): solid green shield, nothing of the content is shown.
  * Level 2 (BLUR): an irreversibly blurred version of the screen.
- * Neither offers a reveal option; the only action is to leave the screen.
+ * There is no reveal of the content. Besides leaving, the user can report a mistake: the cover
+ * closes and Screen Guard pauses for one minute (only a count of such reports is kept).
  */
 class ShieldOverlay(
     private val context: Context,
     private val onDismissed: () -> Unit,
+    private val onMistake: () -> Unit = {},
 ) {
     private val wm = context.getSystemService(WindowManager::class.java)
     private var view: View? = null
@@ -93,6 +95,14 @@ class ShieldOverlay(
                 cornerRadius = dp(14).toFloat()
             }
             setOnClickListener { goHome() }
+        })
+        panel.addView(Button(context).apply {
+            text = "This is a mistake (pause 1 min)"
+            isAllCaps = false
+            textSize = 13f
+            setTextColor(Color.rgb(90, 100, 95))
+            setBackgroundColor(Color.TRANSPARENT)
+            setOnClickListener { hide(); onMistake() }
         })
         root.addView(
             panel,

@@ -102,7 +102,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
                 SecondaryButton("Open permission settings", onClick = onPermissions)
             }
             state.screenError?.let { Note(it, warn = true) }
-            Note("Android asks for consent each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. Detection takes 1–3 seconds.")
+            Note("Android asks for consent each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. To avoid covering normal videos, it covers only after about 3 seconds of consistent detection. If a cover is wrong, tap \"This is a mistake\" to pause it for one minute.")
         }
 
         SectionLabel("Your photos and videos")

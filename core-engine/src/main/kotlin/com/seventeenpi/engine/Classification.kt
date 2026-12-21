@@ -76,6 +76,16 @@ data class ThresholdConfig(
         }
         require(blurExplicit < blockExplicit) { "blurExplicit must be lower than blockExplicit" }
     }
+
+    /**
+     * Screen Guard covers whole apps, so a wrong cover hurts more than a wrongly blurred photo.
+     * It needs more confidence to blur (explicit +0.10, suggestive +0.15); blocking stays the same.
+     * Added after a normal video was covered on a real phone (Dec 2026).
+     */
+    fun forScreen(): ThresholdConfig = copy(
+        blurExplicit = minOf(blurExplicit + 0.10f, blockExplicit - 0.01f),
+        blurSuggestive = minOf(blurSuggestive + 0.15f, 0.95f),
+    )
 }
 
 data class ImageDecision(
@@ -84,7 +94,7 @@ data class ImageDecision(
     val reason: String,
 )
 
-class ThresholdPolicy(private val config: ThresholdConfig = ThresholdConfig()) {
+class ThresholdPolicy(val config: ThresholdConfig = ThresholdConfig()) {
 
     fun decide(scores: ContentScores): ImageDecision = when {
         scores.explicit >= config.blockExplicit ->

@@ -2,6 +2,7 @@ package com.seventeenpi.engine
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThresholdPolicyTest {
@@ -57,5 +58,29 @@ class ThresholdPolicyTest {
     @Test fun stricterPicksHigherLevel() {
         assertEquals(ProtectionLevel.BLOCK, ProtectionLevel.BLUR.stricter(ProtectionLevel.BLOCK))
         assertEquals(ProtectionLevel.BLUR, ProtectionLevel.BLUR.stricter(ProtectionLevel.ALLOW))
+    }
+
+    @Test fun screenNeedsMoreConfidenceToBlurButBlocksTheSame() {
+        val std = ThresholdConfig().forScreen()
+        assertEquals(0.80f, std.blockExplicit, 1e-6f)
+        assertEquals(0.55f, std.blurExplicit, 1e-6f)
+        assertEquals(0.85f, std.blurSuggestive, 1e-6f)
+        val p = ThresholdPolicy(std)
+        assertEquals(ProtectionLevel.ALLOW, p.decide(ContentScores(0.0f, 0.80f, 0.2f)).level) // blurred as a photo, not on screen
+        assertEquals(ProtectionLevel.BLUR, p.decide(ContentScores(0.0f, 0.86f, 0.14f)).level)
+        assertEquals(ProtectionLevel.ALLOW, p.decide(ContentScores(0.50f, 0.0f, 0.5f)).level)
+        assertEquals(ProtectionLevel.BLOCK, p.decide(ContentScores(0.81f, 0.0f, 0.19f)).level)
+        // Strict stays valid and stricter than standard on screen.
+        val strict = ThresholdConfig(0.65f, 0.30f, 0.55f).forScreen()
+        assertTrue(strict.blurExplicit < strict.blockExplicit)
+        assertEquals(0.70f, strict.blurSuggestive, 1e-6f)
+    }
+
+    @Test fun smootherNeedingThreeOfFourIgnoresTwoFlaggedFrames() {
+        val s = LiveFrameSmoother(windowSize = 4, framesToEscalate = 3)
+        assertEquals(ProtectionLevel.ALLOW, s.push(ProtectionLevel.BLUR))
+        assertEquals(ProtectionLevel.ALLOW, s.push(ProtectionLevel.BLUR))
+        assertEquals(ProtectionLevel.ALLOW, s.push(ProtectionLevel.ALLOW))
+        assertEquals(ProtectionLevel.BLUR, s.push(ProtectionLevel.BLUR))
     }
 }
