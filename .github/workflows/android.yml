@@ -456,6 +456,48 @@ jobs:
           path: browser-extension/dist/*.zip
           if-no-files-found: ignore
 
+  signing-setup:
+    # One-time: creates the permanent release key INSIDE GitHub, locked with the owner's secret
+    # SIGNING_PASSPHRASE. Nobody (not the developer, not Claude) sees the key or the passphrase.
+    # Runs only on main and only while release/signing.enc does not exist yet.
+    name: Create release signing key (one time)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Create and lock the key
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -f release/signing.enc ]; then echo "Signing key already exists - nothing to do."; exit 0; fi
+          if [ -z "$SIGNING_PASSPHRASE" ]; then echo "::error::Secret SIGNING_PASSPHRASE is not set"; exit 1; fi
+          if [ ${#SIGNING_PASSPHRASE} -lt 12 ]; then echo "::error::SIGNING_PASSPHRASE is too short (use 16+ characters)"; exit 1; fi
+          umask 077
+          W=$(mktemp -d)
+          STORE=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore "$W/17pi-release.jks" -storetype PKCS12 -alias 17pi -keyalg RSA -keysize 4096 \
+            -validity 10000 -dname "CN=17pi, O=17pi" -storepass "$STORE" -keypass "$STORE" >/dev/null 2>&1
+          printf 'storeFile=release/17pi-release.jks\nstorePassword=%s\nkeyAlias=17pi\nkeyPassword=%s\n' "$STORE" "$STORE" > "$W/keystore.properties"
+          tar -C "$W" -cf "$W/bundle.tar" 17pi-release.jks keystore.properties
+          mkdir -p release
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$W/bundle.tar" -out release/signing.enc -pass env:SIGNING_PASSPHRASE
+          keytool -exportcert -keystore "$W/17pi-release.jks" -alias 17pi -storepass "$STORE" -rfc 2>/dev/null | openssl x509 -outform der | sha256sum | cut -d' ' -f1 > release/signing-cert.sha256
+          # Check it opens again with the secret, then destroy the plain copy.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in release/signing.enc -pass env:SIGNING_PASSPHRASE | tar -t
+          rm -rf "$W"
+          echo "certificate SHA-256: $(cat release/signing-cert.sha256)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/signing.enc release/signing-cert.sha256
+          git commit -m "Release signing key created in CI (encrypted with the owner's secret)"
+          git push
+
   release:
     # Publishes a signed release when a version tag (v0.3.0, ...) is pushed. Runs only after every test job passed.
     name: Signed release (GitHub Releases)
