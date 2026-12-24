@@ -103,6 +103,7 @@ data class DashboardNav(
     val mind: () -> Unit = {},
     val productivity: () -> Unit = {},
     val update: () -> Unit = {},
+    val privateDns: () -> Unit = {},
 )
 
 /** 5. Main dashboard (neon design, Dec 2026). Every number and switch is real; nothing is simulated. */
@@ -141,7 +142,7 @@ private fun warnings(s: ProtectionUiState): Int {
     if (!s.anyProtectionActive) n++
     if (!s.batteryUnrestricted) n++
     if (s.permissions.any { !it.granted && !it.perSession }) n++
-    if (s.device?.privateDnsActive == true || s.device?.anotherVpnActive == true) n++
+    if ((s.device?.privateDnsActive == true && s.privateDnsFilter == null) || s.device?.anotherVpnActive == true) n++
     return n
 }
 
@@ -234,9 +235,11 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm?.enableWebsiteProtection() else vm?.refresh()
     }
-    val websiteOn = state.settings.websiteProtection && state.vpnRunning
-    val ytOn = state.settings.youtubeRestricted
-    val safeOn = state.settings.safeSearch
+    // Private DNS mode: the provider filters (no VPN icon). Its switches are set by the provider, not 17π.
+    val dns = state.privateDnsFilter
+    val websiteOn = dns != null || (state.settings.websiteProtection && state.vpnRunning)
+    val ytOn = if (dns != null) dns.enforcesYouTubeRestricted else state.settings.youtubeRestricted
+    val safeOn = if (dns != null) dns.enforcesSafeSearch else state.settings.safeSearch
     val screenOn = state.screenRunning
     val active = listOf(websiteOn, ytOn && websiteOn, screenOn, safeOn && websiteOn).count { it }
 
@@ -247,13 +250,14 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
         NeonBadge(if (active == 4) "All Active" else "$active of 4 active", if (active == 4) Neon.Green else Neon.Warn, if (active == 4) Icons.Rounded.CheckCircle else null)
     }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        LayerCard(Icons.Rounded.Language, Neon.Blue, "Website\nProtection", websiteOn, Modifier.weight(1f), onOpen = nav.websites) { on ->
-            if (on) {
+        LayerCard(Icons.Rounded.Language, Neon.Blue, "Website\nProtection", websiteOn, Modifier.weight(1f), onOpen = if (dns != null) nav.privateDns else nav.websites) { on ->
+            if (dns != null) nav.privateDns()
+            else if (on) {
                 val consent = VpnService.prepare(ctx)
                 if (consent != null) vpnConsent.launch(consent) else vm?.enableWebsiteProtection()
             } else vm?.disableWebsiteProtection()
         }
-        LayerCard(Icons.Rounded.SmartDisplay, Neon.Pink, "YouTube\nRestricted\nMode", ytOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setYouTubeRestricted(it) }
+        LayerCard(Icons.Rounded.SmartDisplay, Neon.Pink, "YouTube\nRestricted\nMode", ytOn, Modifier.weight(1f), onOpen = nav.activation) { if (dns != null) nav.privateDns() else vm?.setYouTubeRestricted(it) }
         LayerCard(Icons.Rounded.Shield, Neon.Green, "Screen\nGuard", screenOn, Modifier.weight(1f), onOpen = nav.activation) { on ->
             val overlayOk = state.permissions.firstOrNull { it.kind.name == "OVERLAY" }?.granted == true
             when {
@@ -263,7 +267,7 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
                 else -> vm?.startScreenGuard()
             }
         }
-        LayerCard(Icons.Rounded.Search, Neon.Orange, "Safe\nSearch", safeOn, Modifier.weight(1f), onOpen = nav.activation) { vm?.setSafeSearch(it) }
+        LayerCard(Icons.Rounded.Search, Neon.Orange, "Safe\nSearch", safeOn, Modifier.weight(1f), onOpen = nav.activation) { if (dns != null) nav.privateDns() else vm?.setSafeSearch(it) }
         // The AI engine has no on/off: it is either ready or not. Shown as status, never as a fake switch.
         GlassCard(Neon.Purple, Modifier.weight(1f).fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 4.dp), onClick = nav.aiStatus) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -274,7 +278,9 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
             }
         }
     }
-    if (!state.vpnRunning && (ytOn || safeOn)) {
+    if (dns != null) {
+        Text("Private DNS mode: ${dns.name} filters websites. Tap a switch to change it.", color = Neon.Muted, fontSize = 12.sp)
+    } else if (!state.vpnRunning && (ytOn || safeOn)) {
         Text("YouTube Restricted Mode and Safe Search work while Website Protection is on.", color = Neon.Muted, fontSize = 12.sp)
     }
 }
@@ -331,7 +337,7 @@ private fun DevTile(icon: ImageVector, title: String, subtitle: String, colors: 
 private fun DeviceCard(state: ProtectionUiState, onClick: () -> Unit, modifier: Modifier) {
     val granted = state.permissions.count { it.granted && !it.perSession }
     val total = state.permissions.count { !it.perSession }
-    val ok = state.batteryUnrestricted && granted == total && state.device?.privateDnsActive != true && state.device?.anotherVpnActive != true
+    val ok = state.batteryUnrestricted && granted == total && (state.device?.privateDnsActive != true || state.privateDnsFilter != null) && state.device?.anotherVpnActive != true
     GlassCard(Neon.Blue, modifier, padding = PaddingValues(12.dp), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.PhoneAndroid, null, tint = Neon.Cyan, modifier = Modifier.size(26.dp))

@@ -72,6 +72,7 @@ object Routes {
     const val PRODUCTIVITY = "productivity"
     const val UPDATE = "update"
     const val VPN_PRIVACY = "vpn_privacy"
+    const val PRIVATE_DNS = "private_dns"
     const val SUBSCRIPTION = "subscription"
 }
 
@@ -149,6 +150,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
                     mind = go(Routes.MIND),
                     productivity = go(Routes.PRODUCTIVITY),
                     update = go(Routes.UPDATE),
+                    privateDns = go(Routes.PRIVATE_DNS),
                 ),
                 vm, growth,
             ) }
@@ -161,7 +163,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         composable(Routes.SUBSCRIPTION) { com.seventeenpi.feature.settings.SubscriptionScreen(state, back) }
         composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
-        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY)) }
+        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS)) }
+        composable(Routes.PRIVATE_DNS) { com.seventeenpi.feature.protection.PrivateDnsScreen(state, vm, back) }
         composable(Routes.AI) { AiStatusScreen(state, vm, back) }
         composable(Routes.WEBSITES) { BlockedWebsitesScreen(state, vm, back) }
         composable(Routes.STATS) { Tabbed(MainTab.STATS, selectTab) { StatisticsScreen(state, vm, back) } }

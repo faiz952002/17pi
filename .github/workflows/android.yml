@@ -111,6 +111,13 @@ jobs:
 
       - name: Check the model is inside the APK
         run: unzip -l app/build/outputs/apk/debug/*.apk | grep -E "assets/models/nsfw.tflite"
+      - name: Permissions check (no SMS, contacts, location or phone access from libraries)
+        run: |
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          "$AAPT" dump permissions app/build/outputs/apk/debug/*.apk | tee perms.txt
+          if grep -E "SMS|CONTACTS|LOCATION|READ_PHONE|CALL_LOG|CAMERA|RECORD_AUDIO|ACCOUNTS" perms.txt; then
+            echo "::error::Unexpected sensitive permission in the APK"; exit 1
+          fi
 
       - name: Android lint
         run: ./gradlew :app:lintDebug

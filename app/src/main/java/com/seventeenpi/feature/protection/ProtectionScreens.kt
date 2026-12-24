@@ -55,7 +55,7 @@ private fun MessageNote(state: ProtectionUiState, vm: ProtectionViewModel) {
 
 /** 6. Protection activation. */
 @Composable
-fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}) {
+fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}) {
     val ctx = LocalContext.current
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm.enableWebsiteProtection() else vm.refresh()
@@ -86,6 +86,8 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             Note("Works in all browsers and apps that use Android's DNS. Apps with their own encrypted DNS, or a Private DNS setting, may bypass it — see Device status.")
             Note("Only website names are checked. Emails, passwords, messages and page contents never pass through 17π.")
             SecondaryButton("How it works and what is (not) collected", onClick = onVpnPrivacy)
+            state.privateDnsFilter?.let { Note("Private DNS mode is on: ${it.name} is filtering websites.") }
+            SecondaryButton("Don't want the VPN icon? Use Private DNS mode", onClick = onPrivateDns)
         }
 
         SectionLabel("Screen Guard (cross-app)")
@@ -251,14 +253,16 @@ fun DeviceStatusScreen(state: ProtectionUiState, onBack: () -> Unit, onBattery: 
         }
         SectionLabel("Coverage")
         PiCard {
-            StatusRow("Website protection", if (state.vpnRunning) "Active" else "Not running", if (state.vpnRunning) Status.ON else Status.OFF)
-            when (d?.privateDnsActive) {
-                true -> StatusRow(
+            StatusRow("Website protection (VPN)", if (state.vpnRunning) "Active" else "Not running", if (state.vpnRunning) Status.ON else if (state.privateDnsFilter != null) null else Status.OFF)
+            val family = state.privateDnsFilter
+            when {
+                family != null -> StatusRow("Private DNS mode", "On — ${family.name} blocks adult websites (no VPN needed)", Status.ON)
+                d?.privateDnsActive == true -> StatusRow(
                     "Private DNS is on", "${d.privateDnsServer ?: "Automatic"} — DNS may bypass 17π. Set Private DNS to Off in Android settings for full website protection.",
                     Status.WARN,
                 )
-                false -> StatusRow("Private DNS", "Off — website filter sees all lookups", Status.ON)
-                null -> StatusRow("Private DNS", "Not available on this Android version", null)
+                d?.privateDnsActive == false -> StatusRow("Private DNS", "Off — website filter sees all lookups", Status.ON)
+                else -> StatusRow("Private DNS", "Not available on this Android version", null)
             }
             if (d?.anotherVpnActive == true) StatusRow("Another VPN is active", "Android allows one VPN at a time; 17π website protection cannot run alongside it.", Status.WARN)
             StatusRow("Screen Guard", if (state.screenRunning) "Active" else "Not running", if (state.screenRunning) Status.ON else Status.OFF)

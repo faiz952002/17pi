@@ -40,8 +40,12 @@ data class ProtectionUiState(
     val blocklistSize: Int = 0,
     val message: String? = null,
 ) {
+    /** A known family filter set as Android Private DNS and active right now (no VPN icon mode). */
+    val privateDnsFilter: com.seventeenpi.engine.dns.PrivateDnsProvider?
+        get() = if (device?.privateDnsActive == true) com.seventeenpi.engine.dns.PrivateDnsProviders.match(device.privateDnsServer) else null
+
     /** Protection is "on" only when at least one layer is actually running. */
-    val anyProtectionActive: Boolean get() = vpnRunning || screenRunning
+    val anyProtectionActive: Boolean get() = vpnRunning || screenRunning || privateDnsFilter != null
 }
 
 private data class Live(
