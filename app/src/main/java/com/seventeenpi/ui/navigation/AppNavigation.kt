@@ -72,6 +72,7 @@ object Routes {
     const val PRODUCTIVITY = "productivity"
     const val UPDATE = "update"
     const val VPN_PRIVACY = "vpn_privacy"
+    const val SUBSCRIPTION = "subscription"
 }
 
 /** The four main tabs share a bottom bar (neon design). */
@@ -157,6 +158,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         composable(Routes.GOALS) { GoalsScreen(growthVm, back) }
         composable(Routes.MIND) { MindScreen(growthVm, back) }
         composable(Routes.PRODUCTIVITY) { ProductivityScreen(growthVm, back) }
+        composable(Routes.SUBSCRIPTION) { com.seventeenpi.feature.settings.SubscriptionScreen(state, back) }
         composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
         composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY)) }
@@ -179,6 +181,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
                     privacy = go(Routes.PRIVACY),
                     about = go(Routes.ABOUT),
                     updates = go(Routes.UPDATE),
+                    subscription = go(Routes.SUBSCRIPTION),
                 ),
                 back,
             ) }

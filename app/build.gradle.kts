@@ -45,6 +45,7 @@ android {
             versionNameSuffix = "-debug"
             // Test builds are a separate app ("com.seventeenpi.debug") and never update themselves.
             buildConfigField("boolean", "UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "SUBSCRIPTIONS_LIVE", "false")
         }
         release {
             // Shrinking stays off until the release build has its own on-device test run (R8 can break
@@ -54,6 +55,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             buildConfigField("boolean", "UPDATES_ENABLED", "true")
+            // Stays false until Razorpay and the 17π server are live: nobody is locked out before they can pay.
+            buildConfigField("boolean", "SUBSCRIPTIONS_LIVE", "false")
         }
     }
 

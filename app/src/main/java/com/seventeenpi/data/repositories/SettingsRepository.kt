@@ -33,6 +33,10 @@ data class AppSettings(
     val lastNotifiedUpdate: Int = 0,
     /** How often the user said a Screen Guard cover was wrong (a number only). */
     val falseAlarms: Int = 0,
+    /** Subscription (Dec 2026): trial start, server-confirmed paid-until, latest time seen. 0 = not set. */
+    val trialStartedAt: Long = 0,
+    val paidUntil: Long = 0,
+    val maxSeenAt: Long = 0,
     val sensitivity: Sensitivity = Sensitivity.STANDARD,
     val upstream: UpstreamDns = UpstreamDns.FAMILY,
     val customBlocked: Set<String> = emptySet(),
@@ -54,6 +58,9 @@ class SettingsRepository(private val context: Context) {
         val autoUpdate = booleanPreferencesKey("auto_update_check")
         val notifiedUpdate = androidx.datastore.preferences.core.intPreferencesKey("last_notified_update")
         val falseAlarms = androidx.datastore.preferences.core.intPreferencesKey("screen_false_alarms")
+        val trialStart = androidx.datastore.preferences.core.longPreferencesKey("trial_started_at")
+        val paidUntil = androidx.datastore.preferences.core.longPreferencesKey("paid_until")
+        val maxSeen = androidx.datastore.preferences.core.longPreferencesKey("max_seen_at")
         val sensitivity = stringPreferencesKey("sensitivity")
         val upstream = stringPreferencesKey("upstream_dns")
         val blocked = stringSetPreferencesKey("custom_blocked")
@@ -72,6 +79,9 @@ class SettingsRepository(private val context: Context) {
         autoUpdateCheck = this[Keys.autoUpdate] ?: true,
         lastNotifiedUpdate = this[Keys.notifiedUpdate] ?: 0,
         falseAlarms = this[Keys.falseAlarms] ?: 0,
+        trialStartedAt = this[Keys.trialStart] ?: 0,
+        paidUntil = this[Keys.paidUntil] ?: 0,
+        maxSeenAt = this[Keys.maxSeen] ?: 0,
         sensitivity = runCatching { Sensitivity.valueOf(this[Keys.sensitivity] ?: "") }.getOrDefault(Sensitivity.STANDARD),
         upstream = runCatching { UpstreamDns.valueOf(this[Keys.upstream] ?: "") }.getOrDefault(UpstreamDns.FAMILY),
         customBlocked = this[Keys.blocked] ?: emptySet(),
@@ -85,6 +95,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAutoUpdateCheck(on: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = on }
     suspend fun setLastNotifiedUpdate(code: Int) = context.dataStore.edit { it[Keys.notifiedUpdate] = code }
     suspend fun addFalseAlarm() = context.dataStore.edit { it[Keys.falseAlarms] = (it[Keys.falseAlarms] ?: 0) + 1 }
+
+    /** Starts the trial on first use and remembers the latest time seen (clock set back does not extend it). */
+    suspend fun touchSubscriptionClock(now: Long = System.currentTimeMillis()) = context.dataStore.edit {
+        if ((it[Keys.trialStart] ?: 0L) == 0L) it[Keys.trialStart] = now
+        if (now > (it[Keys.maxSeen] ?: 0L)) it[Keys.maxSeen] = now
+    }
     suspend fun setSensitivity(s: Sensitivity) = context.dataStore.edit { it[Keys.sensitivity] = s.name }
     suspend fun setUpstream(u: UpstreamDns) = context.dataStore.edit { it[Keys.upstream] = u.name }
 

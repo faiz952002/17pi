@@ -591,3 +591,16 @@ jobs:
           cat version.json
           gh release create "$TAG" 17pi.apk version.json --target "$(git rev-parse HEAD)" --title "17π ${TAG}" --notes-file "$NOTES_FILE" --latest
           echo "Permanent link: https://github.com/${{ github.repository }}/releases/latest/download/17pi.apk"
+
+  payments-server:
+    name: Payments server checks (Razorpay)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Signature and event tests
+        working-directory: server
+        run: node --test test/*.test.mjs

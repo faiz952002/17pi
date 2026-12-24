@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.work.Configuration
 import com.seventeenpi.core.common.Notifications
 import com.seventeenpi.core.common.RetentionWorker
+import kotlinx.coroutines.launch
 
 class SeventeenPiApp : Application(), Configuration.Provider {
     lateinit var container: AppContainer
@@ -18,6 +19,7 @@ class SeventeenPiApp : Application(), Configuration.Provider {
         container = AppContainer(this)
         Notifications.ensureChannels(this)
         RetentionWorker.schedule(this)
+        container.appScope.launch { container.settings.touchSubscriptionClock() }
         if (BuildConfig.UPDATES_ENABLED) com.seventeenpi.core.update.UpdateWorker.schedule(this)
     }
 }
