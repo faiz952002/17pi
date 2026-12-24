@@ -4,6 +4,10 @@
 
     <!-- Website protection: forwards allowed DNS queries to the chosen resolver. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Added by Razorpay / Firebase libraries but not needed by 17π: removed (privacy first). -->
+    <uses-permission android:name="android.permission.NFC" tools:node="remove" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Visible, user-started foreground services only. -->
