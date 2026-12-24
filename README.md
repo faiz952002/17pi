@@ -1,3 +1,5 @@
+<p align="center"><img src="release/brand/17pi-icon-512.png" width="160" alt="17π logo"></p>
+
 # 17π — Android
 
 **Block explicit content. Blur inappropriate content. Keep normal internet free.**

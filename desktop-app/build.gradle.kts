@@ -110,6 +110,7 @@ compose.desktop {
                 shortcut = true
                 dirChooser = true
                 upgradeUuid = "6f1c7a52-17a1-4c3e-9b1e-17b1a0c0de17"
+                iconFile.set(project.file("icons/17pi.ico"))
             }
         }
     }

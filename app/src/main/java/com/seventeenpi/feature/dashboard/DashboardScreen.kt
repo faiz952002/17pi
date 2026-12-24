@@ -149,12 +149,10 @@ private fun warnings(s: ProtectionUiState): Int {
 @Composable
 private fun Header(state: ProtectionUiState, nav: DashboardNav) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(52.dp).shadow(12.dp, RoundedCornerShape(16.dp), ambientColor = Neon.Purple, spotColor = Neon.Purple)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Brush.linearGradient(listOf(Neon.Cyan, Neon.Blue, Neon.Purple, Neon.Pink))),
-            contentAlignment = Alignment.Center,
-        ) { Text("π", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.seventeenpi.R.drawable.logo_17pi), "17π logo",
+            Modifier.size(52.dp).shadow(12.dp, RoundedCornerShape(14.dp), ambientColor = Neon.Purple, spotColor = Neon.Purple).clip(RoundedCornerShape(14.dp)),
+        )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("17π", color = Neon.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)

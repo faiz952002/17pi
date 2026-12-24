@@ -70,7 +70,8 @@ for (const [name, manifest] of Object.entries(targets)) {
     for (const f of ORT_FILES) copyFileSync(join(ortDist, f), join(out, 'ort', f));
     copyFileSync(modelFile, join(out, 'model', 'nsfw.onnx'));
   }
-  for (const size of [16, 48, 128]) writeFileSync(join(out, 'icons', `icon${size}.png`), icon(size));
+  // The 17π logo (src/icons/icon*.png).
+  for (const size of [16, 32, 48, 128]) copyFileSync(join(src, 'icons', `icon${size}.png`), join(out, 'icons', `icon${size}.png`));
   const zip = join(root, 'dist', `17pi-extension-${name}-${manifest.version}.zip`);
   rmSync(zip, { force: true });
   if (existsSync('/usr/bin/zip') || process.platform !== 'win32') {
