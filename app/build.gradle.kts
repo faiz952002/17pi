@@ -13,6 +13,13 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Firebase client settings (public identifiers, not secrets; the API key is restricted to this app in Google Cloud).
+val firebaseProps = Properties().apply {
+    val f = file("firebase.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun fb(name: String) = "\"" + firebaseProps.getProperty(name, "") + "\""
+
 android {
     namespace = "com.seventeenpi"
     compileSdk = 35
@@ -26,6 +33,10 @@ android {
         versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField("String", "FIREBASE_PROJECT_ID", fb("projectId"))
+        buildConfigField("String", "FIREBASE_APP_ID", fb("appId"))
+        buildConfigField("String", "FIREBASE_API_KEY", fb("apiKey"))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", fb("webClientId"))
     }
 
     signingConfigs {
@@ -111,6 +122,16 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.litert)
+
+    // Account + subscription (sign-in with Google, Firebase server calls, Razorpay checkout)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.functions)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.razorpay.checkout)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

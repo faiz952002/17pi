@@ -96,6 +96,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setLastNotifiedUpdate(code: Int) = context.dataStore.edit { it[Keys.notifiedUpdate] = code }
     suspend fun addFalseAlarm() = context.dataStore.edit { it[Keys.falseAlarms] = (it[Keys.falseAlarms] ?: 0) + 1 }
 
+    /** Paid-until time as confirmed by the 17π server (never set from the phone's own guess). */
+    suspend fun setPaidUntil(until: Long) = context.dataStore.edit { it[Keys.paidUntil] = until }
+
     /** Starts the trial on first use and remembers the latest time seen (clock set back does not extend it). */
     suspend fun touchSubscriptionClock(now: Long = System.currentTimeMillis()) = context.dataStore.edit {
         if ((it[Keys.trialStart] ?: 0L) == 0L) it[Keys.trialStart] = now
