@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { verifyWebhook, verifySubscriptionPayment, entitlementFromEvent, PLAN } from '../lib/razorpay.js';
+import { verifyWebhook, verifySubscriptionPayment, entitlementFromEvent, PLAN } from '../src/razorpay.js';
 
 const sign = (s, d) => createHmac('sha256', s).update(d).digest('hex');
 
