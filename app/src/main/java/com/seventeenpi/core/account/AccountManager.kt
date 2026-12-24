@@ -73,7 +73,7 @@ class AccountManager(private val context: Context, private val settings: Setting
     suspend fun syncEntitlement(): Long {
         val f = functions ?: return 0
         if (auth?.currentUser == null) return 0
-        val data = f.getHttpsCallable("getEntitlement").call().await().data as? Map<*, *>
+        val data = f.getHttpsCallable("getEntitlement").call().await().getData() as? Map<*, *>
         val until = (data?.get("paidUntil") as? Number)?.toLong() ?: 0L
         settings.setPaidUntil(until)
         return until

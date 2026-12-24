@@ -28,7 +28,7 @@ object SubscriptionCheckout {
     suspend fun start(activity: Activity, account: AccountManager): Result {
         val f = account.functions ?: return Result.Failed("Payments are not set up yet.")
         val user = account.account.value ?: return Result.Failed("Sign in with Google first.")
-        val created = f.getHttpsCallable("createSubscription").call().await().data as? Map<*, *>
+        val created = f.getHttpsCallable("createSubscription").call().await().getData() as? Map<*, *>
             ?: return Result.Failed("Could not start the payment.")
         if (created["alreadyActive"] == true) return Result.Active(account.syncEntitlement())
         val subscriptionId = created["subscriptionId"] as? String ?: return Result.Failed("Could not start the payment.")
@@ -53,7 +53,7 @@ object SubscriptionCheckout {
                 "subscriptionId" to (data.data?.optString("razorpay_subscription_id")?.takeIf { it.isNotBlank() } ?: subscriptionId),
                 "signature" to data.signature,
             ),
-        ).await().data as? Map<*, *>
+        ).await().getData() as? Map<*, *>
         val until = (confirmed?.get("paidUntil") as? Number)?.toLong() ?: 0L
         account.syncEntitlement()
         return if (until > System.currentTimeMillis()) Result.Active(until) else Result.Pending
