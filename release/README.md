@@ -7,5 +7,5 @@
   Losing it means future versions can no longer update installed apps.
 - `signing-cert.sha256` — SHA-256 of the public signing certificate; CI refuses to publish an APK with any other key.
 
-Publishing: set `versionCode`/`versionName` in `app/build.gradle.kts`, add `release/notes/vX.Y.Z.md`, push tag `vX.Y.Z`.
+Publishing: raise `versionCode`/`versionName` in `app/build.gradle.kts`, add `release/notes/vX.Y.Z.md`, push to main. After all tests pass CI creates tag and release `vX.Y.Z`.
 Permanent download link: https://github.com/faiz952002/17pi/releases/latest/download/17pi.apk

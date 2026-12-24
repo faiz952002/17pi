@@ -499,28 +499,47 @@ jobs:
           git push
 
   release:
-    # Publishes a signed release when a version tag (v0.3.0, ...) is pushed. Runs only after every test job passed.
+    # Publishes a signed release when main has a versionName that is not released yet.
+    # Runs only after every test job passed; creates the tag vX.Y.Z itself.
     name: Signed release (GitHub Releases)
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    needs: [model, build, instrumented, browser-extension]
+    needs: [model, build, instrumented, browser-extension, signing-setup]
     permissions:
       contents: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Is this version already released?
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NAME=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
+          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
+          if gh release view "v$NAME" --repo ${{ github.repository }} >/dev/null 2>&1; then
+            echo "v$NAME is already released - nothing to publish."; echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Publishing v$NAME"; echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Add AI model to app assets
+        if: steps.ver.outputs.skip == 'false'
         uses: actions/download-artifact@v4
         with:
           name: nsfw-model
           path: app/src/main/assets/models/
       - uses: actions/setup-java@v4
+        if: steps.ver.outputs.skip == 'false'
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.ver.outputs.skip == 'false'
 
       - name: Unlock the signing key
+        if: steps.ver.outputs.skip == 'false'
         env:
           SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
         run: |
@@ -530,15 +549,14 @@ jobs:
           mv release/keystore.properties keystore.properties
 
       - name: Build the signed release APK
+        if: steps.ver.outputs.skip == 'false'
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          NAME=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
-          [ "v$NAME" = "$TAG" ] || { echo "::error::Tag $TAG does not match versionName $NAME"; exit 1; }
           ./gradlew :app:assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk 17pi.apk
           rm -f keystore.properties release/17pi-release.jks
 
       - name: Verify signature is the permanent 17pi key
+        if: steps.ver.outputs.skip == 'false'
         run: |
           AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
           "$AS" verify --verbose 17pi.apk | head -5
@@ -549,6 +567,7 @@ jobs:
           unzip -l 17pi.apk | grep -q "assets/models/nsfw.tflite" || { echo "::error::model missing"; exit 1; }
 
       - name: Check the version is newer than the published one
+        if: steps.ver.outputs.skip == 'false'
         run: |
           CODE=$(grep -o 'versionCodeOverride") as String?)?.toInt() ?: [0-9]*' app/build.gradle.kts | grep -o '[0-9]*$')
           echo "versionCode $CODE" ; echo "$CODE" > code.txt
@@ -557,10 +576,11 @@ jobs:
           [ "$CODE" -gt "${PREV:-0}" ] || { echo "::error::versionCode must increase ($CODE <= $PREV)"; exit 1; }
 
       - name: Publish release (17pi.apk + version.json)
+        if: steps.ver.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ steps.ver.outputs.tag }}"
           SHA=$(sha256sum 17pi.apk | cut -d' ' -f1)
           NOTES_FILE="release/notes/${TAG}.md"
           [ -f "$NOTES_FILE" ] || { mkdir -p release/notes; echo "17π ${TAG}" > "$NOTES_FILE"; }
@@ -569,5 +589,5 @@ jobs:
           {"versionCode": $(cat code.txt), "versionName": "${TAG#v}", "apkUrl": "https://github.com/${{ github.repository }}/releases/download/${TAG}/17pi.apk", "sha256": "${SHA}", "minSdk": 26, "notes": ${NOTES}}
           JSON
           cat version.json
-          gh release create "$TAG" 17pi.apk version.json --title "17π ${TAG}" --notes-file "$NOTES_FILE" --latest
+          gh release create "$TAG" 17pi.apk version.json --target "$(git rev-parse HEAD)" --title "17π ${TAG}" --notes-file "$NOTES_FILE" --latest
           echo "Permanent link: https://github.com/${{ github.repository }}/releases/latest/download/17pi.apk"
