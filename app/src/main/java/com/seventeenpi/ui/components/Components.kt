@@ -55,11 +55,11 @@ import com.seventeenpi.ui.theme.PiColors
 
 @Composable
 fun PiLogo(size: Dp = 72.dp) {
-    Icon(
-        painter = painterResource(R.drawable.ic_logo),
+    // The 17π logo (same picture as the app icon).
+    androidx.compose.foundation.Image(
+        painter = painterResource(R.drawable.logo_17pi),
         contentDescription = "17π logo",
-        tint = Color.Unspecified,
-        modifier = Modifier.size(size),
+        modifier = Modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.22f)),
     )
 }
 
