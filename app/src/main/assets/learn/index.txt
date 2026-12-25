@@ -1,0 +1,21 @@
+# 17π Learn New Skills — course folders, in display order
+computer-fundamentals
+coding-programming
+artificial-intelligence
+website-development
+graphic-design
+english-speaking
+communication-skills
+public-speaking
+reading-learning
+critical-thinking
+digital-marketing
+business-entrepreneurship
+financial-literacy
+sales-negotiation
+freelancing-remote-work
+video-editing
+photography
+content-creation
+data-analysis
+leadership-management

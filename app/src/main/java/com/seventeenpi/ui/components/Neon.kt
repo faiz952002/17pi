@@ -252,22 +252,24 @@ enum class MainTab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun NeonBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
+    // White rounded bar (bright design); the selected tab gets a lavender pill and a purple underline.
     Row(
-        Modifier.fillMaxWidth().background(Color(0xFF0A0D24)).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(Color.White)
+            .navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround,
     ) {
         for (tab in MainTab.entries) {
             val on = tab == selected
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                    .background(if (on) Neon.Purple.copy(alpha = 0.22f) else Color.Transparent)
+                Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
+                    .background(if (on) Color(0xFFEDE7FF) else Color.Transparent)
                     .clickable(role = Role.Tab) { onSelect(tab) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(tab.icon, null, tint = if (on) Neon.Violet else Neon.Muted, modifier = Modifier.size(26.dp))
-                Text(tab.label, color = if (on) Neon.Text else Neon.Muted, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.width(28.dp).height(3.dp).clip(CircleShape).background(if (on) Neon.Violet else Color.Transparent))
+                Icon(tab.icon, null, tint = if (on) Color(0xFF7C3AED) else Color(0xFF4B5563), modifier = Modifier.size(26.dp))
+                Text(tab.label, color = if (on) Color(0xFF7C3AED) else Color(0xFF4B5563), fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                Spacer(Modifier.height(3.dp))
+                Box(Modifier.width(28.dp).height(3.dp).clip(CircleShape).background(if (on) Color(0xFF7C3AED) else Color.Transparent))
             }
         }
     }

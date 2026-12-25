@@ -74,6 +74,15 @@ object Routes {
     const val VPN_PRIVACY = "vpn_privacy"
     const val PRIVATE_DNS = "private_dns"
     const val SUBSCRIPTION = "subscription"
+    const val LEARN = "learn"
+    const val LEARN_PROFILE = "learn/profile"
+    fun course(id: String) = "learn/course/$id"
+    fun read(id: String, ch: String) = "learn/read/$id/$ch"
+    fun quiz(id: String, ch: String) = "learn/quiz/$id/$ch"
+    fun exam(id: String) = "learn/exam/$id"
+    fun project(id: String) = "learn/project/$id"
+    fun certificate(id: String) = "learn/cert/$id"
+    fun search(id: String) = "learn/search/$id"
 }
 
 /** The four main tabs share a bottom bar (neon design). */
@@ -106,7 +115,20 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         }
         nav.navigate(route) { popUpTo(Routes.DASHBOARD); launchSingleTop = true }
     }
-    val growthNav = GrowthNav(go(Routes.SKILLS), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY))
+    val growthNav = GrowthNav(go(Routes.LEARN), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY))
+    val learnVm: com.seventeenpi.feature.learn.LearnViewModel = viewModel()
+    val learn by learnVm.state.collectAsStateWithLifecycle()
+    val learnNav = com.seventeenpi.feature.learn.LearnNav(
+        back = back,
+        course = { id -> nav.navigate(Routes.course(id)) { launchSingleTop = true } },
+        read = { id, ch -> nav.navigate(Routes.read(id, ch)) { launchSingleTop = true } },
+        quiz = { id, ch -> nav.navigate(Routes.quiz(id, ch)) { launchSingleTop = true } },
+        exam = { id -> nav.navigate(Routes.exam(id)) { launchSingleTop = true } },
+        project = { id -> nav.navigate(Routes.project(id)) { launchSingleTop = true } },
+        certificate = { id -> nav.navigate(Routes.certificate(id)) { launchSingleTop = true } },
+        profile = go(Routes.LEARN_PROFILE),
+        search = { id -> nav.navigate(Routes.search(id)) { launchSingleTop = true } },
+    )
 
     NavHost(
         navController = nav,
@@ -145,7 +167,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
                     media = go(Routes.MEDIA),
                     settings = { selectTab(MainTab.SETTINGS) },
                     development = { selectTab(MainTab.DEVELOPMENT) },
-                    skills = go(Routes.SKILLS),
+                    skills = go(Routes.LEARN),
                     goals = go(Routes.GOALS),
                     mind = go(Routes.MIND),
                     productivity = go(Routes.PRODUCTIVITY),
@@ -157,6 +179,29 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         }
         composable(Routes.DEVELOPMENT) { Tabbed(MainTab.DEVELOPMENT, selectTab) { DevelopmentScreen(growthVm, growthNav) } }
         composable(Routes.SKILLS) { SkillsScreen(growthVm, back) }
+        composable(Routes.LEARN) { com.seventeenpi.feature.learn.LibraryScreen(learn, learnVm, learnNav) }
+        composable(Routes.LEARN_PROFILE) { com.seventeenpi.feature.learn.LearnProfileScreen(learn, learnVm, learnNav) }
+        composable("learn/course/{id}") { e -> com.seventeenpi.feature.learn.CourseScreen(learn, learnVm, e.arguments?.getString("id").orEmpty(), learnNav) }
+        composable("learn/search/{id}") { e -> com.seventeenpi.feature.learn.CourseSearchScreen(learn, e.arguments?.getString("id").orEmpty(), learnNav) }
+        composable("learn/read/{id}/{ch}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            val ch = e.arguments?.getString("ch").orEmpty()
+            com.seventeenpi.feature.learn.ReaderScreen(learn, learnVm, id, ch, learnNav) { other ->
+                nav.popBackStack(); nav.navigate(Routes.read(id, other))
+            }
+        }
+        composable("learn/quiz/{id}/{ch}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            val ch = e.arguments?.getString("ch").orEmpty()
+            com.seventeenpi.feature.learn.QuizScreen(learn, id, ch, learnNav, onResult = { p -> learnVm.quizResult(id, ch, p); if (p >= com.seventeenpi.engine.learn.Learning.PASS_PERCENT) learnVm.setCompleted(id, ch, true) },
+                onNextChapter = { next -> nav.popBackStack(); nav.popBackStack(); nav.navigate(Routes.read(id, next)) })
+        }
+        composable("learn/exam/{id}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            com.seventeenpi.feature.learn.QuizScreen(learn, id, null, learnNav, onResult = { p -> learnVm.examResult(id, p) })
+        }
+        composable("learn/project/{id}") { e -> com.seventeenpi.feature.learn.ProjectScreen(learn, learnVm, e.arguments?.getString("id").orEmpty(), learnNav) }
+        composable("learn/cert/{id}") { e -> com.seventeenpi.feature.learn.CertificateScreen(learn, learnVm, e.arguments?.getString("id").orEmpty(), learnNav) }
         composable(Routes.GOALS) { GoalsScreen(growthVm, back) }
         composable(Routes.MIND) { MindScreen(growthVm, back) }
         composable(Routes.PRODUCTIVITY) { ProductivityScreen(growthVm, back) }
