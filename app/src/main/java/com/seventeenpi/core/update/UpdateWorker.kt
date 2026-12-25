@@ -21,15 +21,23 @@ import com.seventeenpi.container
 import com.seventeenpi.core.common.Notifications
 import java.util.concurrent.TimeUnit
 
-/** Once a day (on any network): is a newer 17π released? If so, one notification per new version. */
+/**
+ * Once a day (on any network): is a newer 17π released? If "Update automatically" is on, it is downloaded,
+ * verified (checksum + same signing key) and installed in the background. If Android needs a tap
+ * (first time) or cannot install, one notification per version.
+ */
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
         if (!c.updater.enabled || !c.settings.current().autoUpdateCheck) return Result.success()
         val s = c.updater.check()
-        if (s is UpdateStatus.Available && c.settings.current().lastNotifiedUpdate < s.manifest.versionCode) {
-            notify(applicationContext, s.manifest.versionName)
-            c.settings.setLastNotifiedUpdate(s.manifest.versionCode)
+        if (s is UpdateStatus.Available) {
+            val r = c.updater.downloadAndInstall(s.manifest)
+            val needsUser = r is UpdateStatus.NeedsInstallPermission || r is UpdateStatus.Failed
+            if (needsUser && c.settings.current().lastNotifiedUpdate < s.manifest.versionCode) {
+                notify(applicationContext, s.manifest.versionName)
+                c.settings.setLastNotifiedUpdate(s.manifest.versionCode)
+            }
         }
         return Result.success()
     }

@@ -88,6 +88,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".core.update.InstallResultReceiver"
+            android:exported="false" />
+
         <!-- Shares only the downloaded update file with Android's installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"

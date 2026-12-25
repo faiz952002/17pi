@@ -46,7 +46,7 @@ fun UpdateScreen(state: ProtectionUiState, onBack: () -> Unit) {
                 is UpdateStatus.Available -> {
                     Text("Version ${s.manifest.versionName} is available.")
                     if (s.manifest.notes.isNotBlank()) Note(s.manifest.notes)
-                    PrimaryButton("Update Now", Modifier.fillMaxWidth()) { scope.launch { updater.download(s.manifest) } }
+                    PrimaryButton("Update Now", Modifier.fillMaxWidth()) { scope.launch { updater.downloadAndInstall(s.manifest) } }
                 }
                 is UpdateStatus.Downloading -> {
                     Note("Downloading ${s.manifest.versionName}… ${s.percent}%")
@@ -57,8 +57,12 @@ fun UpdateScreen(state: ProtectionUiState, onBack: () -> Unit) {
                     PrimaryButton("Allow in Android settings", Modifier.fillMaxWidth()) { ctx.startActivity(updater.installPermissionIntent()) }
                 }
                 is UpdateStatus.Ready -> {
-                    Note("Downloaded and verified (checksum and signature match). Android will now ask you to confirm. Your data and settings stay.")
+                    Note("Downloaded and verified (checksum and signature match). Your data and settings stay.")
                     PrimaryButton("Install ${s.manifest.versionName}", Modifier.fillMaxWidth()) { updater.install(s.file) }
+                }
+                is UpdateStatus.Installing -> {
+                    Note("Installing ${s.manifest.versionName}… 17π will close and reopen by itself. If Android asks once, tap Update.")
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
                 is UpdateStatus.Failed -> {
                     Note(s.message, warn = true)
@@ -69,9 +73,9 @@ fun UpdateScreen(state: ProtectionUiState, onBack: () -> Unit) {
                 SecondaryButton("Check again", Modifier.fillMaxWidth()) { scope.launch { updater.check() } }
             }
         }
-        SectionLabel("Automatic checks")
+        SectionLabel("Automatic updates")
         PiCard {
-            ToggleRow("Check once a day", "Shows a notification when a new version is out. Only GitHub is contacted; nothing about you is sent.", state.settings.autoUpdateCheck, enabled = updater.enabled) {
+            ToggleRow("Update automatically", "Once a day 17π checks GitHub and installs new versions by itself (only official, signed releases). Nothing about you is sent. Android may ask you to tap Update the first time.", state.settings.autoUpdateCheck, enabled = updater.enabled) {
                 scope.launch { c.settings.setAutoUpdateCheck(it) }
             }
         }
@@ -79,7 +83,7 @@ fun UpdateScreen(state: ProtectionUiState, onBack: () -> Unit) {
         PiCard {
             Note("• Only official 17π releases on GitHub are downloaded, over HTTPS.")
             Note("• The file's checksum must match, and it must be signed with the same key as this app.")
-            Note("• Android shows its own install screen; nothing installs without your OK.")
+            Note("• Only 17π can update itself, and only with a release signed by the same key. Turn off \"Update automatically\" to choose each time.")
             Note("• Updating keeps your statistics, settings, goals and progress.")
             Note("Download link: ${UpdateRules.PERMANENT_APK_URL}")
             if (!updater.enabled) Note("This is a test build, which does not update itself. Install the released app for updates.", warn = true)

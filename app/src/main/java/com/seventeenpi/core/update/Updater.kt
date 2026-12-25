@@ -1,7 +1,9 @@
 package com.seventeenpi.core.update
 
 import android.content.Context
+import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -28,6 +30,7 @@ sealed interface UpdateStatus {
     data class Available(val manifest: UpdateManifest) : UpdateStatus
     data class Downloading(val manifest: UpdateManifest, val percent: Int) : UpdateStatus
     data class Ready(val manifest: UpdateManifest, val file: File) : UpdateStatus
+    data class Installing(val manifest: UpdateManifest) : UpdateStatus
     data class NeedsInstallPermission(val manifest: UpdateManifest, val file: File) : UpdateStatus
     data class Failed(val message: String) : UpdateStatus
 }
@@ -87,13 +90,43 @@ class Updater(private val context: Context) {
         result
     }
 
-    /** Opens Android's own installer; the user confirms there. App data is kept. */
+    /**
+     * Installs a downloaded, verified update through Android's PackageInstaller. On Android 12+ an app may
+     * update itself without a confirm screen; Android still asks when it requires (for example the first
+     * time, or on older versions), and then InstallResultReceiver shows its screen. App data is kept.
+     */
     fun install(file: File) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        val s = _status.value
+        val manifest = (s as? UpdateStatus.Ready)?.manifest
+        try {
+            val installer = context.packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                setAppPackageName(context.packageName)
+                setSize(file.length())
+                if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                if (Build.VERSION.SDK_INT >= 34) setRequestUpdateOwnership(true)
+            }
+            val id = installer.createSession(params)
+            installer.openSession(id).use { session ->
+                session.openWrite("17pi.apk", 0, file.length()).use { out -> file.inputStream().use { it.copyTo(out) }; session.fsync(out) }
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                val result = PendingIntent.getBroadcast(context, id, Intent(context, InstallResultReceiver::class.java).setPackage(context.packageName), flags)
+                session.commit(result.intentSender)
+            }
+            if (manifest != null) _status.value = UpdateStatus.Installing(manifest)
+        } catch (e: Exception) {
+            _status.value = UpdateStatus.Failed("Could not install the update: ${e.message ?: "unknown error"}")
+        }
+    }
+
+    /** Called by InstallResultReceiver when Android reports a failed install. */
+    fun installFailed(message: String) { _status.value = UpdateStatus.Failed(message) }
+
+    /** Download, verify, then install (used by "Update Now" and by automatic updates). */
+    suspend fun downloadAndInstall(m: UpdateManifest): UpdateStatus {
+        val r = download(m)
+        if (r is UpdateStatus.Ready) withContext(Dispatchers.IO) { install(r.file) }
+        return _status.value
     }
 
     /** Settings page where the user allows 17π to install its own updates (asked once). */
@@ -104,6 +137,7 @@ class Updater(private val context: Context) {
         val s = _status.value
         if (s is UpdateStatus.NeedsInstallPermission && (Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls())) {
             _status.value = UpdateStatus.Ready(s.manifest, s.file)
+            install(s.file) // permission just given: carry on without another tap
         }
     }
 
