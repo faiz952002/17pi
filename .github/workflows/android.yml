@@ -176,10 +176,11 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -c
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace || touch tests-failed
             adb logcat -d -s PI17SHOT:I > pi17shot.txt || true
             echo "screenshot lines: $(wc -l < pi17shot.txt)"
             grep -o 'PI17SHOT.*' pi17shot.txt || true
+            test ! -f tests-failed
             bash tools/ci/update-test.sh
 
       - name: Upload instrumented test reports

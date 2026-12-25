@@ -42,9 +42,11 @@ class LearnScreenshotTest {
     @Test fun libraryShowsAllSkills() {
         val vm = vm()
         rule.setContent { SeventeenPiTheme { val ui by vm.state.collectAsState(); LibraryScreen(ui, vm, nav) } }
-        waitFor("Featured Courses")
+        waitFor("Learning Progress")
         rule.onNodeWithText("Learn Today. Grow Every Day.").assertExists()
         shot("learn_library")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Featured Courses"))
+        shot("learn_featured")
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("All 20 Skills"))
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Leadership & Management"))
         shot("learn_all")
