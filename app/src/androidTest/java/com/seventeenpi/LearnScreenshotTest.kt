@@ -64,7 +64,7 @@ class LearnScreenshotTest {
         val vm = vm()
         rule.setContent { SeventeenPiTheme { val ui by vm.state.collectAsState(); ReaderScreen(ui, vm, "english-speaking", "01-confidence-and-basics", nav) {} } }
         waitFor("Speaking Without Fear")
-        rule.onNodeWithText("Mark complete", substring = true).assertExists()
+        rule.onNodeWithText("Complete", substring = true).assertExists()
         shot("learn_reader")
     }
 
