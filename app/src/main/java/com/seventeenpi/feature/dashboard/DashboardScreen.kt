@@ -88,7 +88,7 @@ import com.seventeenpi.ui.components.TintTile
 import com.seventeenpi.ui.components.WhiteCard
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import com.seventeenpi.ui.components.GradientButton
 import com.seventeenpi.ui.components.MountainScene
 import com.seventeenpi.ui.components.Neon
@@ -163,22 +163,22 @@ private fun Header(state: ProtectionUiState, nav: DashboardNav) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(com.seventeenpi.R.drawable.logo_17pi), "17π logo",
-            Modifier.size(60.dp).clip(CircleShape),
+            Modifier.size(54.dp).clip(CircleShape),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("17π", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            Text("Safe. Focused. Growing.", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, maxLines = 1, softWrap = false)
+            Text("17π", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("Safe. Focused. Growing.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 2, lineHeight = 14.sp)
         }
         // The bell shows real things that need attention (open Device status); the dot only when there are some.
         Box {
-            IconButton(onClick = nav.device, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
+            IconButton(onClick = nav.device, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
                 Icon(Icons.Rounded.NotificationsNone, "Things that need attention", tint = Color.White, modifier = Modifier.size(26.dp))
             }
             if (warnings(state) > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(10.dp).clip(CircleShape).background(Bright.Red))
         }
-        Spacer(Modifier.width(8.dp))
-        IconButton(onClick = nav.settings, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
+        Spacer(Modifier.width(6.dp))
+        IconButton(onClick = nav.settings, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
             Icon(Icons.Rounded.Settings, "Settings", tint = Color.White)
         }
     }
@@ -246,7 +246,7 @@ private fun BrightStat(icon: ImageVector, color: Color, tint: Color, value: Stri
         Icon(icon, null, tint = color, modifier = Modifier.size(34.dp))
         Spacer(Modifier.height(6.dp))
         Text(value, color = Bright.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(label, color = Bright.Ink, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.Center)
+        Text(label, color = Bright.Ink, fontSize = 12.sp, maxLines = 2, lineHeight = 14.sp, textAlign = TextAlign.Center)
         if (change != null) Text(change, color = Bright.InkMuted, fontSize = 11.sp, maxLines = 1)
     }
 }
@@ -265,7 +265,7 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
     val screenOn = state.screenRunning
     val active = listOf(websiteOn, ytOn && websiteOn, screenOn, safeOn && websiteOn).count { it }
 
-    WhiteCard(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+    WhiteCard(Modifier.fillMaxWidth(), padding = PaddingValues(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Shield, null, tint = Bright.Blue, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(10.dp))
@@ -273,7 +273,7 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
             SoftPill(if (active == 4) "All Active" else "$active of 4 active", Color(0xFFF1F2F6), Bright.Ink, onClick = nav.activation)
         }
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             LayerTile(Icons.Rounded.Language, Bright.Blue, Bright.BlueTint, "Website\nProtection", websiteOn, Modifier.weight(1f), onOpen = if (dns != null) nav.privateDns else nav.websites) { on ->
                 if (dns != null) nav.privateDns()
                 else if (on) {
@@ -295,7 +295,7 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
             // The AI engine has no on/off: it is either ready or not. Shown as status, never as a fake switch.
             TintTile(Bright.PurpleTint, Modifier.weight(1f).fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 2.dp), onClick = nav.aiStatus) {
                 Icon(Icons.Rounded.Memory, null, tint = Bright.Purple, modifier = Modifier.size(30.dp))
-                Text("AI\nEngine", color = Bright.Ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp).weight(1f))
+                Text("AI\nEngine", color = Bright.Ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp).weight(1f))
                 val ready = state.model is ModelStatus.Ready
                 Text(if (ready) "Ready" else "Not ready", color = if (ready) Bright.Green else Color(0xFFB45309), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
@@ -312,9 +312,9 @@ private fun Layers(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionVi
 
 @Composable
 private fun LayerTile(icon: ImageVector, color: Color, tint: Color, title: String, checked: Boolean, modifier: Modifier, onOpen: () -> Unit, onChange: (Boolean) -> Unit) {
-    TintTile(tint, modifier.fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 2.dp), onClick = onOpen) {
+    TintTile(tint, modifier.fillMaxHeight(), padding = PaddingValues(vertical = 10.dp, horizontal = 1.dp), onClick = onOpen) {
         Icon(icon, null, tint = color, modifier = Modifier.size(30.dp))
-        Text(title, color = Bright.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 13.sp, softWrap = false, modifier = Modifier.padding(vertical = 4.dp).weight(1f))
+        Text(title, color = Bright.Ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 12.sp, maxLines = 4, modifier = Modifier.padding(vertical = 4.dp).weight(1f))
         Box(Modifier.scale(0.8f)) { ColorSwitch(checked, color) { onChange(it) } }
     }
 }
@@ -323,14 +323,13 @@ private fun LayerTile(icon: ImageVector, color: Color, tint: Color, title: Strin
 private fun Banner(onKeepGoing: () -> Unit) {
     WhiteCard(Modifier.fillMaxWidth(), color = Bright.Lavender, padding = PaddingValues(14.dp), onClick = onKeepGoing) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.EmojiEvents, null, tint = Color(0xFFF5B301), modifier = Modifier.size(52.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Small Steps. Big Change.", color = Bright.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp)
+            Icon(Icons.Rounded.EmojiEvents, null, tint = Color(0xFFF5B301), modifier = Modifier.size(56.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Small Steps. Big Change.", color = Bright.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp)
                 Text("You're on the right path!", color = Bright.InkMuted, fontSize = 13.sp)
+                PillButton("Keep Going", Bright.Purple, icon = Icons.AutoMirrored.Rounded.ArrowForward, onClick = onKeepGoing)
             }
-            Spacer(Modifier.width(6.dp))
-            PillButton("Keep Going", Bright.Purple, icon = Icons.AutoMirrored.Rounded.ArrowForward, onClick = onKeepGoing)
         }
     }
 }
@@ -339,7 +338,7 @@ private fun Banner(onKeepGoing: () -> Unit) {
 private fun Development(nav: DashboardNav) {
     WhiteCard(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.TrendingUp, null, tint = Bright.Green, modifier = Modifier.size(32.dp))
+            Icon(Icons.AutoMirrored.Rounded.TrendingUp, null, tint = Bright.Green, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Personal Development", color = Bright.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
