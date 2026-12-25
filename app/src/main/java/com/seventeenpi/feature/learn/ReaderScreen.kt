@@ -124,21 +124,22 @@ fun ReaderScreen(ui: LearnUi, vm: LearnViewModel, courseId: String, chapterId: S
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             val prev = c.previous(chapterId); val next = c.next(chapterId)
-            TextButton(onClick = { prev?.let { replace(it.id) } }, enabled = prev != null) {
-                Icon(Icons.AutoMirrored.Rounded.NavigateBefore, null); Text("Previous")
+            TextButton(onClick = { prev?.let { replace(it.id) } }, enabled = prev != null, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.NavigateBefore, null); Text("Previous", fontSize = 14.sp, maxLines = 1)
             }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { vm.setCompleted(courseId, chapterId, !done) }) {
+            TextButton(onClick = { vm.setCompleted(courseId, chapterId, !done) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
                 Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, tint = if (done) Bright.Green else Paper.Muted)
-                Text(if (done) " Completed" else " Mark complete", color = if (done) Bright.Green else Paper.Ink)
+                Text(if (done) " Done" else " Complete", color = if (done) Bright.Green else Paper.Ink, fontSize = 14.sp, maxLines = 1)
             }
-            Spacer(Modifier.weight(1f))
             TextButton(onClick = {
                 if (!done) vm.setCompleted(courseId, chapterId, true)
                 if (next != null) replace(next.id) else nav.course(courseId)
-            }) { Text(if (next != null) "Next" else "Finish"); Icon(Icons.AutoMirrored.Rounded.NavigateNext, null) }
+            }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text(if (next != null) "Next" else "Finish", fontSize = 14.sp, maxLines = 1); Icon(Icons.AutoMirrored.Rounded.NavigateNext, null) }
         }
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -45,10 +46,10 @@ class LearnScreenshotTest {
         waitFor("Learning Progress")
         rule.onNodeWithText("Learn Today. Grow Every Day.").assertExists()
         shot("learn_library")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Featured Courses"))
+        rule.onNodeWithTag("learn_list").performScrollToNode(hasText("Featured Courses"))
         shot("learn_featured")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("All 20 Skills"))
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Leadership & Management"))
+        rule.onNodeWithTag("learn_list").performScrollToNode(hasText("All 20 Skills"))
+        rule.onNodeWithTag("learn_list").performScrollToNode(hasText("Leadership & Management"))
         shot("learn_all")
     }
 

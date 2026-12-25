@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -117,7 +118,7 @@ fun LibraryScreen(ui: LearnUi, vm: LearnViewModel, nav: LearnNav) {
             LoadingOrError(ui, { vm.load() }) {
                 val filtered = Learning.searchCourses(ui.courses, query).filter { cat == null || it.category == cat }
                 val browsing = query.isBlank() && cat == null
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyColumn(Modifier.fillMaxSize().testTag("learn_list"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     item {
                         Text("Learn Today. Grow Every Day.", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
                         Spacer(Modifier.height(10.dp))

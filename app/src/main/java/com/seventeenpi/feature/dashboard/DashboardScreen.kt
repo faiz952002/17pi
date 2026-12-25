@@ -341,13 +341,13 @@ private fun Development(nav: DashboardNav) {
             Icon(Icons.AutoMirrored.Rounded.TrendingUp, null, tint = Bright.Green, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Personal Development", color = Bright.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Personal Development", color = Bright.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 19.sp)
                 Text("Build a better you, every day.", color = Bright.InkMuted, fontSize = 12.sp, maxLines = 1)
             }
             SoftPill("Explore", Bright.PurpleTint, Bright.Purple, onClick = nav.development)
         }
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DevTile(Icons.Rounded.AutoStories, "Learn New Skills", Bright.Blue, Modifier.weight(1f), nav.skills)
             DevTile(Icons.Rounded.TrackChanges, "Achieve Your Goals", Color(0xFF9333EA), Modifier.weight(1f), nav.goals)
             DevTile(Icons.Rounded.Spa, "Mind & Health", Color(0xFF16A34A), Modifier.weight(1f), nav.mind)
@@ -361,11 +361,11 @@ private fun DevTile(icon: ImageVector, title: String, color: Color, modifier: Mo
     val shape = RoundedCornerShape(22.dp)
     Column(
         modifier.fillMaxHeight().clip(shape).background(color)
-            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp, horizontal = 4.dp),
+            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(36.dp))
-        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 14.sp)
+        Text(title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 12.sp)
     }
 }
 
