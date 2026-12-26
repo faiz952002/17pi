@@ -332,7 +332,7 @@ fun PostCard(p: Post, mediaUrl: (String) -> String, meId: String?, isAdmin: Bool
             Icon(Icons.Rounded.Share, null, tint = Light.Ink, modifier = Modifier.size(18.dp)); Text(" ${compact(p.shareCount)}", color = Light.Ink, fontSize = 14.sp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Light.Line))
-        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val r = p.myReaction
             Box(Modifier.weight(1f)) {
                 Pill(
@@ -370,9 +370,9 @@ private fun Pill(icon: ImageVector?, emoji: String?, label: String, tint: Color,
             .padding(vertical = 9.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (emoji != null) Text(emoji, fontSize = 16.sp) else if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
-        Spacer(Modifier.width(5.dp))
-        Text(label, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (emoji != null) Text(emoji, fontSize = 15.sp) else if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 

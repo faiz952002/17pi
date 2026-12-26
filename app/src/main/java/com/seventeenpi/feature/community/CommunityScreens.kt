@@ -224,7 +224,7 @@ internal fun Header(nav: CommunityNav, unread: Int, signedIn: Boolean) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("17π", color = Light.Ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Safe. Focused. Growing.", color = Light.Muted, fontSize = 13.sp, maxLines = 1)
+            Text("Safe. Focused. Growing.", color = Light.Muted, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2)
         }
         WhiteRound(Icons.Rounded.Search, "Search", nav.search)
         Spacer(Modifier.width(8.dp))
@@ -242,7 +242,7 @@ internal fun Header(nav: CommunityNav, unread: Int, signedIn: Boolean) {
 
 @Composable
 private fun WhiteRound(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(46.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White)) { Icon(icon, label, tint = Light.Ink) }
+    IconButton(onClick = onClick, modifier = Modifier.size(44.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White)) { Icon(icon, label, tint = Light.Ink) }
 }
 
 /** Real status from the protection engine; tapping opens the protection dashboard. */
