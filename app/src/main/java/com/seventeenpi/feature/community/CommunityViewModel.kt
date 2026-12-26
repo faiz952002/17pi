@@ -130,7 +130,12 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
             .onFailure { e -> reels.update { it.copy(loading = false, error = e.message) } }
     }
 
+    /** Posts opened from a profile grid or a notification, so the post page can show them in full. */
+    val opened = androidx.compose.runtime.mutableStateMapOf<Long, Post>()
+    fun open(p: Post) { opened[p.id] = p }
+
     private fun patch(id: Long, f: (Post) -> Post) {
+        opened[id]?.let { opened[id] = f(it) }
         feed.update { s -> s.copy(posts = s.posts.map { if (it.id == id) f(it) else it }) }
         reels.update { s -> s.copy(posts = s.posts.map { if (it.id == id) f(it) else it }) }
     }
@@ -194,7 +199,7 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
 
     fun delete(p: Post) = viewModelScope.launch {
         runCatching { community.deletePost(p) }
-            .onSuccess { feed.update { s -> s.copy(posts = s.posts.filter { it.id != p.id }) }; reels.update { s -> s.copy(posts = s.posts.filter { it.id != p.id }) }; say("Post deleted.") }
+            .onSuccess { opened.remove(p.id); feed.update { s -> s.copy(posts = s.posts.filter { it.id != p.id }) }; reels.update { s -> s.copy(posts = s.posts.filter { it.id != p.id }) }; say("Post deleted.") }
             .onFailure { say(it.message) }
     }
 

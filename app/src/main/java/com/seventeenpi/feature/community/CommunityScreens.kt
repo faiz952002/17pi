@@ -612,14 +612,14 @@ fun CommentsScreen(ui: CommunityUi, vm: CommunityViewModel, postId: Long, nav: C
         comments[i] = c.copy(likedByMe = now, likeCount = (c.likeCount + if (now) 1 else -1).coerceAtLeast(0))
         scope.launch { runCatching { vm.community.setCommentLiked(c.id, now) }.onFailure { val j = comments.indexOfFirst { it.id == c.id }; if (j >= 0) comments[j] = c; error = it.message } }
     }
-    val post = (ui.feed.posts + ui.reels.posts).firstOrNull { it.id == postId }
+    val post = (ui.feed.posts + ui.reels.posts).firstOrNull { it.id == postId } ?: vm.opened[postId]
     val top = comments.filter { it.parentId == null }
     val replies = comments.filter { it.parentId != null }.groupBy { it.parentId }
     LightBackground {
         Column(Modifier.fillMaxSize().imePadding()) {
             LightTopBar("Comments", nav.back)
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                post?.let { p -> item { LightCard(Modifier.fillMaxWidth()) { NameWithBadge(p.displayName, p.verified); if (p.body.isNotBlank()) PostText(p.body.take(400)) } } }
+                post?.let { p -> item { PostCard(p, vm.community::mediaUrl, ui.me?.id, ui.me?.isAdmin == true, postActions(vm, nav).copy(comments = {}, delete = { vm.delete(it); nav.back() })) } }
                 if (loading && comments.isEmpty()) item { Spinner() }
                 error?.let { item { InfoCard(it) { load() } } }
                 if (!loading && error == null && comments.isEmpty()) item { Text("No comments yet. Say something kind!", color = Light.Muted, modifier = Modifier.padding(8.dp)) }
