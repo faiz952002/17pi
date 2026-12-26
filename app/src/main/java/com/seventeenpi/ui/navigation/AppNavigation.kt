@@ -77,7 +77,14 @@ object Routes {
     const val LEARN = "learn"
     const val PROTECTION = "protection"
     const val REELS = "reels"
-    const val POST_CREATE = "community/create"
+    const val POST_CREATE = "community/create?kind={kind}"
+    fun create(kind: String) = "community/create?kind=$kind"
+    const val STORY_CREATE = "community/story/new"
+    fun stories(author: String) = "community/stories/$author"
+    fun user(id: String) = "community/user/$id"
+    const val PROFILE_EDIT = "community/edit"
+    const val NOTIFICATIONS = "community/notifications"
+    const val ADMIN = "community/admin"
     const val COMMUNITY_SEARCH = "community/search"
     const val COMMUNITY_PROFILE = "community/me"
     const val COMMUNITY_RULES = "community/rules"
@@ -126,14 +133,18 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
     val communityVm: com.seventeenpi.feature.community.CommunityViewModel = viewModel()
     val community by communityVm.state.collectAsStateWithLifecycle()
     val communityNav = com.seventeenpi.feature.community.CommunityNav(
-        create = go(Routes.POST_CREATE),
+        create = { kind -> nav.navigate(Routes.create(kind)) { launchSingleTop = true } },
+        createStory = go(Routes.STORY_CREATE),
+        stories = { a -> nav.navigate(Routes.stories(a)) { launchSingleTop = true } },
         comments = { id -> nav.navigate(Routes.comments(id)) { launchSingleTop = true } },
         search = go(Routes.COMMUNITY_SEARCH),
-        profile = go(Routes.COMMUNITY_PROFILE),
+        user = { id -> nav.navigate(Routes.user(id)) { launchSingleTop = true } },
+        editProfile = go(Routes.PROFILE_EDIT),
+        notifications = go(Routes.NOTIFICATIONS),
+        admin = go(Routes.ADMIN),
         rules = go(Routes.COMMUNITY_RULES),
         protection = go(Routes.PROTECTION),
         settings = { selectTab(MainTab.SETTINGS) },
-        bell = go(Routes.DEVICE),
         back = back,
     )
     val growthNav = GrowthNav(go(Routes.LEARN), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY))
@@ -186,11 +197,21 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
             }
         }
         composable(Routes.REELS) { Tabbed(MainTab.REELS, selectTab) { com.seventeenpi.feature.community.ReelsScreen(community, communityVm, communityNav) } }
-        composable(Routes.POST_CREATE) { com.seventeenpi.feature.community.CreatePostScreen(community, communityVm, back) }
+        composable(Routes.POST_CREATE, arguments = listOf(androidx.navigation.navArgument("kind") { type = androidx.navigation.NavType.StringType; defaultValue = "post" })) { e -> com.seventeenpi.feature.community.CreatePostScreen(community, communityVm, e.arguments?.getString("kind") ?: "post", back) }
+        composable(Routes.STORY_CREATE) { com.seventeenpi.feature.community.CreateStoryScreen(community, communityVm, back) }
+        composable("community/stories/{author}") { e -> com.seventeenpi.feature.community.StoryViewerScreen(community, communityVm, e.arguments?.getString("author") ?: "", back) }
+        composable("community/user/{id}") { e -> com.seventeenpi.feature.community.UserProfileScreen(community, communityVm, e.arguments?.getString("id") ?: "", communityNav) }
+        composable(Routes.PROFILE_EDIT) { com.seventeenpi.feature.community.EditProfileScreen(community, communityVm, back) }
+        composable(Routes.NOTIFICATIONS) { com.seventeenpi.feature.community.NotificationsScreen(community, communityVm, communityNav) }
+        composable(Routes.ADMIN) { com.seventeenpi.feature.community.AdminScreen(community, communityVm, communityNav) }
         composable(Routes.COMMUNITY_SEARCH) { com.seventeenpi.feature.community.SearchScreen(community, communityVm, communityNav) }
-        composable(Routes.COMMUNITY_PROFILE) { com.seventeenpi.feature.community.MyProfileScreen(community, communityVm, communityNav) }
+        composable(Routes.COMMUNITY_PROFILE) {
+            val id = community.me?.id
+            if (id != null) com.seventeenpi.feature.community.UserProfileScreen(community, communityVm, id, communityNav)
+            else com.seventeenpi.feature.community.CommunityRulesScreen(back)
+        }
         composable(Routes.COMMUNITY_RULES) { com.seventeenpi.feature.community.CommunityRulesScreen(back) }
-        composable("community/comments/{id}") { e -> com.seventeenpi.feature.community.CommentsScreen(community, communityVm, e.arguments?.getString("id")?.toLongOrNull() ?: 0L, back) }
+        composable("community/comments/{id}") { e -> com.seventeenpi.feature.community.CommentsScreen(community, communityVm, e.arguments?.getString("id")?.toLongOrNull() ?: 0L, communityNav) }
         composable(Routes.PROTECTION) {
             Tabbed(MainTab.HOME, selectTab) { DashboardScreen(
                 state,
