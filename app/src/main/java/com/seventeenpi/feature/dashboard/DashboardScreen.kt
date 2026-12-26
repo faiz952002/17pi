@@ -116,6 +116,15 @@ data class DashboardNav(
     val privateDns: () -> Unit = {},
 )
 
+/** Active protection layers out of 4 (website, YouTube, Screen Guard, Safe Search), as on the dashboard. */
+fun activeLayers(state: ProtectionUiState): Int {
+    val dns = state.privateDnsFilter
+    val websiteOn = dns != null || (state.settings.websiteProtection && state.vpnRunning)
+    val ytOn = if (dns != null) dns.enforcesYouTubeRestricted else state.settings.youtubeRestricted
+    val safeOn = if (dns != null) dns.enforcesSafeSearch else state.settings.safeSearch
+    return listOf(websiteOn, ytOn && websiteOn, state.screenRunning, safeOn && websiteOn).count { it }
+}
+
 /** 5. Main dashboard ("bright" design, Dec 2026). Every number and switch is real; nothing is simulated. */
 @Composable
 fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionViewModel? = null, growth: GrowthUi = GrowthUi()) {
@@ -149,7 +158,8 @@ fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionV
     }
 }
 
-private fun warnings(s: ProtectionUiState): Int {
+/** Things that need attention (shown as the bell dot). */
+fun warnings(s: ProtectionUiState): Int {
     var n = 0
     if (!s.anyProtectionActive) n++
     if (!s.batteryUnrestricted) n++

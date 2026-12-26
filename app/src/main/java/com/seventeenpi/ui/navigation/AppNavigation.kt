@@ -75,6 +75,13 @@ object Routes {
     const val PRIVATE_DNS = "private_dns"
     const val SUBSCRIPTION = "subscription"
     const val LEARN = "learn"
+    const val PROTECTION = "protection"
+    const val REELS = "reels"
+    const val POST_CREATE = "community/create"
+    const val COMMUNITY_SEARCH = "community/search"
+    const val COMMUNITY_PROFILE = "community/me"
+    const val COMMUNITY_RULES = "community/rules"
+    fun comments(id: Long) = "community/comments/$id"
     const val LEARN_PROFILE = "learn/profile"
     fun course(id: String) = "learn/course/$id"
     fun read(id: String, ch: String) = "learn/read/$id/$ch"
@@ -109,12 +116,26 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
     val selectTab: (MainTab) -> Unit = { tab ->
         val route = when (tab) {
             MainTab.HOME -> Routes.DASHBOARD
+            MainTab.REELS -> Routes.REELS
             MainTab.STATS -> Routes.STATS
             MainTab.DEVELOPMENT -> Routes.DEVELOPMENT
             MainTab.SETTINGS -> Routes.SETTINGS
         }
         nav.navigate(route) { popUpTo(Routes.DASHBOARD); launchSingleTop = true }
     }
+    val communityVm: com.seventeenpi.feature.community.CommunityViewModel = viewModel()
+    val community by communityVm.state.collectAsStateWithLifecycle()
+    val communityNav = com.seventeenpi.feature.community.CommunityNav(
+        create = go(Routes.POST_CREATE),
+        comments = { id -> nav.navigate(Routes.comments(id)) { launchSingleTop = true } },
+        search = go(Routes.COMMUNITY_SEARCH),
+        profile = go(Routes.COMMUNITY_PROFILE),
+        rules = go(Routes.COMMUNITY_RULES),
+        protection = go(Routes.PROTECTION),
+        settings = { selectTab(MainTab.SETTINGS) },
+        bell = go(Routes.DEVICE),
+        back = back,
+    )
     val growthNav = GrowthNav(go(Routes.LEARN), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY))
     val learnVm: com.seventeenpi.feature.learn.LearnViewModel = viewModel()
     val learn by learnVm.state.collectAsStateWithLifecycle()
@@ -155,6 +176,22 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
             }
         }
         composable(Routes.DASHBOARD) {
+            Tabbed(MainTab.HOME, selectTab) {
+                com.seventeenpi.feature.community.CommunityHomeScreen(
+                    community, communityVm,
+                    protectionActive = com.seventeenpi.feature.dashboard.activeLayers(state),
+                    warnings = com.seventeenpi.feature.dashboard.warnings(state),
+                    nav = communityNav,
+                )
+            }
+        }
+        composable(Routes.REELS) { Tabbed(MainTab.REELS, selectTab) { com.seventeenpi.feature.community.ReelsScreen(community, communityVm, communityNav) } }
+        composable(Routes.POST_CREATE) { com.seventeenpi.feature.community.CreatePostScreen(community, communityVm, back) }
+        composable(Routes.COMMUNITY_SEARCH) { com.seventeenpi.feature.community.SearchScreen(community, communityVm, communityNav) }
+        composable(Routes.COMMUNITY_PROFILE) { com.seventeenpi.feature.community.MyProfileScreen(community, communityVm, communityNav) }
+        composable(Routes.COMMUNITY_RULES) { com.seventeenpi.feature.community.CommunityRulesScreen(back) }
+        composable("community/comments/{id}") { e -> com.seventeenpi.feature.community.CommentsScreen(community, communityVm, e.arguments?.getString("id")?.toLongOrNull() ?: 0L, back) }
+        composable(Routes.PROTECTION) {
             Tabbed(MainTab.HOME, selectTab) { DashboardScreen(
                 state,
                 DashboardNav(
@@ -221,6 +258,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
             Tabbed(MainTab.SETTINGS, selectTab) { SettingsScreen(
                 state, vm,
                 SettingsNav(
+                    community = go(Routes.COMMUNITY_PROFILE),
                     protection = go(Routes.ACTIVATION),
                     permissions = go(Routes.PERMISSIONS),
                     ai = go(Routes.AI),
