@@ -49,5 +49,8 @@ class AppContainer(context: Context) {
     fun currentPolicy(): ThresholdPolicy = ThresholdPolicy(sensitivity.value.thresholds)
 
     val mediaAnalyzer: MediaAnalyzer by lazy { MediaAnalyzer(app, classifier, ::currentPolicy) }
+    val community: com.seventeenpi.core.community.Community by lazy {
+        com.seventeenpi.core.community.Community(app, com.seventeenpi.core.community.Supabase(app, crypto), mediaAnalyzer)
+    }
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, mediaAnalyzer, stats) }
 }

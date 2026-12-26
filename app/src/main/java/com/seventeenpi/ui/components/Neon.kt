@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -245,6 +246,7 @@ fun StatCard(icon: ImageVector, iconTint: Color, value: String, label: String, c
 
 enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Rounded.Home),
+    REELS("Reels", Icons.Rounded.VideoLibrary),
     STATS("Statistics", Icons.Rounded.BarChart),
     DEVELOPMENT("Development", Icons.Rounded.StarOutline),
     SETTINGS("Settings", Icons.Rounded.Tune),

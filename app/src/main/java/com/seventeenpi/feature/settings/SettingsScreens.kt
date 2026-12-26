@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.outlined.Lock
@@ -107,7 +108,7 @@ fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBac
         }
         PiCard {
             Text("What leaves this phone", style = MaterialTheme.typography.titleMedium)
-            Note("• When website protection is on, allowed DNS lookups go to the resolver chosen in Settings (as they would to your network's resolver without 17π).\n• Once a day, an update check with GitHub (switch off in App updates); nothing about you is sent.\n• Nothing else. No analytics, no advertising SDKs, no account, no cloud upload of media.")
+            Note("• When website protection is on, allowed DNS lookups go to the resolver chosen in Settings (as they would to your network's resolver without 17π).\n• Once a day, an update check with GitHub (switch off in App updates); nothing about you is sent.\n• Only if you join the community: your profile (name, username, email from Google), posts, photos and videos you choose to share, likes, comments, saves and reports are stored on the 17π community server (Supabase, Asia-Pacific). Shared photos and videos are viewable by link. You can delete them or your whole community account at any time.\n• Nothing else. No analytics, no advertising SDKs, and media you scan for protection is never uploaded.")
             SecondaryButton("How website protection works", onClick = onVpnPrivacy)
         }
         PiCard {
@@ -133,6 +134,7 @@ fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBac
 }
 
 data class SettingsNav(
+    val community: () -> Unit = {},
     val protection: () -> Unit,
     val permissions: () -> Unit,
     val ai: () -> Unit,
@@ -160,6 +162,8 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
             StatusRow("Battery guide", "Keep protection running", null, Icons.Outlined.BatteryChargingFull, nav.battery)
             Divider()
             StatusRow("Privacy center", "Your data and deletion", null, Icons.Outlined.Lock, nav.privacy)
+            Divider()
+            StatusRow("Community profile", "Posts, saved, sign out, delete account", null, Icons.Outlined.Groups, nav.community)
             Divider()
             StatusRow("Subscription", "₹29/month · first 7 days free", null, Icons.Outlined.WorkspacePremium, nav.subscription)
             Divider()
