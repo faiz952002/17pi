@@ -218,7 +218,7 @@ fun CommunityHomeScreen(ui: CommunityUi, vm: CommunityViewModel, protectionActiv
 }
 
 @Composable
-private fun Header(nav: CommunityNav, unread: Int, signedIn: Boolean) {
+internal fun Header(nav: CommunityNav, unread: Int, signedIn: Boolean) {
     Row(Modifier.statusBarsPadding().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.Image(painterResource(R.drawable.logo_17pi), "17π logo", Modifier.size(54.dp).clip(CircleShape))
         Spacer(Modifier.width(10.dp))
@@ -247,7 +247,7 @@ private fun WhiteRound(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 /** Real status from the protection engine; tapping opens the protection dashboard. */
 @Composable
-private fun ProtectionBanner(active: Int, warnings: Int, onClick: () -> Unit) {
+internal fun ProtectionBanner(active: Int, warnings: Int, onClick: () -> Unit) {
     val ok = active == 4 && warnings == 0
     Row(
         Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp))
@@ -335,7 +335,7 @@ private fun ComposerChip(icon: ImageVector, label: String, tint: Color, onClick:
 }
 
 @Composable
-private fun FeedTabs(mode: FeedMode, onSelect: (FeedMode) -> Unit) {
+internal fun FeedTabs(mode: FeedMode, onSelect: (FeedMode) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color.White).padding(4.dp)) {
         listOf(FeedMode.LATEST to "Latest", FeedMode.FOLLOWING to "Following", FeedMode.TRENDING to "Trending").forEach { (m, label) ->
             val on = m == mode
