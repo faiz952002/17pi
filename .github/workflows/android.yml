@@ -512,7 +512,7 @@ jobs:
     name: Signed release (GitHub Releases)
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    needs: [model, build, instrumented, browser-extension, signing-setup]
+    needs: [model, build, instrumented, browser-extension, signing-setup, community-db]
     permissions:
       contents: write
     timeout-minutes: 30
@@ -599,6 +599,31 @@ jobs:
           cat version.json
           gh release create "$TAG" 17pi.apk version.json --target "$(git rev-parse HEAD)" --title "17π ${TAG}" --notes-file "$NOTES_FILE" --latest
           echo "Permanent link: https://github.com/${{ github.repository }}/releases/latest/download/17pi.apk"
+
+  community-db:
+    name: Community database security (Postgres + RLS)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-local
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply schema twice and run security tests
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: ci-only-local
+        run: |
+          psql -q -v ON_ERROR_STOP=1 -f server/supabase/test/supabase_mock.sql
+          psql -q -v ON_ERROR_STOP=1 -f server/supabase/schema.sql
+          psql -q -v ON_ERROR_STOP=1 -f server/supabase/schema.sql
+          psql -q -f server/supabase/test/rls_test.sql 2>&1 | tee out.txt | grep -E "^(PASS|FAIL|TOTAL)"
+          grep -q "FAILED 0" out.txt
+          ! grep -q "^FAIL" out.txt
 
   payments-server:
     name: Payments server checks (Razorpay)

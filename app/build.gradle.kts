@@ -19,6 +19,11 @@ val firebaseProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 fun fb(name: String) = "\"" + firebaseProps.getProperty(name, "") + "\""
+val supabaseProps = Properties().apply {
+    val f = file("supabase.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun sb(name: String) = "\"" + supabaseProps.getProperty(name, "") + "\""
 
 android {
     namespace = "com.seventeenpi"
@@ -29,14 +34,16 @@ android {
         minSdk = 26
         targetSdk = 35
         // versionCodeOverride exists only for the CI update test (install N, then N+1 over it).
-        versionCode = (project.findProperty("versionCodeOverride") as String?)?.toInt() ?: 13
-        versionName = "0.5.1"
+        versionCode = (project.findProperty("versionCodeOverride") as String?)?.toInt() ?: 12
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "FIREBASE_PROJECT_ID", fb("projectId"))
         buildConfigField("String", "FIREBASE_APP_ID", fb("appId"))
         buildConfigField("String", "FIREBASE_API_KEY", fb("apiKey"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", fb("webClientId"))
+        buildConfigField("String", "SUPABASE_URL", sb("url"))
+        buildConfigField("String", "SUPABASE_KEY", sb("publishableKey"))
     }
 
     signingConfigs {
@@ -132,6 +139,12 @@ dependencies {
     implementation(libs.googleid)
     implementation(libs.razorpay.checkout)
     implementation(libs.kotlinx.coroutines.play.services)
+
+    // Community: images and short videos
+    implementation(libs.coil.compose)
+    implementation(libs.coil.video)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
