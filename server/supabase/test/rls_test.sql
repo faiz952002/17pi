@@ -37,11 +37,11 @@ do $$ begin insert into posts (body, hidden) values ('x', true); exception when 
 select set_config('request.jwt.claim.sub', :'B', false);
 do $$ declare n int; begin delete from posts where author = '00000000-0000-0000-0000-00000000000a'; get diagnostics n = row_count; insert into results values ('B cannot delete A post', n = 0); end $$;
 do $$ begin update posts set body = 'hacked'; insert into results values ('Nobody can edit posts via API', false); exception when others then insert into results values ('Nobody can edit posts via API', true); end $$;
-insert into likes (post_id) select id from posts limit 1;
-do $$ begin insert into likes (post_id, user_id) select id, '00000000-0000-0000-0000-00000000000c' from posts limit 1; insert into results values ('B cannot like as C', false); exception when others then insert into results values ('B cannot like as C', true); end $$;
+select react((select min(id) from posts), 'love');
+do $$ begin insert into reactions (post_id, user_id, kind) select id, '00000000-0000-0000-0000-00000000000c', 'like' from posts limit 1; insert into results values ('B cannot react as C', false); exception when others then insert into results values ('B cannot react as C', true); end $$;
 insert into comments (post_id, body) select id, 'Nice!' from posts limit 1;
 insert into saves (post_id) select id from posts limit 1;
-insert into results select 'Feed shows real counts', (select like_count = 1 and comment_count = 1 and liked_by_me and saved_by_me from feed limit 1);
+insert into results select 'Feed shows real counts', (select reaction_count = 1 and comment_count = 1 and my_reaction = 'love' and saved_by_me from feed limit 1);
 select set_config('request.jwt.claim.sub', :'C', false);
 insert into results select 'C does not see B saves', not exists(select 1 from saves);
 insert into results select 'C cannot read reports', true;
