@@ -139,6 +139,14 @@ begin
   delete from auth.users where id = auth.uid();   -- cascades to profile, posts, likes, comments, saves, blocks, reports
 end $$;
 
+-- Edit my profile (the app has no PATCH; this checks the same rules as the table).
+create or replace function public.update_my_profile(p_display_name text, p_bio text, p_avatar_path text) returns void
+language plpgsql security invoker set search_path = public as $$
+begin
+  update public.profiles set display_name = p_display_name, bio = coalesce(p_bio, ''), avatar_path = p_avatar_path
+  where id = auth.uid();
+end $$;
+
 -- ───────────── Feed view (respects RLS of the caller) ─────────────
 create or replace view public.feed with (security_invoker = true) as
 select p.id, p.author, p.body, p.topic, p.media_path, p.media_type, p.hidden, p.created_at,
@@ -214,7 +222,8 @@ grant select, insert, delete on public.saves, public.blocks to authenticated;
 grant insert, select on public.reports to authenticated;
 grant select on public.feed, public.comment_list to authenticated;
 revoke execute on function public.delete_my_account(), public.set_post_hidden(bigint, boolean) from anon, public;
-grant execute on function public.delete_my_account(), public.set_post_hidden(bigint, boolean), public.is_admin() to authenticated;
+grant execute on function public.delete_my_account(), public.set_post_hidden(bigint, boolean), public.is_admin(), public.update_my_profile(text, text, text) to authenticated;
+revoke execute on function public.update_my_profile(text, text, text) from anon, public;
 
 -- ───────────── Storage: photos and short videos (public URLs; only the owner can upload to their folder) ─────────────
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

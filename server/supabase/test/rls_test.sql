@@ -17,7 +17,11 @@ insert into results select 'A creates own profile', exists(select 1 from profile
 do $$ begin insert into profiles (id, username, display_name, adult_confirmed) values ('00000000-0000-0000-0000-00000000000b','fake','Fake',true); insert into results values ('A cannot create profile for B', false); exception when others then insert into results values ('A cannot create profile for B', true); end $$;
 do $$ begin insert into profiles (id, username, display_name, adult_confirmed) values (auth.uid(),'x2','X',true); exception when others then null; end $$;
 do $$ begin update profiles set is_admin = true where id = auth.uid(); insert into results values ('A cannot make self admin', false); exception when others then insert into results values ('A cannot make self admin', true); end $$;
+select update_my_profile('Asha K', 'Learning every day', null);
+insert into results select 'Profile edit via function', (select display_name = 'Asha K' and not is_admin from profiles where id = :'A');
 select set_config('request.jwt.claim.sub', :'B', false);
+select update_my_profile('Hacked', '', null);
+insert into results select 'Profile edit cannot touch others', (select display_name = 'Asha K' from profiles where username = 'asha');
 do $$ begin insert into profiles (id, username, display_name, adult_confirmed) values (auth.uid(),'kid','Kid',false); insert into results values ('Profile needs 18+ confirmation', false); exception when others then insert into results values ('Profile needs 18+ confirmation', true); end $$;
 insert into profiles (id, username, display_name, adult_confirmed) values (:'B', 'bilal', 'Bilal', true);
 select set_config('request.jwt.claim.sub', :'C', false); insert into profiles (id, username, display_name, adult_confirmed) values (:'C', 'chitra', 'Chitra', true);
