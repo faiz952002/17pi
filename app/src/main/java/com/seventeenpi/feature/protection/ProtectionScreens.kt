@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
                 SecondaryButton("Open permission settings", onClick = onPermissions)
             }
             state.screenError?.let { Note(it, warn = true) }
+            if (state.screenRunning) ScreenGuardLiveStatus()
             Note("Android asks for consent each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. To avoid covering normal videos, it covers only after about 3 seconds of consistent detection. If a cover is wrong, tap \"This is a mistake\" to pause it for one minute.")
         }
 
@@ -112,6 +114,18 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             Note("Media scan checks items you pick and shows them through 17π's protected viewer. Open it from the dashboard.")
         }
     }
+}
+
+/** Proof that Screen Guard is really looking: when the screen was last checked, and a warning when it only sees black. */
+@Composable
+private fun ScreenGuardLiveStatus() {
+    val last by com.seventeenpi.feature.protection.screen.ScreenGuardService.lastCheckAt.collectAsState()
+    val black by com.seventeenpi.feature.protection.screen.ScreenGuardService.secureScreen.collectAsState()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
+    val ago = if (last == 0L) null else ((now - last) / 1000).coerceAtLeast(0)
+    Note(if (ago == null) "Waiting for the first screen check…" else if (ago < 5) "Checking the screen now (last check ${ago}s ago)." else "Last screen check ${ago}s ago (the screen is checked while it is on and nothing is covered).")
+    if (black) Note("Screen Guard sees only a black screen. Either the app on screen blocks capture (secure window), or the screen was not shared: stop Screen Guard and start it again, and choose \"Entire screen\" if Android asks.", warn = true)
 }
 
 /** 7. AI detection status. */

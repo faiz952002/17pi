@@ -158,27 +158,58 @@ class ScreenGuardService : Service() {
         scope = s
         val power = getSystemService(PowerManager::class.java)
         s.launch {
+            // Android sends a new frame only when something on the screen changes. A still screen (a feed of thumbnails
+            // the person stopped scrolling) gives one frame, so its result counts again every second until the screen
+            // changes; before Dec 2026 such a screen was never covered, because 3 checks in a row were needed.
+            var last: ProtectionLevel? = null
+            var blackFrames = 0
             while (isActive) {
                 delay(SAMPLE_INTERVAL_MS)
-                if (!power.isInteractive || overlay.isShowing || System.currentTimeMillis() < pausedUntil) continue
-                val frame = grabFrame() ?: continue
-                val decision = try {
-                    container.mediaAnalyzer.analyzeScreen(frame)
-                } finally {
-                    frame.recycle() // the frame is never stored
-                } ?: continue
+                if (!power.isInteractive || overlay.isShowing || System.currentTimeMillis() < pausedUntil) { last = null; continue }
+                val frame = grabFrame()
+                val levelNow: ProtectionLevel = if (frame == null) last ?: continue else {
+                    val black = isBlack(frame)
+                    val decision = try {
+                        if (black) null else container.mediaAnalyzer.analyzeScreen(frame)
+                    } finally {
+                        frame.recycle() // the frame is never stored
+                    }
+                    blackFrames = if (black) blackFrames + 1 else 0
+                    _secureScreen.value = blackFrames >= 3
+                    if (black) { last = null; continue }
+                    (decision ?: continue).level
+                }
+                last = levelNow
+                _lastCheckAt.value = System.currentTimeMillis()
 
                 val before = smoother.current
-                val level = smoother.push(decision.level)
+                val level = smoother.push(levelNow)
                 if (level != ProtectionLevel.ALLOW && level != before) {
                     container.stats.record(EventSource.SCREEN, level)
                     if (Settings.canDrawOverlays(this@ScreenGuardService)) {
+                        _lastError.value = null
                         val preview = if (level == ProtectionLevel.BLUR) grabFrame() else null
                         withContext(Dispatchers.Main) { overlay.show(level, preview) }
+                    } else {
+                        _lastError.value = "Found content to cover, but “Display over other apps” is off for 17π, so nothing could be covered. Turn it on in permission settings."
+                        smoother.reset()
                     }
                 }
             }
         }
+    }
+
+    /** A frame that is (almost) all black: a secure window, or nothing shared. It is not analysed. */
+    private fun isBlack(b: Bitmap): Boolean {
+        var bright = 0
+        val stepX = (b.width / 12).coerceAtLeast(1); val stepY = (b.height / 20).coerceAtLeast(1)
+        var y = stepY / 2
+        while (y < b.height) {
+            var x = stepX / 2
+            while (x < b.width) { val c = b.getPixel(x, y); if (((c shr 16) and 0xff) + ((c shr 8) and 0xff) + (c and 0xff) > 45) bright++; x += stepX }
+            y += stepY
+        }
+        return bright < 3
     }
 
     private fun grabFrame(): Bitmap? = synchronized(captureLock) {
@@ -231,6 +262,8 @@ class ScreenGuardService : Service() {
         projection?.stop()
         projection = null
         _isRunning.value = false
+        _lastCheckAt.value = 0L
+        _secureScreen.value = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -248,6 +281,12 @@ class ScreenGuardService : Service() {
         val isRunning: StateFlow<Boolean> = _isRunning
         private val _lastError = MutableStateFlow<String?>(null)
         val lastError: StateFlow<String?> = _lastError
+        /** When the screen was last checked (0: not yet), so the app can show that Screen Guard is really working. */
+        private val _lastCheckAt = MutableStateFlow(0L)
+        val lastCheckAt: StateFlow<Long> = _lastCheckAt
+        /** The captured screen has been black for a few seconds: a secure window, or Android shares nothing. */
+        private val _secureScreen = MutableStateFlow(false)
+        val secureScreen: StateFlow<Boolean> = _secureScreen
 
         /** Opens Android's consent dialog. Screen Guard starts only if the user accepts. */
         fun requestStart(context: Context) {
