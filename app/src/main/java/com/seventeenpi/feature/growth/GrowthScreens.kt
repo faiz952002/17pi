@@ -175,6 +175,10 @@ private fun SessionTimer(kind: ActivityKind, label: String, targetMinutes: Int?,
  * pd_productivity). Photos are added as files only, each with its source and licence in docs/PHOTOS.md; until a photo is
  * there, its card shows its own colours and icon instead, so nothing breaks.
  */
+/** Credit the photos' licences ask for (docs/PHOTOS.md); the photos are cropped and resized. */
+const val PHOTO_CREDITS = "Photos from Wikimedia Commons (cropped): header Jugni, CC BY-SA 3.0 · Learn Oa.coello, CC BY-SA 4.0 · " +
+    "Goals Wacky1976, CC BY-SA 4.0 · Mind SadahamYathra, CC0 · Productivity Lauren Mancke, CC0"
+
 @Composable
 private fun pdPhoto(name: String): Int {
     val ctx = LocalContext.current
@@ -209,6 +213,7 @@ fun DevelopmentContent(s: GrowthUi, nav: GrowthNav, onBack: (() -> Unit)? = null
                 PhotoCard("pd_goals", Icons.Rounded.TrackChanges, "Achieve Your Goals", "Daily goals you tick off", Color(0xFF6D28D9), Color(0xFFC026D3), nav.goals)
                 PhotoCard("pd_mind", Icons.Rounded.Spa, "Mind & Health", "Guided calm breathing", Color(0xFF047857), Color(0xFF14B8A6), nav.mind)
                 PhotoCard("pd_productivity", Icons.Rounded.BarChart, "Productivity", "Focus timer and your week", Color(0xFFC2410C), Color(0xFFF59E0B), nav.productivity)
+                if (pdPhoto("pd_learn") != 0) Text(PHOTO_CREDITS, color = Neon.Muted.copy(alpha = 0.8f), fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
     }
