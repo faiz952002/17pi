@@ -242,7 +242,13 @@ private fun WeekCard(s: GrowthUi) {
 
 @Composable
 private fun WeekLine(label: String, value: String) {
-    Row { Text("$label: ", color = Neon.Muted, fontSize = 14.sp); Text(value, color = Neon.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            append("$label: ")
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = Neon.Text, fontWeight = FontWeight.SemiBold)); append(value); pop()
+        },
+        color = Neon.Muted, fontSize = 14.sp, lineHeight = 18.sp,
+    )
 }
 
 /** A feature card: its own photo on the left fading into its colours, title, short line and an arrow. */
@@ -251,23 +257,23 @@ private fun PhotoCard(photo: String, icon: ImageVector, title: String, subtitle:
     val shape = RoundedCornerShape(22.dp)
     val res = pdPhoto(photo)
     Box(
-        Modifier.fillMaxWidth().height(112.dp).shadow(8.dp, shape, ambientColor = c2, spotColor = c2).clip(shape)
+        Modifier.fillMaxWidth().height(124.dp).shadow(8.dp, shape, ambientColor = c2, spotColor = c2).clip(shape)
             .background(Brush.horizontalGradient(listOf(c1, c2)))
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), c2.copy(alpha = 0.6f))), shape)
             .clickable(role = Role.Button, onClickLabel = "Open $title", onClick = onClick),
     ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(0.46f)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(0.38f)) {
             if (res != 0) Image(painterResource(res), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent))), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(46.dp))
             }
             // the photo fades into the card's colour
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.45f to Color.Transparent, 1f to c1)))
+            if (res != 0) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.45f to Color.Transparent, 1f to c1)))
         }
         Row(Modifier.fillMaxSize().padding(start = 0.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.fillMaxWidth(0.44f))
+            Spacer(Modifier.fillMaxWidth(0.37f))
             Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                Text(title, color = Color.White, fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))

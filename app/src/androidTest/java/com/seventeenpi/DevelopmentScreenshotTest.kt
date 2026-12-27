@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.seventeenpi.feature.growth.DevelopmentContent
 import com.seventeenpi.feature.growth.GrowthNav
@@ -34,7 +35,7 @@ class DevelopmentScreenshotTest {
         }
         rule.onNodeWithText("Days all goals met: ", substring = true).assertExists()
         shot("development")
-        listOf("Learn New Skills", "Achieve Your Goals", "Mind & Health", "Productivity").forEach { rule.onNodeWithText(it).performClick() }
+        listOf("Learn New Skills", "Achieve Your Goals", "Mind & Health", "Productivity").forEach { rule.onNodeWithText(it).performScrollTo().performClick() }
         assertEquals(listOf("skills", "goals", "mind", "productivity"), opened)
     }
 
