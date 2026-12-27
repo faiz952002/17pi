@@ -41,7 +41,12 @@ data class AppSettings(
     val upstream: UpstreamDns = UpstreamDns.FAMILY,
     val customBlocked: Set<String> = emptySet(),
     val customAllowed: Set<String> = emptySet(),
-)
+    /** The porn-protection lock (engine ProtectionLock): on only after the person's explicit consent. */
+    val pornLock: Boolean = false,
+    val lockReleaseRequestedAt: Long = 0,
+) {
+    val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt)
+}
 
 /**
  * Non-sensitive app preferences (feature switches). Sensitive records live in the
@@ -65,6 +70,8 @@ class SettingsRepository(private val context: Context) {
         val upstream = stringPreferencesKey("upstream_dns")
         val blocked = stringSetPreferencesKey("custom_blocked")
         val allowed = stringSetPreferencesKey("custom_allowed")
+        val pornLock = booleanPreferencesKey("porn_lock")
+        val lockRelease = androidx.datastore.preferences.core.longPreferencesKey("porn_lock_release_requested_at")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -86,7 +93,24 @@ class SettingsRepository(private val context: Context) {
         upstream = runCatching { UpstreamDns.valueOf(this[Keys.upstream] ?: "") }.getOrDefault(UpstreamDns.FAMILY),
         customBlocked = this[Keys.blocked] ?: emptySet(),
         customAllowed = this[Keys.allowed] ?: emptySet(),
+        pornLock = this[Keys.pornLock] ?: false,
+        lockReleaseRequestedAt = this[Keys.lockRelease] ?: 0,
     )
+
+    /** Turns the lock on (after consent); clears any earlier unlock request. */
+    suspend fun lockPornProtection() = context.dataStore.edit { it[Keys.pornLock] = true; it[Keys.lockRelease] = 0L }
+    /** "Request unlock": the 24-hour wait starts now (an earlier request keeps its time). */
+    suspend fun requestLockRelease(now: Long = System.currentTimeMillis()) = context.dataStore.edit { if ((it[Keys.lockRelease] ?: 0L) == 0L) it[Keys.lockRelease] = now }
+    suspend fun cancelLockRelease() = context.dataStore.edit { it[Keys.lockRelease] = 0L }
+    /** Turns the lock off; only when [com.seventeenpi.engine.ProtectionLock.mayTurnOff] allows it. */
+    suspend fun unlockPornProtection(now: Long = System.currentTimeMillis()): Boolean {
+        var ok = false
+        context.dataStore.edit {
+            val lock = com.seventeenpi.engine.ProtectionLock(it[Keys.pornLock] ?: false, it[Keys.lockRelease] ?: 0L)
+            if (lock.mayTurnOff(now, it[Keys.maxSeen] ?: 0L)) { it[Keys.pornLock] = false; it[Keys.lockRelease] = 0L; ok = true }
+        }
+        return ok
+    }
 
     suspend fun setOnboardingDone() = context.dataStore.edit { it[Keys.onboarding] = true }
     suspend fun setWebsiteProtection(on: Boolean) = context.dataStore.edit { it[Keys.website] = on }
@@ -121,7 +145,11 @@ class SettingsRepository(private val context: Context) {
     /** Clears preferences but keeps onboarding complete. */
     suspend fun resetProtectionSettings() = context.dataStore.edit {
         val done = it[Keys.onboarding] ?: false
+        // "Delete all data" is not a way around the porn-protection lock: the lock and its wait are kept
+        val lock = it[Keys.pornLock]; val release = it[Keys.lockRelease]; val seen = it[Keys.maxSeen]
         it.clear()
         it[Keys.onboarding] = done
+        if (lock == true) { it[Keys.pornLock] = true; it[Keys.lockRelease] = release ?: 0L }
+        if (seen != null) it[Keys.maxSeen] = seen
     }
 }

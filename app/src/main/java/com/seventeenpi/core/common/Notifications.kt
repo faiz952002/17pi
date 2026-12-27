@@ -71,4 +71,24 @@ object Notifications {
         if (extra != null) b.addAction(Notification.Action.Builder(null, extra.first, extra.second).build())
         return b.build()
     }
+
+    /** Porn protection is locked but Screen Guard was ended (by Android or from the screen-sharing chip). */
+    fun lockedProtectionStopped(context: Context) {
+        val start = PendingIntent.getActivity(
+            context, 4,
+            Intent(context, com.seventeenpi.feature.protection.screen.ScreenConsentActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL_PROTECTION)
+        else @Suppress("DEPRECATION") Notification.Builder(context)
+        val text = "Screen capture was ended, so pictures and videos are not checked now. Tap to start Screen Guard again (choose Entire screen)."
+        b.setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Porn protection stopped")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(start)
+            .setAutoCancel(true)
+            .setColor(0xFFB45309.toInt())
+        runCatching { context.getSystemService(android.app.NotificationManager::class.java).notify(ID_SCREEN + 50, b.build()) }
+    }
 }

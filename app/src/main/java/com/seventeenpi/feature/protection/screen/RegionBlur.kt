@@ -12,6 +12,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 import com.seventeenpi.core.security.PermanentBlur
+import com.seventeenpi.engine.BlurStrength
 
 /**
  * Blurs only the parts of the screen where Screen Guard found something (the owner's request, Dec 2026): one small
@@ -27,18 +28,22 @@ class RegionBlur(private val context: Context) {
 
     val isShowing: Boolean get() = views.isNotEmpty()
 
-    /** [parts] are in the coordinates of [frame] (the low-resolution capture of the whole screen). */
-    fun show(parts: List<Rect>, frame: Bitmap, strong: Boolean) {
+    /**
+     * [parts] are in the coordinates of [frame] (the low-resolution capture of the whole screen), each with its strength:
+     * LOW a light blur, MEDIUM a strong blur, HIGH an opaque cover (only the average colours are left).
+     */
+    fun show(parts: List<Pair<Rect, BlurStrength>>, frame: Bitmap) {
         hide()
         val real = DisplayMetrics()
         @Suppress("DEPRECATION")
         context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(real)
         val sx = real.widthPixels.toFloat() / frame.width
         val sy = real.heightPixels.toFloat() / frame.height
-        for (r in parts) {
+        for ((r, strength) in parts) {
             val c = Rect(r); if (!c.intersect(0, 0, frame.width, frame.height) || c.width() < 4 || c.height() < 4) continue
             val crop = Bitmap.createBitmap(frame, c.left, c.top, c.width(), c.height())
-            val blurred = try { PermanentBlur.fromBitmap(crop, tinyEdge = if (strong) 6 else 9) } finally { crop.recycle() }
+            val edge = when (strength) { BlurStrength.LOW -> 16; BlurStrength.MEDIUM -> 7; BlurStrength.HIGH -> 2 }
+            val blurred = try { PermanentBlur.fromBitmap(crop, tinyEdge = edge) } finally { crop.recycle() }
             val v = ImageView(context).apply { setImageBitmap(blurred); scaleType = ImageView.ScaleType.FIT_XY }
             val p = WindowManager.LayoutParams(
                 (c.width() * sx).toInt() + 2, (c.height() * sy).toInt() + 2,

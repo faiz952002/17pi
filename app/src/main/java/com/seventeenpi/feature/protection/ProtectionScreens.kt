@@ -56,7 +56,7 @@ private fun MessageNote(state: ProtectionUiState, vm: ProtectionViewModel) {
 
 /** 6. Protection activation. */
 @Composable
-fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}) {
+fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}) {
     val ctx = LocalContext.current
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm.enableWebsiteProtection() else vm.refresh()
@@ -66,6 +66,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
 
     PiScaffold("Protection", onBack) {
         MessageNote(state, vm)
+        LockCard(state, vm, onLockConsent, onPrivateDns)
         SectionLabel("Website protection")
         PiCard {
             ToggleRow(
@@ -97,7 +98,8 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
                 "Analyse the screen",
                 if (state.screenRunning) "Running · frames analysed on-device and discarded" else "Detects explicit images in other apps and covers them",
                 checked = state.screenRunning,
-                enabled = modelReady && (overlayOk || state.screenRunning),
+                // under the porn-protection lock a running Screen Guard has no OFF here (LockCard: Request unlock)
+                enabled = modelReady && (overlayOk || state.screenRunning) && !(state.settings.pornLock && state.screenRunning),
             ) { on -> if (on) vm.startScreenGuard() else vm.stopScreenGuard() }
             if (!modelReady) Note("Needs the AI model, which is not installed yet.", warn = true)
             if (!overlayOk) {

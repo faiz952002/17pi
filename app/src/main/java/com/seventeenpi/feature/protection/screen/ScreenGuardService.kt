@@ -31,6 +31,7 @@ import com.seventeenpi.container
 import com.seventeenpi.core.ai.ModelStatus
 import com.seventeenpi.core.common.Notifications
 import com.seventeenpi.data.db.EventSource
+import com.seventeenpi.engine.BlurStrength
 import com.seventeenpi.engine.ImageDecision
 import com.seventeenpi.engine.ScreenTiles
 import com.seventeenpi.engine.ProtectionLevel
@@ -79,8 +80,10 @@ class ScreenGuardService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val locked = runCatching { kotlinx.coroutines.runBlocking { container.settings.current().pornLock } }.getOrDefault(false)
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            // under the porn-protection lock there is no ordinary OFF (ProtectionLock); "Request unlock" is in the app
+            if (!locked) stopSelf()
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_PAUSE) {
@@ -102,7 +105,7 @@ class ScreenGuardService : Service() {
         ServiceCompat.startForeground(
             this, Notifications.ID_SCREEN,
             Notifications.protection(
-                this, getString(R.string.notif_screen_title), getString(R.string.notif_screen_text), stop,
+                this, getString(R.string.notif_screen_title), getString(R.string.notif_screen_text), if (locked) null else stop,
                 "Pause 1 min" to PendingIntent.getService(this, 3, Intent(this, ScreenGuardService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
             ),
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0,
@@ -130,6 +133,9 @@ class ScreenGuardService : Service() {
         mp.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
                 _lastError.value = "Android ended the screen-analysis session."
+                // Android (or the person, from the screen-sharing chip) can always end screen capture; under the lock
+                // 17π says so at once, with a way to start it again (Android asks for consent again)
+                if (runCatching { kotlinx.coroutines.runBlocking { container.settings.current().pornLock } }.getOrDefault(false)) Notifications.lockedProtectionStopped(this@ScreenGuardService)
                 stopSelf()
             }
         }, Handler(Looper.getMainLooper()))
@@ -215,6 +221,7 @@ class ScreenGuardService : Service() {
                 val f = held
                 if (confirmed.isEmpty() || f == null) continue
                 val level = if (confirmed.any { it.second.level == ProtectionLevel.BLOCK }) ProtectionLevel.BLOCK else ProtectionLevel.BLUR
+                val strengthOf = confirmed.groupBy { it.first.y }.mapValues { (_, l) -> l.mapNotNull { BlurStrength.of(it.second) }.maxOrNull() ?: BlurStrength.MEDIUM }
                 if (!Settings.canDrawOverlays(this@ScreenGuardService)) {
                     _lastError.value = "Found content to blur, but “Display over other apps” is off for 17π, so nothing could be blurred. Turn it on in permission settings."
                     streak.clear(); continue
@@ -225,13 +232,23 @@ class ScreenGuardService : Service() {
                 // flagged tile would leave the other half of the picture visible. Rows next to each other become one part.
                 val rects = confirmed.map { it.first.y to it.first.y + it.first.height }.distinct().sortedBy { it.first }
                     .fold(mutableListOf<Pair<Int, Int>>()) { acc, r -> if (acc.isNotEmpty() && acc.last().second >= r.first) acc[acc.size - 1] = acc.last().first to maxOf(acc.last().second, r.second) else acc += r; acc }
-                    .map { (top, bottom) -> Rect(0, top, f.width, bottom) }
-                withContext(Dispatchers.Main) { blur.show(rects, f, level == ProtectionLevel.BLOCK) }
-                shownParts = rects
-                shownSig = signature(f, rects)
+                    .map { (top, bottom) -> Rect(0, top, f.width, bottom) to (strengthOf.filterKeys { it in top until bottom }.values.maxOrNull() ?: BlurStrength.MEDIUM) }
+                withContext(Dispatchers.Main) { blur.show(rects, f) }
+                // explicit content with sound playing is most likely a video: pause it (the owner's rule: porn videos must
+                // not play). Sends the standard "pause" media key, which needs no permission; normal media is not touched.
+                if (rects.any { it.second == BlurStrength.HIGH }) pauseMediaIfPlaying()
+                shownParts = rects.map { it.first }
+                shownSig = signature(f, shownParts)
                 keep(null); lastTiles = emptyList()
             }
         }
+    }
+
+    private fun pauseMediaIfPlaying() {
+        val am = getSystemService(android.media.AudioManager::class.java)
+        if (!am.isMusicActive) return
+        for (a in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP))
+            am.dispatchMediaKeyEvent(android.view.KeyEvent(a, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE))
     }
 
     /** A rough grey-level picture (16 × 28) of the screen outside [skip], to notice scrolling or a new page. */

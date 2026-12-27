@@ -166,12 +166,23 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Screen Guard ---
     fun startScreenGuard() = ScreenGuardService.requestStart(getApplication())
-    fun stopScreenGuard() = ScreenGuardService.stop(getApplication())
+    /** Under the porn-protection lock Screen Guard has no ordinary OFF (see [unlock]). */
+    fun stopScreenGuard() = viewModelScope.launch {
+        if (c.settings.current().pornLock) say("Porn protection is locked. Use “Request unlock” to turn it off after 24 hours.")
+        else ScreenGuardService.stop(getApplication())
+    }
+
+    // --- Porn-protection lock (engine ProtectionLock) ---
+    fun lockPornProtection() = viewModelScope.launch { c.settings.lockPornProtection(); say("Porn protection is locked.") }
+    fun requestUnlock() = viewModelScope.launch { c.settings.requestLockRelease(); say("Unlock requested. It can be turned off after 24 hours; you can cancel before.") }
+    fun cancelUnlock() = viewModelScope.launch { c.settings.cancelLockRelease(); say("Unlock request cancelled. Protection stays locked.") }
+    fun unlock() = viewModelScope.launch { say(if (c.settings.unlockPornProtection()) "The lock is off. You can turn protections off again." else "The 24-hour wait is not over yet.") }
 
     // --- Privacy ---
     fun deleteAllData() = viewModelScope.launch {
+        val locked = c.settings.current().pornLock
         FilterVpnService.stop(getApplication())
-        ScreenGuardService.stop(getApplication())
+        if (!locked) ScreenGuardService.stop(getApplication())   // the lock keeps Screen Guard running
         c.stats.clear()
         c.media.clear()
         c.growth.clear()
