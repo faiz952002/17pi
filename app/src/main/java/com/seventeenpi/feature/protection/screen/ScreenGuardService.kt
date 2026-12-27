@@ -191,7 +191,8 @@ class ScreenGuardService : Service() {
                     clearBlur(); streak.clear(); lastTiles = emptyList(); keep(null)
                     continue
                 }
-                val tiles = if (frame == null) lastTiles.ifEmpty { continue } else {
+                if (frame == null && lastTiles.isEmpty()) continue
+                val tiles = if (frame == null) lastTiles else {
                     val black = isBlack(frame)
                     blackFrames = if (black) blackFrames + 1 else 0
                     _secureScreen.value = blackFrames >= 3
