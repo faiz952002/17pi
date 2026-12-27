@@ -58,6 +58,17 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -159,43 +170,110 @@ private fun SessionTimer(kind: ActivityKind, label: String, targetMinutes: Int?,
 
 // ---------------- Hub ----------------
 
+/**
+ * A photo of the Personal Development section, by name in res/drawable-nodpi (pd_header, pd_learn, pd_goals, pd_mind,
+ * pd_productivity). Photos are added as files only, each with its source and licence in docs/PHOTOS.md; until a photo is
+ * there, its card shows its own colours and icon instead, so nothing breaks.
+ */
+@Composable
+private fun pdPhoto(name: String): Int {
+    val ctx = LocalContext.current
+    return remember(name) { ctx.resources.getIdentifier(name, "drawable", ctx.packageName) }
+}
+
 @Composable
 fun DevelopmentScreen(vm: GrowthViewModel, nav: GrowthNav, onBack: (() -> Unit)? = null) {
     val s by vm.state.collectAsStateWithLifecycle()
-    NeonPage("Personal Development", onBack) {
-        Muted("Build a better you, every day. Everything here stays on this phone.")
-        GlassCard(Neon.Purple, Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProgressRing(s.week.goals.completionPercent, 96.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("This week", color = Neon.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Muted("Goals: ${s.week.goals.completionPercent?.let { "$it% done" } ?: "add a goal to start"}")
-                    Muted("Days all goals met: ${s.week.goals.daysAllDone}/7")
-                    Muted("Focus: ${Durations.minutes(s.week.focusMinutes)} · Learning: ${Durations.minutes(s.week.learningMinutes)}")
-                    Muted("Calm breathing: ${Durations.minutes(s.week.breathingMinutes)}")
+    DevelopmentContent(s, nav, onBack)
+}
+
+@Composable
+fun DevelopmentContent(s: GrowthUi, nav: GrowthNav, onBack: (() -> Unit)? = null) {
+    NeonBackground {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
+            // Header: a photo (when added) under the title, fading into the page
+            Box(Modifier.fillMaxWidth().height(210.dp)) {
+                val header = pdPhoto("pd_header")
+                if (header != 0) Image(painterResource(header), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF3B2A6B), Color(0xFF7C3AED).copy(alpha = 0.55f), Color(0xFFF59E0B).copy(alpha = 0.35f)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x33000000), Color(0x22000000), Neon.Bg))))
+                Column(Modifier.align(Alignment.BottomStart).statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+                    Text("Personal Development", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("Build a better you, every day. Everything here stays on this phone.", color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, lineHeight = 19.sp)
                 }
             }
+            Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WeekCard(s)
+                PhotoCard("pd_learn", Icons.Rounded.AutoStories, "Learn New Skills", "Time a learning session for a skill you choose", Color(0xFF1D4ED8), Color(0xFF0EA5E9), nav.skills)
+                PhotoCard("pd_goals", Icons.Rounded.TrackChanges, "Achieve Your Goals", "Daily goals you tick off", Color(0xFF6D28D9), Color(0xFFC026D3), nav.goals)
+                PhotoCard("pd_mind", Icons.Rounded.Spa, "Mind & Health", "Guided calm breathing", Color(0xFF047857), Color(0xFF14B8A6), nav.mind)
+                PhotoCard("pd_productivity", Icons.Rounded.BarChart, "Productivity", "Focus timer and your week", Color(0xFFC2410C), Color(0xFFF59E0B), nav.productivity)
+            }
         }
-        HubTile(Icons.Rounded.AutoStories, "Learn New Skills", "Time a learning session for a skill you choose", listOf(Color(0xFF1D4ED8), Color(0xFF0EA5E9)), nav.skills)
-        HubTile(Icons.Rounded.TrackChanges, "Achieve Your Goals", "Daily goals you tick off", listOf(Color(0xFF6D28D9), Color(0xFFC026D3)), nav.goals)
-        HubTile(Icons.Rounded.Spa, "Mind & Health", "Guided calm breathing", listOf(Color(0xFF047857), Color(0xFF14B8A6)), nav.mind)
-        HubTile(Icons.Rounded.BarChart, "Productivity", "Focus timer and your week", listOf(Color(0xFFC2410C), Color(0xFFF59E0B)), nav.productivity)
+    }
+}
+
+/** This week, from the real data only: goal ring, days all goals met, focus, learning and calm breathing time. */
+@Composable
+private fun WeekCard(s: GrowthUi) {
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        Modifier.fillMaxWidth().shadow(14.dp, shape, ambientColor = Neon.Purple, spotColor = Neon.Purple).clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF2A2350).copy(alpha = 0.92f), Color(0xFF1A1838).copy(alpha = 0.92f))))
+            .border(1.5.dp, Brush.linearGradient(listOf(Neon.Purple.copy(alpha = 0.8f), Color.White.copy(alpha = 0.12f), Neon.Purple.copy(alpha = 0.5f))), shape)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(104.dp).background(Brush.radialGradient(listOf(Neon.Purple.copy(alpha = 0.35f), Color.Transparent)), CircleShape), contentAlignment = Alignment.Center) {
+            ProgressRing(s.week.goals.completionPercent, 96.dp)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("This week", color = Neon.Text, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            WeekLine("Goals", s.week.goals.completionPercent?.let { "$it% done" } ?: "add a goal to start")
+            WeekLine("Days all goals met", "${s.week.goals.daysAllDone}/7")
+            WeekLine("Focus", Durations.minutes(s.week.focusMinutes))
+            WeekLine("Learning", Durations.minutes(s.week.learningMinutes))
+            WeekLine("Calm breathing", Durations.minutes(s.week.breathingMinutes))
+        }
     }
 }
 
 @Composable
-private fun HubTile(icon: ImageVector, title: String, subtitle: String, colors: List<Color>, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.horizontalGradient(colors))
-            .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun WeekLine(label: String, value: String) {
+    Row { Text("$label: ", color = Neon.Muted, fontSize = 14.sp); Text(value, color = Neon.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+/** A feature card: its own photo on the left fading into its colours, title, short line and an arrow. */
+@Composable
+private fun PhotoCard(photo: String, icon: ImageVector, title: String, subtitle: String, c1: Color, c2: Color, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    val res = pdPhoto(photo)
+    Box(
+        Modifier.fillMaxWidth().height(112.dp).shadow(8.dp, shape, ambientColor = c2, spotColor = c2).clip(shape)
+            .background(Brush.horizontalGradient(listOf(c1, c2)))
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), c2.copy(alpha = 0.6f))), shape)
+            .clickable(role = Role.Button, onClickLabel = "Open $title", onClick = onClick),
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(36.dp))
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+        Box(Modifier.fillMaxHeight().fillMaxWidth(0.46f)) {
+            if (res != 0) Image(painterResource(res), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent))), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(46.dp))
+            }
+            // the photo fades into the card's colour
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.45f to Color.Transparent, 1f to c1)))
+        }
+        Row(Modifier.fillMaxSize().padding(start = 0.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.fillMaxWidth(0.44f))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c1, modifier = Modifier.size(24.dp))
+            }
         }
     }
 }
