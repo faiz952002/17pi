@@ -6,24 +6,28 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 API = 'https://commons.wikimedia.org/w/api.php'
 UA = {'User-Agent': '17pi-photo-candidates/1.0 (https://github.com/faiz952002/17pi)'}
 TOPICS = {
-    'learn': ['student studying laptop books desk', 'student studying library window'],
-    'goals': ['archery target arrows bullseye', 'dart bullseye'],
-    'mind': ['meditation outdoors nature', 'zen stones garden water'],
-    'productivity': ['laptop coffee notebook desk', 'workspace desk coffee laptop'],
-    'header': ['mosque sunset minarets', 'mosque dusk silhouette'],
+    'learn': ['student studying laptop books desk', 'student studying', 'studying library', 'student reading books table'],
+    'goals': ['archery target arrows', 'dart bullseye'],
+    'mind': ['meditation outdoors nature', 'meditating', 'zen stones water'],
+    'productivity': ['laptop coffee notebook desk', 'laptop coffee', 'home office desk laptop'],
+    'header': ['mosque sunset minarets', 'mosque sunset', 'mosque dusk'],
 }
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
 def get(params):
     q = urllib.parse.urlencode({**params, 'format': 'json'})
-    with urllib.request.urlopen(urllib.request.Request(f'{API}?{q}', headers=UA), timeout=60) as r:
-        return json.load(r)
+    for i in range(8):   # the search answers "too busy" now and then
+        with urllib.request.urlopen(urllib.request.Request(f'{API}?{q}', headers=UA), timeout=60) as r:
+            d = json.load(r)
+        if 'too-busy' not in str(d.get('error', {}).get('code', '')): return d
+        time.sleep(15 * (i + 1))
+    return d
 
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 for topic, queries in TOPICS.items():
     k = 0
     for q in queries:
-        d = get({'action': 'query', 'generator': 'search', 'gsrnamespace': 6, 'gsrsearch': f'{q} filetype:bitmap', 'gsrlimit': 25,
+        d = get({'action': 'query', 'generator': 'search', 'gsrnamespace': 6, 'gsrsearch': f'{q} filetype:bitmap', 'gsrlimit': 40,
                  'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size|mime', 'iiurlwidth': 1280})
         pages = sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0))
         print(q, 'results', len(pages), [((p.get('imageinfo') or [{}])[0].get('extmetadata', {}).get('LicenseShortName', {}).get('value'), (p.get('imageinfo') or [{}])[0].get('mime'), (p.get('imageinfo') or [{}])[0].get('width')) for p in pages[:4]], (d.get('error') or ''))
