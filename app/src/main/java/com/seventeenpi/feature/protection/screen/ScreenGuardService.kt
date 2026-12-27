@@ -163,17 +163,20 @@ class ScreenGuardService : Service() {
             // changes; before Dec 2026 such a screen was never covered, because 3 checks in a row were needed.
             var last: ProtectionLevel? = null
             var blackFrames = 0
+            // the last frame that was flagged, kept in memory only (never saved) so the cover can show it blurred
+            var held: Bitmap? = null
+            fun keep(b: Bitmap?) { if (held !== b) held?.recycle(); held = b }
             while (isActive) {
                 delay(SAMPLE_INTERVAL_MS)
-                if (!power.isInteractive || overlay.isShowing || System.currentTimeMillis() < pausedUntil) { last = null; continue }
+                if (!power.isInteractive || overlay.isShowing || System.currentTimeMillis() < pausedUntil) { last = null; keep(null); continue }
                 val frame = grabFrame()
                 val levelNow: ProtectionLevel = if (frame == null) last ?: continue else {
                     val black = isBlack(frame)
                     val decision = try {
                         if (black) null else container.mediaAnalyzer.analyzeScreen(frame)
-                    } finally {
-                        frame.recycle() // the frame is never stored
-                    }
+                    } catch (e: Exception) { null }
+                    // the frame is never stored: kept in memory only while it is the latest flagged one
+                    if (decision != null && decision.level != ProtectionLevel.ALLOW) keep(frame) else { frame.recycle(); if (decision != null) keep(null) }
                     blackFrames = if (black) blackFrames + 1 else 0
                     _secureScreen.value = blackFrames >= 3
                     if (black) { last = null; continue }
@@ -188,7 +191,8 @@ class ScreenGuardService : Service() {
                     container.stats.record(EventSource.SCREEN, level)
                     if (Settings.canDrawOverlays(this@ScreenGuardService)) {
                         _lastError.value = null
-                        val preview = if (level == ProtectionLevel.BLUR) grabFrame() else null
+                        // the cover shows the screen blurred beyond recognition (blocked content: even more blurred)
+                        val preview = held ?: grabFrame(); held = null
                         withContext(Dispatchers.Main) { overlay.show(level, preview) }
                     } else {
                         _lastError.value = "Found content to cover, but “Display over other apps” is off for 17π, so nothing could be covered. Turn it on in permission settings."

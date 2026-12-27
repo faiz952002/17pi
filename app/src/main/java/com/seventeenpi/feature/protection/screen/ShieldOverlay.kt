@@ -21,8 +21,8 @@ import com.seventeenpi.engine.ProtectionLevel
 /**
  * Full-screen shield drawn over other apps (requires "Display over other apps").
  *
- * Level 3 (BLOCK): solid green shield, nothing of the content is shown.
- * Level 2 (BLUR): an irreversibly blurred version of the screen.
+ * Both levels show the screen irreversibly blurred (from a 12 px, for BLOCK an 8 px, copy: no shape can be made out),
+ * with a small card; without a frame (rare) the solid green shield is shown. The owner asked for blur (Dec 2026).
  * There is no reveal of the content. Besides leaving, the user can report a mistake: the cover
  * closes and Screen Guard pauses for one minute (only a count of such reports is kept).
  */
@@ -41,8 +41,8 @@ class ShieldOverlay(
         hide()
         val root = FrameLayout(context).apply { setBackgroundColor(Color.rgb(15, 77, 48)) }
 
-        if (level == ProtectionLevel.BLUR && preview != null) {
-            val blurred = PermanentBlur.fromBitmap(preview)
+        if (preview != null) {
+            val blurred = PermanentBlur.fromBitmap(preview, tinyEdge = if (level == ProtectionLevel.BLOCK) 8 else 12)
             preview.recycle()
             root.addView(
                 ImageView(context).apply {
@@ -72,7 +72,7 @@ class ShieldOverlay(
             gravity = Gravity.CENTER
         })
         panel.addView(TextView(context).apply {
-            text = if (level == ProtectionLevel.BLOCK) "Explicit content blocked" else "Inappropriate content blurred"
+            text = if (level == ProtectionLevel.BLOCK) "Explicit content blurred" else "Inappropriate content blurred"
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(20, 30, 25))
