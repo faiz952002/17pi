@@ -1,10 +1,10 @@
-# Downloads candidate photos (Unsplash License, free photos only) for the Personal Development cards, with their
+# Downloads candidate photos (Wikimedia Commons, free licences only; tools/photo-candidates.py) for the Personal Development cards, with their
 # photographer and licence data, and commits them to this branch only so they can be checked before any is used.
 name: Photo candidates
 on:
   push:
     branches: [photos-candidates]
-    paths: [.github/workflows/photo-candidates.yml]
+    paths: [.github/workflows/photo-candidates.yml, tools/photo-candidates.py]
 permissions:
   contents: write
 jobs:
@@ -14,11 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p candidates
-          for id in Su1XYFlftXA dNJ21m2yNFY yaRFxRWH_aY Mux4hASIqhc dwZlYC-6-9c FoiZoPtxSyA M_CCWuCm6Gw VD-Vjc8VmRA iQsByH3mvEk kDodvyYF0CU 4uesSNNM0Po Kx4DzUnAIFg dmpnPPbgiOo T0nYAZQlZZw 7zvQNTmpgks -Ep46FW5-2k gyKmF0vnfBs ErrLqyOWQDg; do
-            curl -fsSL -A "Mozilla/5.0" -o "candidates/$id.json" "https://unsplash.com/napi/photos/$id" || echo "meta $id failed"
-            curl -fsSL -A "Mozilla/5.0" -o "candidates/$id.jpg" "https://unsplash.com/photos/$id/download?force=true&w=1600" || echo "img $id failed"
-          done
+          python3 tools/photo-candidates.py candidates
           ls -la candidates
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add candidates && git commit -qm "Photo candidates" && git push origin HEAD:photos-candidates

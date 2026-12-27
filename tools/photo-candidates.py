@@ -1,0 +1,43 @@
+# Finds candidate photos on Wikimedia Commons (free licences only: public domain, CC0, CC BY, CC BY-SA) for the
+# Personal Development cards and saves a 1280 px copy of each with its page, author and licence. Runs in CI
+# (.github/workflows/photo-candidates.yml); nothing here goes into the app until a photo is chosen by hand.
+import json, os, re, sys, time, urllib.parse, urllib.request
+
+API = 'https://commons.wikimedia.org/w/api.php'
+UA = {'User-Agent': '17pi-photo-candidates/1.0 (https://github.com/faiz952002/17pi)'}
+TOPICS = {
+    'learn': ['student studying laptop books desk', 'student studying library window'],
+    'goals': ['archery target arrows bullseye', 'dart bullseye'],
+    'mind': ['meditation outdoors nature', 'zen stones garden water'],
+    'productivity': ['laptop coffee notebook desk', 'workspace desk coffee laptop'],
+    'header': ['mosque sunset minarets', 'mosque dusk silhouette'],
+}
+FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
+
+def get(params):
+    q = urllib.parse.urlencode({**params, 'format': 'json'})
+    with urllib.request.urlopen(urllib.request.Request(f'{API}?{q}', headers=UA), timeout=60) as r:
+        return json.load(r)
+
+out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+for topic, queries in TOPICS.items():
+    k = 0
+    for q in queries:
+        d = get({'action': 'query', 'generator': 'search', 'gsrnamespace': 6, 'gsrsearch': f'{q} filetype:bitmap', 'gsrlimit': 25,
+                 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size|mime', 'iiurlwidth': 1280})
+        pages = sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0))
+        for p in pages:
+            ii = (p.get('imageinfo') or [{}])[0]; m = ii.get('extmetadata', {})
+            lic = m.get('LicenseShortName', {}).get('value', '')
+            if not FREE.match(lic) or ii.get('mime') != 'image/jpeg' or ii.get('width', 0) < 1600 or ii.get('width', 0) < ii.get('height', 1): continue
+            k += 1; name = f'{topic}-{k:02d}'
+            urllib.request.urlretrieve if False else None
+            with urllib.request.urlopen(urllib.request.Request(ii['thumburl'], headers=UA), timeout=60) as r: open(f'{out}/{name}.jpg', 'wb').write(r.read())
+            meta = {'title': p['title'], 'page': ii.get('descriptionurl'), 'licence': lic, 'licence_url': m.get('LicenseUrl', {}).get('value', ''),
+                    'author': re.sub('<[^>]+>', '', m.get('Artist', {}).get('value', '')).strip(), 'credit': re.sub('<[^>]+>', '', m.get('Credit', {}).get('value', '')).strip(),
+                    'description': re.sub('<[^>]+>', '', m.get('ImageDescription', {}).get('value', '')).strip()[:300], 'size': [ii.get('width'), ii.get('height')]}
+            json.dump(meta, open(f'{out}/{name}.json', 'w'), ensure_ascii=False, indent=1)
+            time.sleep(0.5)
+            if k >= 8: break
+        if k >= 8: break
+    print(topic, k)
