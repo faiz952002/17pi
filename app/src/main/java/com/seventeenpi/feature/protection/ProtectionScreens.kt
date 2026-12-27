@@ -106,7 +106,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             }
             state.screenError?.let { Note(it, warn = true) }
             if (state.screenRunning) ScreenGuardLiveStatus()
-            Note("Android asks for consent each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. To avoid covering normal videos, it covers only after about 3 seconds of consistent detection. If a cover is wrong, tap \"This is a mistake\" to pause it for one minute.")
+            Note("Only the part of the screen with the picture is blurred, with no message; the rest of the app keeps working. It blurs after about 2 seconds (at once for explicit content), and again after you scroll. Android asks for consent (choose Entire screen) each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. If a blur is wrong, tap \"Pause 1 min\" in the Screen Guard notification.")
         }
 
         SectionLabel("Your photos and videos")

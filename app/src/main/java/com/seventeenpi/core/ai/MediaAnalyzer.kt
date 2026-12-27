@@ -72,6 +72,22 @@ class MediaAnalyzer(
         return worst
     }
 
+    /**
+     * Screen Guard, part by part: the decision for the whole screen and for each tile of [ScreenTiles], so only the
+     * parts that are flagged get blurred. Tiles are temporary bitmaps, recycled at once.
+     */
+    suspend fun analyzeScreenTiles(screen: Bitmap): List<Pair<ScreenTiles.Tile, ImageDecision>> {
+        val policy = ThresholdPolicy(policyProvider().config.forScreen())
+        val out = ArrayList<Pair<ScreenTiles.Tile, ImageDecision>>()
+        for (t in ScreenTiles.of(screen.width, screen.height)) {
+            val whole = t.width == screen.width && t.height == screen.height
+            val region = if (whole) screen else Bitmap.createBitmap(screen, t.x, t.y, t.width, t.height)
+            val scores = try { classifier.classify(region) } finally { if (!whole) region.recycle() } ?: continue
+            out += t to policy.decide(scores)
+        }
+        return out
+    }
+
     private suspend fun analyzeImage(uri: Uri): AnalysisResult {
         val bmp = withContext(Dispatchers.IO) { decodeSampled(uri, classifier.inputSize * 2) }
             ?: return AnalysisResult.Unreadable("Could not decode image")

@@ -30,7 +30,7 @@ app/src/main/java/com/seventeenpi/
   feature/dashboard/         Dashboard + ProtectionViewModel
   feature/protection/        Activation, AI status, Websites, Stats, Device, Battery
   feature/protection/vpn/    FilterVpnService, UpstreamResolver, BootReceiver
-  feature/protection/screen/ ScreenGuardService, ScreenConsentActivity, ShieldOverlay
+  feature/protection/screen/ ScreenGuardService, ScreenConsentActivity, RegionBlur
   feature/protection/media/  Media scan + protected viewer
   feature/settings/          Permission manager, Privacy center, Settings, About
   ui/                        Theme, shared components, navigation

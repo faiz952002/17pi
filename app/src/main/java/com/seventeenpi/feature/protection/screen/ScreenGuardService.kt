@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -30,7 +31,8 @@ import com.seventeenpi.container
 import com.seventeenpi.core.ai.ModelStatus
 import com.seventeenpi.core.common.Notifications
 import com.seventeenpi.data.db.EventSource
-import com.seventeenpi.engine.LiveFrameSmoother
+import com.seventeenpi.engine.ImageDecision
+import com.seventeenpi.engine.ScreenTiles
 import com.seventeenpi.engine.ProtectionLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,12 +51,12 @@ import kotlinx.coroutines.withContext
  * Runs only after the user accepts Android's screen-capture dialog, always with a
  * visible notification. About once per second it takes the latest frame at low
  * resolution, classifies it on-device and immediately discards it. When explicit
- * content is confirmed across frames, a protective shield is drawn over the screen.
+ * content is found (twice in a row, or once when explicit), only those rows of the screen are blurred (RegionBlur).
  *
  * Honest limits (also shown in the app):
  *  - Apps that mark their windows secure (FLAG_SECURE: many banking, streaming and
  *    private-mode browser windows) appear black and cannot be analysed.
- *  - Detection takes ~1–3 s, so a frame can be briefly visible before the shield appears.
+ *  - Detection takes ~1–3 s, so a picture can be briefly visible before it is blurred; after scrolling, again.
  *  - Rotation is handled by resizing the capture surface.
  *  - Android may end the session (e.g. screen lock on some versions); it must then be restarted.
  */
@@ -65,26 +67,27 @@ class ScreenGuardService : Service() {
     private var reader: ImageReader? = null
     private val captureLock = Any()
     private var scope: CoroutineScope? = null
-    // About 3 seconds of consistent detection (3 of the last 4 one-second frames) before covering.
-    private val smoother = LiveFrameSmoother(windowSize = 4, framesToEscalate = 3)
-    /** After "This is a mistake": no analysis until this time. */
+    /** After "Pause 1 min" in the notification: no analysis and no blur until this time. */
     @Volatile private var pausedUntil = 0L
-    private lateinit var overlay: ShieldOverlay
+    private lateinit var blur: RegionBlur
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        overlay = ShieldOverlay(this, onDismissed = { smoother.reset() }, onMistake = {
-            smoother.reset()
-            pausedUntil = System.currentTimeMillis() + MISTAKE_PAUSE_MS
-            container.appScope.launch { container.settings.addFalseAlarm() }
-        })
+        blur = RegionBlur(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_PAUSE) {
+            // "Pause 1 min" (in the notification): the person says a blur was wrong; only a count is kept
+            pausedUntil = System.currentTimeMillis() + MISTAKE_PAUSE_MS
+            blur.hide()
+            container.appScope.launch { container.settings.addFalseAlarm() }
             return START_NOT_STICKY
         }
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
@@ -98,7 +101,10 @@ class ScreenGuardService : Service() {
         )
         ServiceCompat.startForeground(
             this, Notifications.ID_SCREEN,
-            Notifications.protection(this, getString(R.string.notif_screen_title), getString(R.string.notif_screen_text), stop),
+            Notifications.protection(
+                this, getString(R.string.notif_screen_title), getString(R.string.notif_screen_text), stop,
+                "Pause 1 min" to PendingIntent.getService(this, 3, Intent(this, ScreenGuardService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+            ),
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0,
         )
         if (projection != null) return START_NOT_STICKY // already running
@@ -158,49 +164,92 @@ class ScreenGuardService : Service() {
         scope = s
         val power = getSystemService(PowerManager::class.java)
         s.launch {
-            // Android sends a new frame only when something on the screen changes. A still screen (a feed of thumbnails
-            // the person stopped scrolling) gives one frame, so its result counts again every second until the screen
-            // changes; before Dec 2026 such a screen was never covered, because 3 checks in a row were needed.
-            var last: ProtectionLevel? = null
+            // Only the flagged parts of the screen are blurred (RegionBlur, one tile of ScreenTiles each), with no
+            // message. A part is blurred when it is flagged twice in a row (one check per second), or once when it is
+            // explicit. Android sends a new frame only when the screen changes, so a still screen keeps its last result.
+            // While a blur is shown, the rest of the screen is compared each second: when it changes (scrolling, another
+            // page) the blur goes and the new screen is checked.
+            val streak = HashMap<ScreenTiles.Tile, Int>()
+            var lastTiles: List<Pair<ScreenTiles.Tile, ImageDecision>> = emptyList()
+            var held: Bitmap? = null   // the latest analysed frame, in memory only (never saved), for drawing the blur
+            var shownSig: IntArray? = null
+            var shownParts: List<Rect> = emptyList()
             var blackFrames = 0
-            // the last frame that was flagged, kept in memory only (never saved) so the cover can show it blurred
-            var held: Bitmap? = null
             fun keep(b: Bitmap?) { if (held !== b) held?.recycle(); held = b }
+            suspend fun clearBlur() { if (blur.isShowing) withContext(Dispatchers.Main) { blur.hide() }; shownSig = null; shownParts = emptyList() }
             while (isActive) {
                 delay(SAMPLE_INTERVAL_MS)
-                if (!power.isInteractive || overlay.isShowing || System.currentTimeMillis() < pausedUntil) { last = null; keep(null); continue }
+                if (!power.isInteractive || System.currentTimeMillis() < pausedUntil) { clearBlur(); streak.clear(); lastTiles = emptyList(); keep(null); continue }
                 val frame = grabFrame()
-                val levelNow: ProtectionLevel = if (frame == null) last ?: continue else {
+                if (shownSig != null) {
+                    // a blur is on the screen: keep it while the rest of the screen stays the same
+                    if (frame == null) continue
+                    val sig = signature(frame, shownParts)
+                    val moved = diff(sig, shownSig!!) > CHANGE_LIMIT
+                    frame.recycle()
+                    if (!moved) continue
+                    clearBlur(); streak.clear(); lastTiles = emptyList(); keep(null)
+                    continue
+                }
+                val tiles = if (frame == null) lastTiles.ifEmpty { continue } else {
                     val black = isBlack(frame)
-                    val decision = try {
-                        if (black) null else container.mediaAnalyzer.analyzeScreen(frame)
-                    } catch (e: Exception) { null }
-                    // the frame is never stored: kept in memory only while it is the latest flagged one
-                    if (decision != null && decision.level != ProtectionLevel.ALLOW) keep(frame) else { frame.recycle(); if (decision != null) keep(null) }
                     blackFrames = if (black) blackFrames + 1 else 0
                     _secureScreen.value = blackFrames >= 3
-                    if (black) { last = null; continue }
-                    (decision ?: continue).level
+                    if (black) { frame.recycle(); streak.clear(); lastTiles = emptyList(); keep(null); continue }
+                    val t = try { container.mediaAnalyzer.analyzeScreenTiles(frame) } catch (e: Exception) { emptyList() }
+                    keep(frame)
+                    t
                 }
-                last = levelNow
+                lastTiles = tiles
                 _lastCheckAt.value = System.currentTimeMillis()
-
-                val before = smoother.current
-                val level = smoother.push(levelNow)
-                if (level != ProtectionLevel.ALLOW && level != before) {
-                    container.stats.record(EventSource.SCREEN, level)
-                    if (Settings.canDrawOverlays(this@ScreenGuardService)) {
-                        _lastError.value = null
-                        // the cover shows the screen blurred beyond recognition (blocked content: even more blurred)
-                        val preview = held ?: grabFrame(); held = null
-                        withContext(Dispatchers.Main) { overlay.show(level, preview) }
-                    } else {
-                        _lastError.value = "Found content to cover, but “Display over other apps” is off for 17π, so nothing could be covered. Turn it on in permission settings."
-                        smoother.reset()
-                    }
+                val whole = tiles.firstOrNull()
+                val parts = tiles.drop(1)
+                // the whole screen flagged but no single part: blur every part
+                val flagged = parts.filter { it.second.level != ProtectionLevel.ALLOW }
+                    .ifEmpty { if (whole != null && whole.second.level != ProtectionLevel.ALLOW) parts.map { it.first to whole.second } else emptyList() }
+                val flaggedTiles = flagged.map { it.first }.toSet()
+                streak.keys.retainAll(flaggedTiles)
+                for (t in flaggedTiles) streak[t] = (streak[t] ?: 0) + 1
+                val confirmed = flagged.filter { (t, d) -> d.level == ProtectionLevel.BLOCK || (streak[t] ?: 0) >= 2 }
+                val f = held
+                if (confirmed.isEmpty() || f == null) continue
+                val level = if (confirmed.any { it.second.level == ProtectionLevel.BLOCK }) ProtectionLevel.BLOCK else ProtectionLevel.BLUR
+                if (!Settings.canDrawOverlays(this@ScreenGuardService)) {
+                    _lastError.value = "Found content to blur, but “Display over other apps” is off for 17π, so nothing could be blurred. Turn it on in permission settings."
+                    streak.clear(); continue
                 }
+                _lastError.value = null
+                container.stats.record(EventSource.SCREEN, level)
+                // whole rows of the screen: a photo in a feed is usually as wide as the screen, so blurring only the
+                // flagged tile would leave the other half of the picture visible. Rows next to each other become one part.
+                val rects = confirmed.map { it.first.y to it.first.y + it.first.height }.distinct().sortedBy { it.first }
+                    .fold(mutableListOf<Pair<Int, Int>>()) { acc, r -> if (acc.isNotEmpty() && acc.last().second >= r.first) acc[acc.size - 1] = acc.last().first to maxOf(acc.last().second, r.second) else acc += r; acc }
+                    .map { (top, bottom) -> Rect(0, top, f.width, bottom) }
+                withContext(Dispatchers.Main) { blur.show(rects, f, level == ProtectionLevel.BLOCK) }
+                shownParts = rects
+                shownSig = signature(f, rects)
+                keep(null); lastTiles = emptyList()
             }
         }
+    }
+
+    /** A rough grey-level picture (16 × 28) of the screen outside [skip], to notice scrolling or a new page. */
+    private fun signature(b: Bitmap, skip: List<Rect>): IntArray {
+        val gx = 16; val gy = 28; val out = IntArray(gx * gy) { -1 }
+        for (j in 0 until gy) for (i in 0 until gx) {
+            val x = (i * b.width + b.width / 2) / gx; val y = (j * b.height + b.height / 2) / gy
+            if (skip.any { it.contains(x, y) }) continue
+            val c = b.getPixel(x, y)
+            out[j * gx + i] = (((c shr 16) and 0xff) * 3 + ((c shr 8) and 0xff) * 6 + (c and 0xff)) / 10
+        }
+        return out
+    }
+
+    /** Mean difference of two signatures over the points both have. */
+    private fun diff(a: IntArray, b: IntArray): Int {
+        var sum = 0; var n = 0
+        for (k in a.indices) if (a[k] >= 0 && b[k] >= 0) { sum += kotlin.math.abs(a[k] - b[k]); n++ }
+        return if (n == 0) 0 else sum / n
     }
 
     /** A frame that is (almost) all black: a secure window, or nothing shared. It is not analysed. */
@@ -252,12 +301,11 @@ class ScreenGuardService : Service() {
             reader = ir
             old?.close()
         }
-        smoother.reset()
     }
 
     override fun onDestroy() {
         scope?.cancel()
-        overlay.hide()
+        blur.hide()
         display?.release()
         synchronized(captureLock) {
             reader?.close()
@@ -275,6 +323,9 @@ class ScreenGuardService : Service() {
     companion object {
         private const val TAG = "17pi.Screen"
         private const val ACTION_STOP = "com.seventeenpi.screen.STOP"
+        private const val ACTION_PAUSE = "com.seventeenpi.screen.PAUSE"
+        /** Mean grey-level change (0-255) outside the blur that counts as a new screen. */
+        private const val CHANGE_LIMIT = 10
         private const val EXTRA_RESULT_CODE = "result_code"
         private const val EXTRA_DATA = "data"
         private const val CAPTURE_WIDTH = 360

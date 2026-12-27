@@ -45,6 +45,7 @@ object Notifications {
         title: String,
         text: String,
         stopIntent: PendingIntent? = null,
+        extra: Pair<String, PendingIntent>? = null,
     ): Notification {
         val open = PendingIntent.getActivity(
             context, 0,
@@ -67,6 +68,7 @@ object Notifications {
         if (stopIntent != null) {
             b.addAction(Notification.Action.Builder(null, context.getString(R.string.stop), stopIntent).build())
         }
+        if (extra != null) b.addAction(Notification.Action.Builder(null, extra.first, extra.second).build())
         return b.build()
     }
 }
