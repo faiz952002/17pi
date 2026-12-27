@@ -26,6 +26,7 @@ for topic, queries in TOPICS.items():
         d = get({'action': 'query', 'generator': 'search', 'gsrnamespace': 6, 'gsrsearch': f'{q} filetype:bitmap', 'gsrlimit': 25,
                  'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size|mime', 'iiurlwidth': 1280})
         pages = sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0))
+        print(q, 'results', len(pages), [((p.get('imageinfo') or [{}])[0].get('extmetadata', {}).get('LicenseShortName', {}).get('value'), (p.get('imageinfo') or [{}])[0].get('mime'), (p.get('imageinfo') or [{}])[0].get('width')) for p in pages[:4]], (d.get('error') or ''))
         for p in pages:
             ii = (p.get('imageinfo') or [{}])[0]; m = ii.get('extmetadata', {})
             lic = m.get('LicenseShortName', {}).get('value', '')
