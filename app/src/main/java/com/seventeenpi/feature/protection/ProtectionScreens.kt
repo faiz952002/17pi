@@ -56,7 +56,7 @@ private fun MessageNote(state: ProtectionUiState, vm: ProtectionViewModel) {
 
 /** 6. Protection activation. */
 @Composable
-fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}) {
+fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}, onSchedules: () -> Unit = {}) {
     val ctx = LocalContext.current
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm.enableWebsiteProtection() else vm.refresh()
@@ -112,7 +112,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
         }
 
         SectionLabel("Shorts and Reels")
-        ShortFormCard(state, vm)
+        ShortFormCard(state, vm, onSchedules)
 
         SectionLabel("Your photos and videos")
         PiCard {
@@ -123,7 +123,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
 
 /** Shorts/Reels blocking: two switches plus the Accessibility step, with the disclosure Android expects first. */
 @Composable
-private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel) {
+private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel, onSchedules: () -> Unit) {
     val ctx = LocalContext.current
     var disclose by remember { mutableStateOf(false) }
     PiCard {
@@ -137,6 +137,8 @@ private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel) {
             PrimaryButton("Turn on in Accessibility settings") { disclose = true }
             Note("If Android says “Restricted setting”: open App info for 17π → ⋮ (top right) → Allow restricted settings, then try again.")
         }
+        val n = state.settings.schedules.count { it.enabled }
+        SecondaryButton(if (n == 0) "Time blocking (schedules)" else "Time blocking · $n on", onClick = onSchedules)
     }
     if (disclose) {
         androidx.compose.material3.AlertDialog(

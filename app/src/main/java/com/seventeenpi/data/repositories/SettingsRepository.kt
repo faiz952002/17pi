@@ -47,6 +47,8 @@ data class AppSettings(
     /** Short-video blocking (needs the 17π accessibility service, which the person turns on). */
     val blockShorts: Boolean = false,
     val blockReels: Boolean = false,
+    /** Time blocking schedules (engine BlockSchedule). */
+    val schedules: List<com.seventeenpi.engine.BlockSchedule> = emptyList(),
 ) {
     val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt)
 }
@@ -77,6 +79,7 @@ class SettingsRepository(private val context: Context) {
         val lockRelease = androidx.datastore.preferences.core.longPreferencesKey("porn_lock_release_requested_at")
         val blockShorts = booleanPreferencesKey("block_youtube_shorts")
         val blockReels = booleanPreferencesKey("block_instagram_reels")
+        val schedules = stringPreferencesKey("block_schedules")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -102,6 +105,7 @@ class SettingsRepository(private val context: Context) {
         lockReleaseRequestedAt = this[Keys.lockRelease] ?: 0,
         blockShorts = this[Keys.blockShorts] ?: false,
         blockReels = this[Keys.blockReels] ?: false,
+        schedules = com.seventeenpi.engine.BlockSchedule.decode(this[Keys.schedules]),
     )
 
     /** Turns the lock on (after consent); clears any earlier unlock request. */
@@ -125,6 +129,14 @@ class SettingsRepository(private val context: Context) {
     suspend fun setYouTubeRestricted(on: Boolean) = context.dataStore.edit { it[Keys.youtube] = on }
     suspend fun setBlockShorts(on: Boolean) = context.dataStore.edit { it[Keys.blockShorts] = on }
     suspend fun setBlockReels(on: Boolean) = context.dataStore.edit { it[Keys.blockReels] = on }
+    /** Adds or replaces (same id) a schedule. */
+    suspend fun saveSchedule(s: com.seventeenpi.engine.BlockSchedule) = context.dataStore.edit {
+        val list = com.seventeenpi.engine.BlockSchedule.decode(it[Keys.schedules]).filter { o -> o.id != s.id } + s
+        it[Keys.schedules] = com.seventeenpi.engine.BlockSchedule.encode(list.sortedBy { o -> o.startMin })
+    }
+    suspend fun deleteSchedule(id: Long) = context.dataStore.edit {
+        it[Keys.schedules] = com.seventeenpi.engine.BlockSchedule.encode(com.seventeenpi.engine.BlockSchedule.decode(it[Keys.schedules]).filter { o -> o.id != id })
+    }
     suspend fun setAutoUpdateCheck(on: Boolean) = context.dataStore.edit { it[Keys.autoUpdate] = on }
     suspend fun setLastNotifiedUpdate(code: Int) = context.dataStore.edit { it[Keys.notifiedUpdate] = code }
     suspend fun addFalseAlarm() = context.dataStore.edit { it[Keys.falseAlarms] = (it[Keys.falseAlarms] ?: 0) + 1 }

@@ -8,6 +8,8 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.seventeenpi.container
+import com.seventeenpi.engine.ActiveBlocks
+import com.seventeenpi.engine.BlockSchedule
 import com.seventeenpi.engine.ShortForm
 import com.seventeenpi.engine.ShortFormBlocker
 import kotlinx.coroutines.CoroutineScope
@@ -26,28 +28,44 @@ import kotlinx.coroutines.launch
 class ShortFormGuardService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val blocker = ShortFormBlocker()
-    @Volatile private var enabled: Set<ShortForm> = emptySet()
+    @Volatile private var always: Set<ShortForm> = emptySet()
+    @Volatile private var schedules: List<BlockSchedule> = emptyList()
     private var lastLookAt = 0L
+    private var lastHomeAt = Long.MIN_VALUE / 2
 
     override fun onServiceConnected() {
         connected.value = true
         scope.launch {
             container.settings.settings.collect { s ->
-                enabled = buildSet {
+                always = buildSet {
                     if (s.blockShorts) add(ShortForm.YOUTUBE_SHORTS)
                     if (s.blockReels) add(ShortForm.INSTAGRAM_REELS)
                 }
+                schedules = s.schedules
             }
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val e = event ?: return
-        if (enabled.isEmpty()) return
+        if (always.isEmpty() && schedules.none { it.enabled && it.blocksSomething }) return
         val pkg = e.packageName?.toString() ?: return
+        val now = SystemClock.elapsedRealtime()
+        val local = java.time.LocalTime.now()
+        val active = ActiveBlocks.at(java.time.LocalDate.now().dayOfWeek.value, local.hour * 60 + local.minute, always, schedules)
+        if (pkg in active.apps) {
+            // a whole app is blocked by a schedule: go to the home screen
+            if (now - lastHomeAt < 1_500) return
+            lastHomeAt = now
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            val name = ShortForm.forPackage(pkg)?.label?.substringBefore(' ') ?: "This app"
+            val until = active.untilMin?.let { " till ${BlockSchedule.hhmm(it)}" } ?: " today"
+            Toast.makeText(this, "17π: $name is blocked$until", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val enabled = active.shortForms
         val form = ShortForm.forPackage(pkg) ?: return
         if (form !in enabled) return
-        val now = SystemClock.elapsedRealtime()
         // content changes come many times a second while scrolling: look at most every 400 ms
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && now - lastLookAt < 400) return
         lastLookAt = now

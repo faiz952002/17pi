@@ -137,6 +137,8 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
     fun setSafeSearch(on: Boolean) = viewModelScope.launch { c.settings.setSafeSearch(on) }
     fun setBlockShorts(on: Boolean) = viewModelScope.launch { c.settings.setBlockShorts(on) }
     fun setBlockReels(on: Boolean) = viewModelScope.launch { c.settings.setBlockReels(on) }
+    fun saveSchedule(s: com.seventeenpi.engine.BlockSchedule) = viewModelScope.launch { c.settings.saveSchedule(s) }
+    fun deleteSchedule(id: Long) = viewModelScope.launch { c.settings.deleteSchedule(id) }
     fun setYouTubeRestricted(on: Boolean) = viewModelScope.launch { c.settings.setYouTubeRestricted(on) }
     fun setUpstream(u: UpstreamDns) = viewModelScope.launch { c.settings.setUpstream(u) }
     fun setSensitivity(s: Sensitivity) = viewModelScope.launch { c.settings.setSensitivity(s) }

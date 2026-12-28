@@ -74,6 +74,7 @@ object Routes {
     const val VPN_PRIVACY = "vpn_privacy"
     const val PRIVATE_DNS = "private_dns"
     const val LOCK_CONSENT = "lock_consent"
+    const val SCHEDULES = "schedules"
     const val SUBSCRIPTION = "subscription"
     const val LEARN = "learn"
     const val PROTECTION = "protection"
@@ -267,7 +268,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         composable(Routes.SUBSCRIPTION) { com.seventeenpi.feature.settings.SubscriptionScreen(state, back) }
         composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
-        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS), go(Routes.LOCK_CONSENT)) }
+        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS), go(Routes.LOCK_CONSENT), go(Routes.SCHEDULES)) }
+        composable(Routes.SCHEDULES) { com.seventeenpi.feature.protection.ScheduleScreen(state, vm, back) }
         composable(Routes.LOCK_CONSENT) { com.seventeenpi.feature.protection.LockConsentScreen(state, vm, back, go(Routes.PRIVATE_DNS)) }
         composable(Routes.PRIVATE_DNS) { com.seventeenpi.feature.protection.PrivateDnsScreen(state, vm, back) }
         composable(Routes.AI) { AiStatusScreen(state, vm, back) }
