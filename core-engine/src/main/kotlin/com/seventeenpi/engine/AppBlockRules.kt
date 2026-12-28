@@ -14,6 +14,15 @@ object AppBlockRules {
     fun canBlock(pkg: String, ownPackage: String, launcher: String? = null): Boolean =
         pkg.isNotBlank() && pkg != ownPackage && pkg != launcher && pkg !in neverBlock && !pkg.startsWith("$ownPackage.")
 
+    /**
+     * "Block other browsers": every installed browser except the one the person keeps ([allowed]).
+     * Never the person's only browser when none was chosen (then nothing is blocked).
+     */
+    fun otherBrowsers(browsers: Collection<String>, allowed: String?, ownPackage: String, launcher: String? = null): Set<String> {
+        if (allowed.isNullOrBlank() || allowed !in browsers) return emptySet()
+        return browsers.filter { it != allowed && canBlock(it, ownPackage, launcher) }.toSet()
+    }
+
     /** True when [pkg] in the foreground should be sent to the home screen. */
     fun isBlocked(pkg: String?, blocked: Set<String>, ownPackage: String, launcher: String? = null): Boolean =
         pkg != null && pkg in blocked && canBlock(pkg, ownPackage, launcher)

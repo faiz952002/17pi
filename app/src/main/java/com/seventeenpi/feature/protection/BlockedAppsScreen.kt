@@ -46,6 +46,7 @@ fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack:
         if (!state.shortGuardOn) PiCard {
             Note("Needs “17π Shorts/Reels blocker” turned on in Accessibility settings (Protection → Apps, Shorts and Reels).", warn = true)
         }
+        BrowserCard(state, vm)
         PiCard {
             Note("A blocked app goes straight to the home screen when opened. Phone, Settings and 17π cannot be blocked, so you can always change this.")
             OutlinedTextField(query, { query = it }, label = { Text("Search apps") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -61,6 +62,34 @@ fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack:
             }
             SectionLabel("Apps")
             PiCard { off.forEach { a -> ToggleRow(a.label, a.pkg, false) { vm.setAppBlocked(a.pkg, it) } } }
+        }
+    }
+}
+
+/** "Block other browsers": keep one browser (where 17π's website protection is known to work), block the rest. */
+@Composable
+private fun BrowserCard(state: ProtectionUiState, vm: ProtectionViewModel) {
+    val ctx = LocalContext.current
+    var browsers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(Unit) { browsers = withContext(Dispatchers.IO) { com.seventeenpi.feature.protection.apps.Browsers.installed(ctx) } }
+    val allowed = state.settings.allowedBrowser?.takeIf { it in browsers } ?: com.seventeenpi.feature.protection.apps.Browsers.suggested(ctx, browsers)
+    SectionLabel("Browsers")
+    PiCard {
+        ToggleRow(
+            "Block other browsers",
+            "Some browsers (UC, Opera, Tor and others) have their own VPN or secure DNS that can get past website protection. Keep one browser, block the rest.",
+            state.settings.blockOtherBrowsers && allowed != null,
+            enabled = allowed != null,
+        ) { vm.setBlockOtherBrowsers(it, allowed) }
+        if (browsers.isEmpty()) Note("No browser found on this phone.")
+        else {
+            Note("Browser to keep:")
+            browsers.entries.sortedBy { it.value.lowercase() }.forEach { (pkg, label) ->
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(selected = pkg == allowed, onClick = { vm.setBlockOtherBrowsers(state.settings.blockOtherBrowsers, pkg) })
+                    Text(label + if (state.settings.blockOtherBrowsers && pkg != allowed) "  · blocked" else "")
+                }
+            }
         }
     }
 }

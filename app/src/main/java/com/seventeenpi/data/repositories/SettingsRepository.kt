@@ -52,6 +52,9 @@ data class AppSettings(
     /** Custom blocklist: keywords in website names, and apps (package names) the person chose. */
     val blockedKeywords: Set<String> = emptySet(),
     val blockedApps: Set<String> = emptySet(),
+    /** Block every browser except [allowedBrowser]. */
+    val blockOtherBrowsers: Boolean = false,
+    val allowedBrowser: String? = null,
 ) {
     val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt)
 }
@@ -85,6 +88,8 @@ class SettingsRepository(private val context: Context) {
         val schedules = stringPreferencesKey("block_schedules")
         val keywords = stringSetPreferencesKey("blocked_keywords")
         val apps = stringSetPreferencesKey("blocked_apps")
+        val otherBrowsers = booleanPreferencesKey("block_other_browsers")
+        val allowedBrowser = stringPreferencesKey("allowed_browser")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -113,6 +118,8 @@ class SettingsRepository(private val context: Context) {
         schedules = com.seventeenpi.engine.BlockSchedule.decode(this[Keys.schedules]),
         blockedKeywords = this[Keys.keywords] ?: emptySet(),
         blockedApps = this[Keys.apps] ?: emptySet(),
+        blockOtherBrowsers = this[Keys.otherBrowsers] ?: false,
+        allowedBrowser = this[Keys.allowedBrowser],
     )
 
     /** Turns the lock on (after consent); clears any earlier unlock request. */
@@ -142,6 +149,10 @@ class SettingsRepository(private val context: Context) {
         return true
     }
     suspend fun removeKeyword(k: String) = context.dataStore.edit { it[Keys.keywords] = (it[Keys.keywords] ?: emptySet()) - k }
+    suspend fun setBlockOtherBrowsers(on: Boolean, allowed: String?) = context.dataStore.edit {
+        it[Keys.otherBrowsers] = on
+        if (allowed != null) it[Keys.allowedBrowser] = allowed
+    }
     suspend fun setAppBlocked(pkg: String, on: Boolean) = context.dataStore.edit {
         val cur = it[Keys.apps] ?: emptySet()
         it[Keys.apps] = if (on) cur + pkg else cur - pkg

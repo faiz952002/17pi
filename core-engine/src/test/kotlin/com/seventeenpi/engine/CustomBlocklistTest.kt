@@ -32,6 +32,17 @@ class CustomBlocklistTest {
         assertFalse(AppBlockRules.isBlocked(null, setOf("com.example.game"), "com.seventeenpi"))
     }
 
+    @Test fun otherBrowsersAreBlockedButNotTheChosenOne() {
+        val all = listOf("com.android.chrome", "com.UCMobile.intl", "com.sec.android.app.sbrowser", "com.seventeenpi")
+        assertEquals(setOf("com.UCMobile.intl", "com.sec.android.app.sbrowser"), AppBlockRules.otherBrowsers(all, "com.android.chrome", "com.seventeenpi"))
+    }
+
+    @Test fun noChosenBrowserBlocksNothing() {
+        val all = listOf("com.android.chrome", "com.UCMobile.intl")
+        assertTrue(AppBlockRules.otherBrowsers(all, null, "com.seventeenpi").isEmpty())
+        assertTrue(AppBlockRules.otherBrowsers(all, "org.uninstalled", "com.seventeenpi").isEmpty())
+    }
+
     @Test fun phoneSettingsLauncherAndSelfAreNeverBlocked() {
         val all = setOf("com.android.settings", "com.google.android.dialer", "com.seventeenpi", "com.seventeenpi.debug", "com.launcher")
         all.forEach { assertFalse(it, AppBlockRules.isBlocked(it, all, "com.seventeenpi", launcher = "com.launcher")) }

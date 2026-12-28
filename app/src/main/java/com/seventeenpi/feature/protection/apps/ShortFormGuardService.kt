@@ -33,6 +33,10 @@ class ShortFormGuardService : AccessibilityService() {
     @Volatile private var always: Set<ShortForm> = emptySet()
     @Volatile private var schedules: List<BlockSchedule> = emptyList()
     @Volatile private var blockedApps: Set<String> = emptySet()
+    @Volatile private var chosenApps: Set<String> = emptySet()
+    @Volatile private var otherBrowsers: Boolean = false
+    @Volatile private var allowedBrowser: String? = null
+    private var browsersAt = Long.MIN_VALUE / 2
     private var launcher: String? = null
     private var lastLookAt = 0L
     private var lastHomeAt = Long.MIN_VALUE / 2
@@ -49,7 +53,11 @@ class ShortFormGuardService : AccessibilityService() {
                     if (s.blockReels) add(ShortForm.INSTAGRAM_REELS)
                 }
                 schedules = s.schedules
-                blockedApps = s.blockedApps
+                chosenApps = s.blockedApps
+                otherBrowsers = s.blockOtherBrowsers
+                allowedBrowser = s.allowedBrowser
+                browsersAt = Long.MIN_VALUE / 2
+                refreshBlockedApps(SystemClock.elapsedRealtime())
             }
         }
     }
@@ -58,6 +66,7 @@ class ShortFormGuardService : AccessibilityService() {
         val e = event ?: return
         val pkg = e.packageName?.toString() ?: return
         val now = SystemClock.elapsedRealtime()
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) refreshBlockedApps(now)
         // apps the person blocked: only the package name of the window that opened is used
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && AppBlockRules.isBlocked(pkg, blockedApps, packageName, launcher)) {
             goHome(now, appLabel(pkg), " (blocked)")
@@ -87,6 +96,15 @@ class ShortFormGuardService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_BACK)
         com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
         Toast.makeText(this, "17π: ${blocked.label} blocked", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Chosen apps plus, if on, every browser except the allowed one (browser list re-read every 10 minutes). */
+    private fun refreshBlockedApps(now: Long) {
+        if (!otherBrowsers) { blockedApps = chosenApps; return }
+        if (now - browsersAt < 600_000) return
+        browsersAt = now
+        val browsers = Browsers.installed(this).keys
+        blockedApps = chosenApps + AppBlockRules.otherBrowsers(browsers, allowedBrowser, packageName, launcher)
     }
 
     private fun goHome(now: Long, name: String, what: String) {
