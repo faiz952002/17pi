@@ -228,6 +228,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
         c.stats.clear()
         c.media.clear()
         c.growth.clear()
+        c.life.clear()
         c.learn.clear()
         c.blocklist.clearImported()
         c.settings.resetProtectionSettings()

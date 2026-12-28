@@ -35,6 +35,8 @@ class AppContainer(context: Context) {
     val stats: StatsRepository by lazy { StatsRepository(database) }
     val growthDb: GrowthDatabase by lazy { GrowthDatabase.create(app) }
     val growth: GrowthRepository by lazy { GrowthRepository(growthDb) }
+    val life: com.seventeenpi.data.repositories.LifeRepository by lazy { com.seventeenpi.data.repositories.LifeRepository(growthDb) }
+    val lifePrefs: com.seventeenpi.data.repositories.LifePrefs by lazy { com.seventeenpi.data.repositories.LifePrefs(app) }
     val learnDb: com.seventeenpi.data.db.LearnDatabase by lazy { com.seventeenpi.data.db.LearnDatabase.create(app) }
     val learn: com.seventeenpi.data.repositories.LearnRepository by lazy { com.seventeenpi.data.repositories.LearnRepository(app, learnDb, growth) }
     val account: com.seventeenpi.core.account.AccountManager by lazy { com.seventeenpi.core.account.AccountManager(app, settings) }
