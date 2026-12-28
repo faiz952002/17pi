@@ -131,6 +131,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             c.settings.setWebsiteProtection(false)
             FilterVpnService.stop(getApplication())
+            com.seventeenpi.core.buddy.BuddyAlerts.send(getApplication(), com.seventeenpi.core.buddy.BuddyAlerts.WEBSITE_OFF)
         }
     }
 
@@ -181,14 +182,23 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
     /** Under the porn-protection lock Screen Guard has no ordinary OFF (see [unlock]). */
     fun stopScreenGuard() = viewModelScope.launch {
         if (c.settings.current().pornLock) say("Porn protection is locked. Use “Request unlock” to turn it off after 24 hours.")
-        else ScreenGuardService.stop(getApplication())
+        else {
+            ScreenGuardService.stop(getApplication())
+            com.seventeenpi.core.buddy.BuddyAlerts.send(getApplication(), com.seventeenpi.core.buddy.BuddyAlerts.SCREEN_OFF)
+        }
     }
 
     // --- Porn-protection lock (engine ProtectionLock) ---
     fun lockPornProtection() = viewModelScope.launch { c.settings.lockPornProtection(); say("Porn protection is locked.") }
-    fun requestUnlock() = viewModelScope.launch { c.settings.requestLockRelease(); say("Unlock requested. It can be turned off after 24 hours; you can cancel before.") }
+    fun requestUnlock() = viewModelScope.launch {
+        if (c.settings.current().lockReleaseRequestedAt == 0L) com.seventeenpi.core.buddy.BuddyAlerts.send(getApplication(), com.seventeenpi.core.buddy.BuddyAlerts.UNLOCK_REQUESTED)
+        c.settings.requestLockRelease(); say("Unlock requested. It can be turned off after 24 hours; you can cancel before.") }
     fun cancelUnlock() = viewModelScope.launch { c.settings.cancelLockRelease(); say("Unlock request cancelled. Protection stays locked.") }
-    fun unlock() = viewModelScope.launch { say(if (c.settings.unlockPornProtection()) "The lock is off. You can turn protections off again." else "The 24-hour wait is not over yet.") }
+    fun unlock() = viewModelScope.launch {
+        val ok = c.settings.unlockPornProtection()
+        if (ok) com.seventeenpi.core.buddy.BuddyAlerts.send(getApplication(), com.seventeenpi.core.buddy.BuddyAlerts.LOCK_OFF)
+        say(if (ok) "The lock is off. You can turn protections off again." else "The 24-hour wait is not over yet.")
+    }
 
     // --- Privacy ---
     fun deleteAllData() = viewModelScope.launch {

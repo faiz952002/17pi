@@ -56,7 +56,7 @@ private fun MessageNote(state: ProtectionUiState, vm: ProtectionViewModel) {
 
 /** 6. Protection activation. */
 @Composable
-fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}, onSchedules: () -> Unit = {}, onBlockedApps: () -> Unit = {}) {
+fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}, onSchedules: () -> Unit = {}, onBlockedApps: () -> Unit = {}, onBuddy: () -> Unit = {}) {
     val ctx = LocalContext.current
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm.enableWebsiteProtection() else vm.refresh()
@@ -67,6 +67,11 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
     PiScaffold("Protection", onBack) {
         MessageNote(state, vm)
         LockCard(state, vm, onLockConsent, onPrivateDns)
+        SectionLabel("Accountability buddy")
+        PiCard {
+            Note("A friend gets an alert if you turn off protection or keep trying blocked content. Never which site or app.")
+            SecondaryButton("Accountability buddy", onClick = onBuddy)
+        }
         SectionLabel("Website protection")
         PiCard {
             ToggleRow(

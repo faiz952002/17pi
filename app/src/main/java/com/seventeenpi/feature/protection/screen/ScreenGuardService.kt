@@ -135,7 +135,7 @@ class ScreenGuardService : Service() {
                 _lastError.value = "Android ended the screen-analysis session."
                 // Android (or the person, from the screen-sharing chip) can always end screen capture; under the lock
                 // 17π says so at once, with a way to start it again (Android asks for consent again)
-                if (runCatching { kotlinx.coroutines.runBlocking { container.settings.current().pornLock } }.getOrDefault(false)) Notifications.lockedProtectionStopped(this@ScreenGuardService)
+                if (runCatching { kotlinx.coroutines.runBlocking { container.settings.current().pornLock } }.getOrDefault(false)) { Notifications.lockedProtectionStopped(this@ScreenGuardService); com.seventeenpi.core.buddy.BuddyAlerts.send(this@ScreenGuardService, com.seventeenpi.core.buddy.BuddyAlerts.SCREEN_OFF) }
                 stopSelf()
             }
         }, Handler(Looper.getMainLooper()))

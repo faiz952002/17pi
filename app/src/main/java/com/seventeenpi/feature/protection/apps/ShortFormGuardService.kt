@@ -85,6 +85,7 @@ class ShortFormGuardService : AccessibilityService() {
         }
         val blocked = blocker.check(pkg, visible, enabled, now) ?: return
         performGlobalAction(GLOBAL_ACTION_BACK)
+        com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
         Toast.makeText(this, "17π: ${blocked.label} blocked", Toast.LENGTH_SHORT).show()
     }
 
@@ -92,6 +93,7 @@ class ShortFormGuardService : AccessibilityService() {
         if (now - lastHomeAt < 1_500) return
         lastHomeAt = now
         performGlobalAction(GLOBAL_ACTION_HOME)
+        com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
         Toast.makeText(this, "17π: $name$what", Toast.LENGTH_SHORT).show()
     }
 
@@ -100,6 +102,13 @@ class ShortFormGuardService : AccessibilityService() {
     }.getOrDefault("This app")
 
     override fun onInterrupt() {}
+
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        // the person turned the service off in Accessibility settings while something was being blocked
+        if (always.isNotEmpty() || blockedApps.isNotEmpty() || schedules.any { it.enabled && it.blocksSomething })
+            com.seventeenpi.core.buddy.BuddyAlerts.send(this, com.seventeenpi.core.buddy.BuddyAlerts.BLOCKER_OFF)
+        return super.onUnbind(intent)
+    }
 
     override fun onDestroy() {
         connected.value = false

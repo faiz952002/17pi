@@ -84,9 +84,13 @@ data class StoryGroup(val author: String, val username: String, val displayName:
 
 data class StoryViewer(val username: String, val displayName: String, val reaction: Reaction?, val viewedAt: Instant)
 
+/** [mine]: I asked them (they get my alerts). Otherwise they asked me (I get theirs). */
+data class BuddyLink(val owner: String, val buddy: String, val mine: Boolean, val username: String, val displayName: String, val accepted: Boolean)
+
 data class Notification(
     val id: Long, val kind: String, val actor: String, val actorUsername: String, val actorName: String, val actorAvatar: String?,
     val postId: Long?, val commentId: Long?, val storyId: Long?, val read: Boolean, val createdAt: Instant,
+    val detail: String? = null, val amount: Int? = null,
 ) {
     val text: String get() = when (kind) {
         "follow" -> "started following you"
@@ -97,6 +101,9 @@ data class Notification(
         "story_reaction" -> "reacted to your story"
         "story_reply" -> "replied to your story"
         "share" -> "shared your post"
+        "buddy_request" -> "wants you as their accountability buddy (Protection → Accountability buddy)"
+        "buddy_accept" -> "is now your accountability buddy"
+        "buddy_alert" -> com.seventeenpi.core.buddy.BuddyAlerts.text(detail, amount)
         else -> "did something"
     }
 }
@@ -327,6 +334,7 @@ class Community(private val context: Context, val api: Supabase, private val ana
             Notification(
                 o.getLong("id"), o.getString("kind"), o.getString("actor"), a.optString("username"), a.optString("display_name"), a.str("avatar_path"),
                 o.long("post_id"), o.long("comment_id"), o.long("story_id"), o.optBoolean("read"), Instant.parse(o.getString("created_at").fixTime()),
+                o.str("detail"), if (o.isNull("amount")) null else o.optInt("amount"),
             )
         }
     }
@@ -334,6 +342,38 @@ class Community(private val context: Context, val api: Supabase, private val ana
     suspend fun unreadCount(): Int = api.get("notifications?read=is.false&select=id&limit=100").length()
 
     suspend fun markAllRead() { api.rpc("mark_notifications_read") }
+
+    // ───── Accountability buddy ─────
+
+    fun isSignedIn(): Boolean = api.session.value != null
+
+    /** Both directions: my buddies (I am owner) and people who chose me (I am buddy). */
+    suspend fun buddies(): List<BuddyLink> {
+        val me = uid()
+        val arr = api.get("buddies?select=*,owner_p:profiles!buddies_owner_fkey(username,display_name),buddy_p:profiles!buddies_buddy_fkey(username,display_name)&order=created_at.desc")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            val mine = o.getString("owner") == me
+            val other = (if (mine) o.optJSONObject("buddy_p") else o.optJSONObject("owner_p")) ?: JSONObject()
+            BuddyLink(o.getString("owner"), o.getString("buddy"), mine, other.optString("username"), other.optString("display_name"), o.getString("status") == "accepted")
+        }
+    }
+
+    /** Ask a community member (by username) to be my buddy. */
+    suspend fun requestBuddy(username: String) {
+        val u = username.trim().removePrefix("@")
+        val id = api.get("profile_cards?username=eq.${Supabase.enc(u)}&select=id").optJSONObject(0)?.optString("id")
+            ?: error("No member with username @$u")
+        api.rpc("buddy_request", JSONObject().put("p_buddy", id))
+    }
+
+    suspend fun acceptBuddy(ownerId: String) { api.rpc("buddy_accept", JSONObject().put("p_owner", ownerId)) }
+
+    suspend fun endBuddy(link: BuddyLink) = api.delete("buddies", "owner=eq.${link.owner}&buddy=eq.${link.buddy}")
+
+    suspend fun sendBuddyAlert(code: String, amount: Int) {
+        api.rpc("buddy_alert", JSONObject().put("p_code", code).put("p_amount", amount))
+    }
 
     // ───── Admin ─────
 

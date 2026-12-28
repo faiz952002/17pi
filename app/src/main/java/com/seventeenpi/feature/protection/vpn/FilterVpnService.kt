@@ -207,6 +207,7 @@ class FilterVpnService : VpnService() {
         lastCounted[key] = now
         if (lastCounted.size > 512) lastCounted.clear()
         scope?.launch { container.stats.record(EventSource.WEBSITE, ProtectionLevel.BLOCK) }
+        com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
     }
 
     private fun shutdown() {
@@ -222,6 +223,7 @@ class FilterVpnService : VpnService() {
         // The user turned the VPN off in system settings, or another VPN took over.
         _lastError.value = "Website protection was turned off from Android settings or by another VPN app."
         container.appScope.launch { container.settings.setWebsiteProtection(false) }
+        com.seventeenpi.core.buddy.BuddyAlerts.send(this, com.seventeenpi.core.buddy.BuddyAlerts.WEBSITE_OFF)
         shutdown()
         stopSelf()
     }

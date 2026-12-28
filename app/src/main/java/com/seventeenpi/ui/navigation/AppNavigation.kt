@@ -76,6 +76,7 @@ object Routes {
     const val LOCK_CONSENT = "lock_consent"
     const val SCHEDULES = "schedules"
     const val BLOCKED_APPS = "blocked_apps"
+    const val BUDDY = "buddy"
     const val SUBSCRIPTION = "subscription"
     const val LEARN = "learn"
     const val PROTECTION = "protection"
@@ -269,7 +270,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         composable(Routes.SUBSCRIPTION) { com.seventeenpi.feature.settings.SubscriptionScreen(state, back) }
         composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
-        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS), go(Routes.LOCK_CONSENT), go(Routes.SCHEDULES), go(Routes.BLOCKED_APPS)) }
+        composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS), go(Routes.LOCK_CONSENT), go(Routes.SCHEDULES), go(Routes.BLOCKED_APPS), go(Routes.BUDDY)) }
+        composable(Routes.BUDDY) { com.seventeenpi.feature.protection.BuddyScreen(back, go(Routes.COMMUNITY_PROFILE)) }
         composable(Routes.BLOCKED_APPS) { com.seventeenpi.feature.protection.BlockedAppsScreen(state, vm, back) }
         composable(Routes.SCHEDULES) { com.seventeenpi.feature.protection.ScheduleScreen(state, vm, back) }
         composable(Routes.LOCK_CONSENT) { com.seventeenpi.feature.protection.LockConsentScreen(state, vm, back, go(Routes.PRIVATE_DNS)) }

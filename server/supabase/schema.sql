@@ -622,3 +622,63 @@ create policy media_upload_own on storage.objects for insert to authenticated
 drop policy if exists media_delete_own on storage.objects;
 create policy media_delete_own on storage.objects for delete to authenticated
   using (bucket_id = 'media' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- ───────────── Accountability buddy (Dec 2026) ─────────────
+-- A person ("owner") asks a community member to be their buddy; only after the buddy accepts do alerts reach them.
+-- Alerts carry only a fixed code (and a count): never which website, app or picture was involved.
+create table if not exists public.buddies (
+  owner uuid not null references public.profiles (id) on delete cascade,
+  buddy uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (owner, buddy),
+  check (owner <> buddy)
+);
+alter table public.buddies enable row level security;
+drop policy if exists buddies_see on public.buddies;
+create policy buddies_see on public.buddies for select to authenticated using (owner = auth.uid() or buddy = auth.uid());
+drop policy if exists buddies_end on public.buddies;
+create policy buddies_end on public.buddies for delete to authenticated using (owner = auth.uid() or buddy = auth.uid());
+grant select, delete on public.buddies to authenticated;
+
+alter table public.notifications add column if not exists detail text;
+alter table public.notifications add column if not exists amount int;
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check check (kind in (
+  'follow', 'reaction', 'comment', 'reply', 'mention', 'story_reaction', 'story_reply', 'share',
+  'buddy_request', 'buddy_accept', 'buddy_alert'));
+
+create or replace function public.buddy_request(p_buddy uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_active_member() then raise exception 'not allowed'; end if;
+  if p_buddy = auth.uid() then raise exception 'cannot be your own buddy'; end if;
+  if (select count(*) from public.buddies where owner = auth.uid()) >= 3 then raise exception 'at most 3 buddies'; end if;
+  if exists (select 1 from public.blocks where blocker = p_buddy and blocked = auth.uid()) then raise exception 'not allowed'; end if;
+  insert into public.buddies (owner, buddy) values (auth.uid(), p_buddy) on conflict do nothing;
+  if found then perform public.notify(p_buddy, 'buddy_request', null, null, null); end if;
+end $$;
+
+create or replace function public.buddy_accept(p_owner uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.buddies set status = 'accepted' where owner = p_owner and buddy = auth.uid() and status = 'pending';
+  if found then perform public.notify(p_owner, 'buddy_accept', null, null, null); end if;
+end $$;
+
+-- Sends an alert to every accepted buddy of the caller. At most 30 alerts an hour.
+create or replace function public.buddy_alert(p_code text, p_amount int) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if p_code not in ('website_off', 'screen_off', 'blocker_off', 'unlock_requested', 'blocked_tries', 'lock_off') then raise exception 'unknown alert'; end if;
+  if (select count(*) from public.notifications where actor = auth.uid() and kind = 'buddy_alert' and created_at > now() - interval '1 hour') >= 30 then return 0; end if;
+  insert into public.notifications (user_id, actor, kind, detail, amount)
+    select b.buddy, auth.uid(), 'buddy_alert', p_code, greatest(0, least(coalesce(p_amount, 0), 100000))
+    from public.buddies b where b.owner = auth.uid() and b.status = 'accepted';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+revoke execute on function public.buddy_request(uuid), public.buddy_accept(uuid), public.buddy_alert(text, int) from anon, public;
+grant execute on function public.buddy_request(uuid), public.buddy_accept(uuid), public.buddy_alert(text, int) to authenticated;
