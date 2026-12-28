@@ -103,6 +103,8 @@ data class LifeData(
 
     fun growthScore(goalPercent: Int?, from: Long = Week.start(today), to: Long = today): Int? {
         val days = (to - from + 1)
+        // nothing recorded at all in the period: no score (not a discouraging 0)
+        if (habitWeekPercent(from, to) == null && goalPercent == null && activities.none { it.day in from..to }) return null
         return GrowthScore.score(GrowthScore.Inputs(
             habitWeekPercent(from, to), goalPercent,
             minutes(ActivityKind.FOCUS, from, to), prefs.focusTarget * days,
