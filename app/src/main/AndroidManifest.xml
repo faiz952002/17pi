@@ -29,7 +29,9 @@
     <!--
         Deliberately NOT requested: camera, microphone, contacts, SMS, location, accounts,
         READ_EXTERNAL_STORAGE / READ_MEDIA_* (the system Photo Picker is used instead),
-        accessibility service, device admin.
+        device admin.
+        The accessibility service (ShortFormGuardService) is used only for Shorts/Reels blocking that the person
+        turns on, only inside YouTube and Instagram, and reads only screen element ids.
     -->
 
     <application
@@ -78,6 +80,19 @@
             android:name=".feature.protection.screen.ScreenGuardService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <service
+            android:name=".feature.protection.apps.ShortFormGuardService"
+            android:exported="false"
+            android:label="17π Shorts/Reels blocker"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/short_form_accessibility" />
+        </service>
 
         <receiver
             android:name=".feature.protection.vpn.BootReceiver"

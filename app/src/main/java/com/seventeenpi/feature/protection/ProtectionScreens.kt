@@ -111,10 +111,55 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             Note("Only the part of the screen with the picture is blurred, with no message; the rest of the app keeps working. It blurs after about 2 seconds (at once for explicit content), and again after you scroll. Android asks for consent (choose Entire screen) each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. If a blur is wrong, tap \"Pause 1 min\" in the Screen Guard notification.")
         }
 
+        SectionLabel("Shorts and Reels")
+        ShortFormCard(state, vm)
+
         SectionLabel("Your photos and videos")
         PiCard {
             Note("Media scan checks items you pick and shows them through 17π's protected viewer. Open it from the dashboard.")
         }
+    }
+}
+
+/** Shorts/Reels blocking: two switches plus the Accessibility step, with the disclosure Android expects first. */
+@Composable
+private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel) {
+    val ctx = LocalContext.current
+    var disclose by remember { mutableStateOf(false) }
+    PiCard {
+        ToggleRow("Block YouTube Shorts", "Normal YouTube videos, search and subscriptions keep working", state.settings.blockShorts) { vm.setBlockShorts(it) }
+        ToggleRow("Block Instagram Reels", "Posts, stories and messages keep working", state.settings.blockReels) { vm.setBlockReels(it) }
+        val wanted = state.settings.blockShorts || state.settings.blockReels
+        if (state.shortGuardOn) {
+            Note(if (wanted) "Blocker is on. Opening Shorts or Reels takes you back at once." else "Blocker is ready. Turn on Shorts or Reels above.")
+        } else {
+            if (wanted) Note("One step left: turn on “17π Shorts/Reels blocker” in Accessibility settings.", warn = true)
+            PrimaryButton("Turn on in Accessibility settings") { disclose = true }
+            Note("If Android says “Restricted setting”: open App info for 17π → ⋮ (top right) → Allow restricted settings, then try again.")
+        }
+    }
+    if (disclose) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { disclose = false },
+            title = { Text("Shorts/Reels blocker") },
+            text = {
+                Text(
+                    "17π uses Android's Accessibility service only for this. It works only inside YouTube and Instagram, " +
+                        "and only reads the names of screen elements to see whether the Shorts or Reels player is open, then presses Back. " +
+                        "It does not read your messages, text or pictures, and nothing is stored or sent. You can turn it off any time in Accessibility settings.\n\n" +
+                        "17π sirf YouTube aur Instagram me dekhta hai ki Shorts/Reels khula hai ya nahi, aur Back dabata hai. Aapke message, text ya photo nahi padhta. Kuch save ya bheja nahi jata.",
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    disclose = false
+                    runCatching {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }) { Text("Agree, open settings") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { disclose = false }) { Text("Not now") } },
+        )
     }
 }
 

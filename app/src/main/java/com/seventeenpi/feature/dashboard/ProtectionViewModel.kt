@@ -39,6 +39,8 @@ data class ProtectionUiState(
     val batteryUnrestricted: Boolean = false,
     val blocklistSize: Int = 0,
     val message: String? = null,
+    /** The Shorts/Reels accessibility service is turned on in Android settings. */
+    val shortGuardOn: Boolean = false,
 ) {
     /** A known family filter set as Android Private DNS and active right now (no VPN icon mode). */
     val privateDnsFilter: com.seventeenpi.engine.dns.PrivateDnsProvider?
@@ -66,6 +68,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
         val battery: Boolean = false,
         val blocklistSize: Int = 0,
         val message: String? = null,
+        val shortGuardOn: Boolean = false,
     )
 
     private val live = combine(
@@ -92,6 +95,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
             batteryUnrestricted = p.battery,
             blocklistSize = p.blocklistSize,
             message = p.message,
+            shortGuardOn = p.shortGuardOn,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProtectionUiState())
 
@@ -105,6 +109,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
                 device = DeviceStatus.read(getApplication(), FilterVpnService.isRunning.value),
                 battery = c.permissions.ignoringBatteryOptimizations(),
                 blocklistSize = size,
+                shortGuardOn = com.seventeenpi.feature.protection.apps.ShortFormGuardService.isEnabled(getApplication()),
             )
         }
     }
@@ -130,6 +135,8 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setSafeSearch(on: Boolean) = viewModelScope.launch { c.settings.setSafeSearch(on) }
+    fun setBlockShorts(on: Boolean) = viewModelScope.launch { c.settings.setBlockShorts(on) }
+    fun setBlockReels(on: Boolean) = viewModelScope.launch { c.settings.setBlockReels(on) }
     fun setYouTubeRestricted(on: Boolean) = viewModelScope.launch { c.settings.setYouTubeRestricted(on) }
     fun setUpstream(u: UpstreamDns) = viewModelScope.launch { c.settings.setUpstream(u) }
     fun setSensitivity(s: Sensitivity) = viewModelScope.launch { c.settings.setSensitivity(s) }

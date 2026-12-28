@@ -9,4 +9,6 @@
     <string name="notif_screen_title">Screen Guard is analysing your screen</string>
     <string name="notif_screen_text">Frames are analysed on this device and discarded immediately. Tap Stop to end.</string>
     <string name="stop">Stop</string>
+    <string name="short_form_a11y_summary">Blocks YouTube Shorts and Instagram Reels that you chose to block.</string>
+    <string name="short_form_a11y_description">17π Shorts/Reels blocker. It works only inside YouTube and Instagram, and only after you turn on Shorts or Reels blocking in 17π. It looks at the names of screen elements (not your messages, text or pictures) to see whether the Shorts or Reels player is open, and if so presses Back. Nothing is stored or sent anywhere.</string>
 </resources>

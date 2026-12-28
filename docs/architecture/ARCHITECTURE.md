@@ -35,7 +35,7 @@ Screen ─MediaProjection─► ImageReader (360 px, 1 fps) ─► classifier �
 | Permanent blur from a 12-px intermediate | The original pixels are gone before anything is displayed; no reveal path exists in code |
 | Media level never downgraded | Re-scanning with a different sensitivity cannot unblur |
 | Screen Guard pauses sampling while shield is shown | Avoids feedback loops (classifying its own overlay) and flicker |
-| No accessibility service, no device admin | Policy risk and privacy cost not justified for Phase 1 |
+| No device admin. Accessibility only for Shorts/Reels blocking (Dec 2026) | Opt-in, limited by config to YouTube and Instagram, view ids only; rules in core-engine ShortFormRules |
 
 ## Modules (Gradle)
 - `:core-engine` — `com.seventeenpi.engine`, `com.seventeenpi.engine.dns`
