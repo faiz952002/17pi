@@ -7,6 +7,8 @@ import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +78,14 @@ internal fun Pill(text: String, selected: Boolean, color: Color = Neon.Purple, o
         Modifier.clip(CircleShape).background(if (selected) color else color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.7f), CircleShape)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
     ) { Text(text, color = if (selected) Color.White else Neon.Text, fontSize = 13.sp) }
+}
+
+/** A row of tabs that scrolls sideways on narrow screens. */
+@Composable
+internal fun Tabs(labels: List<String>, selected: Int, color: Color, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        labels.forEachIndexed { i, t -> Pill(t, selected == i, color) { onSelect(i) } }
+    }
 }
 
 @Composable

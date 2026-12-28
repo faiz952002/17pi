@@ -133,7 +133,7 @@ fun MoneyScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, onLesson: (S
     NeonPage("Financial Growth", onBack) {
         MessageLine(vm)
         Small("Your own records, on this phone. Education only — not investment advice.")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Expenses", "Budget", "Savings", "Report", "Learn").forEachIndexed { i, t -> Pill(t, tab == i, Neon.Green) { tab = i } } }
+        Tabs(listOf("Expenses", "Budget", "Savings", "Report", "Learn"), tab, Neon.Green) { tab = it }
         when (tab) {
             0 -> Expenses(d, vm)
             1 -> Budgets(d, vm)
@@ -170,6 +170,7 @@ private fun Expenses(d: LifeData, vm: LifeViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Budgets(d: LifeData, vm: LifeViewModel) {
     val spent = Money.byCategory(d.expenses.filter { it.day >= Months.start(d.today) }.map { it.category to it.paise })
@@ -184,8 +185,7 @@ private fun Budgets(d: LifeData, vm: LifeViewModel) {
             Body("${bu.category}: ${Money.format(b.spent)} / ${Money.format(b.limit)}" + if (b.over) " · over by ${Money.format(-b.left)}" else " · ${Money.format(b.left)} left")
             Bar(b.percent, if (b.over) Neon.Rose else Neon.Green)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { SPEND.take(5).forEach { c -> Pill(c, cat == c, Neon.Green) { cat = c } } }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { SPEND.drop(5).forEach { c -> Pill(c, cat == c, Neon.Green) { cat = c } } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { SPEND.forEach { c -> Pill(c, cat == c, Neon.Green) { cat = c } } }
         Field(limit, "Monthly limit for $cat (₹, empty = remove)", { limit = it.take(12) })
         GradientButton("Save limit") { vm.setBudget(cat, if (limit.isBlank()) null else Money.parse(limit)); limit = "" }
     }

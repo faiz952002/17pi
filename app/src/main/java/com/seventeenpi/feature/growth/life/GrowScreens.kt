@@ -59,7 +59,7 @@ fun LearningHubScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, onCour
         }
         Card(Neon.Blue, onClick = onCourses) { H("Courses: learn new skills"); Small("20 courses with chapters, quizzes, a final exam and a certificate. Beginner to advanced.") }
         Card(Neon.Cyan, onClick = onSkills) { H("Learning timer"); Small("Time a session for any skill you choose.") }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Reading", "Words", "Quiz", "Thinking", "Books").forEachIndexed { i, t -> Pill(t, tab == i, Neon.Blue) { tab = i } } }
+        Tabs(listOf("Reading", "Words", "Quiz", "Thinking", "Books"), tab, Neon.Blue) { tab = it }
         when (tab) {
             0 -> Reading(d, vm)
             1 -> Vocabulary(d)

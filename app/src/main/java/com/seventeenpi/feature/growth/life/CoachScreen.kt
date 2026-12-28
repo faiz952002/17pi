@@ -58,6 +58,7 @@ internal fun coachSummary(d: LifeData): String = buildString {
     if (d.prefs.interests.isNotEmpty()) appendLine("- Interests: ${d.prefs.interests.joinToString()}")
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CoachScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, onCommunity: () -> Unit) {
     val community = LocalContext.current.container.community
@@ -103,11 +104,9 @@ fun CoachScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, onCommunity:
                 GradientButton("I agree, start") { vm.updatePrefs { it.copy(coachConsent = true) } }
             }
             else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill("Weekly summary", false) { if (!busy) send("Please write my weekly progress summary with 2–3 actions for next week.") }
                     Pill("Make a plan", false) { if (!busy) send("Help me make a simple growth plan for the next 7 days based on my goals.") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill("I'm procrastinating", false) { if (!busy) send("I keep procrastinating. Help me start today with something small.") }
                     Pill("Suggest a habit", false) { if (!busy) send("Suggest one realistic habit for me and how to start it.") }
                 }

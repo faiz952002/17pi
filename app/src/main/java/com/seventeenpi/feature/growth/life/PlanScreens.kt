@@ -113,7 +113,7 @@ private fun HabitDialog(start: HabitEntity, onDismiss: () -> Unit, onSave: (Habi
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(h.name, "Habit, e.g. Read 10 pages", { h = h.copy(name = it.take(50)) })
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill("Build a good habit", !h.reduce, Neon.Green) { h = h.copy(reduce = false) }
                     Pill("Reduce a habit", h.reduce, Neon.Orange) { h = h.copy(reduce = true) }
                 }
@@ -121,7 +121,7 @@ private fun HabitDialog(start: HabitEntity, onDismiss: () -> Unit, onSave: (Habi
                     HABIT_CATEGORIES.forEach { c -> Pill(c, h.category == c) { h = h.copy(category = c) } }
                 }
                 Small("Days")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     DAY_LETTERS.forEachIndexed { i, l -> Pill(l, h.mask and (1 shl i) != 0) { h = h.copy(mask = h.mask xor (1 shl i)) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -205,9 +205,7 @@ fun ProductivityHubScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, on
     var editing by remember { mutableStateOf<TaskEntity?>(null) }
     NeonPage("Productivity", onBack) {
         MessageLine(vm)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Today", "Week", "Month", "Pomodoro", "Report").forEachIndexed { i, t -> Pill(t, tab == i, Neon.Orange) { tab = i } }
-        }
+        Tabs(listOf("Today", "Week", "Month", "Pomodoro", "Report"), tab, Neon.Orange) { tab = it }
         when (tab) {
             0 -> DayTasks(d, d.today, vm) { editing = it }
             1 -> { for (day in d.today..d.today + 6) { Small(dayLabel(day, d.today).uppercase()); DayTasks(d, day, vm, compact = true) { editing = it } } }
@@ -265,6 +263,7 @@ private fun MonthPlanner(d: LifeData, vm: LifeViewModel, onEdit: (TaskEntity) ->
     DayTasks(d, sel, vm, onEdit = onEdit)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskDialog(start: TaskEntity, today: Long, onDismiss: () -> Unit, onDelete: (TaskEntity) -> Unit, onSave: (TaskEntity) -> Unit) {
     val ctx = LocalContext.current
@@ -278,13 +277,13 @@ private fun TaskDialog(start: TaskEntity, today: Long, onDismiss: () -> Unit, on
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Normal", "High", "Top").forEachIndexed { i, p -> Pill(p, t.priority == i, Neon.Orange) { t = t.copy(priority = i) } }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextAction(t.dueDay?.let { dayLabel(it, today) } ?: "No date") { pickDate(ctx, t.dueDay ?: today) { day -> t = t.copy(dueDay = day, startDay = day) } }
                     TextAction(t.dueMin?.let { "At ${hhmm(it)} (reminder)" } ?: "No time") { pickTime(ctx, t.dueMin ?: 9 * 60) { m -> t = t.copy(dueMin = m) } }
                     if (t.dueMin != null) TextAction("×", Neon.Muted) { t = t.copy(dueMin = null) }
                 }
                 Small("Repeat")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(Recurrence.NONE to "Once", Recurrence.DAILY to "Daily", Recurrence.WEEKDAYS to "Mon–Fri", Recurrence.WEEKLY to "Weekly", Recurrence.MONTHLY to "Monthly").forEach { (r, l) ->
                         Pill(l, t.recurrence == r.name, Neon.Orange) { t = t.copy(recurrence = r.name, startDay = t.dueDay ?: today) }
                     }
