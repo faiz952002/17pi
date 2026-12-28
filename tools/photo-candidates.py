@@ -6,16 +6,9 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 API = 'https://commons.wikimedia.org/w/api.php'
 UA = {'User-Agent': '17pi-photo-candidates/1.0 (https://github.com/faiz952002/17pi)'}
 TOPICS = {
-    'fitness': ['woman running park', 'jogging park morning', 'man running outdoors'],
-    'career': ['woman working laptop office', 'office worker laptop', 'businessman laptop'],
-    'finance': ['calculator notebook budget', 'calculator money coins', 'budget planning'],
-    'relationships': ['family having meal together', 'family picnic park', 'family walking together'],
-    'character': ['volunteers helping', 'volunteer cleanup', 'helping elderly'],
-    'habits': ['glass of water table', 'morning routine coffee', 'drinking water glass'],
-    'journal': ['writing in notebook pen', 'diary writing', 'handwriting notebook'],
-    'challenges': ['mountain summit hiker', 'hiker summit', 'climber top mountain'],
-    'analytics': ['charts paper desk', 'graph paper analysis', 'business chart paper'],
-    'coach': ['mentor conversation', 'two people talking coffee', 'coaching session'],
+    'money2': ['piggy bank coins', 'coins savings jar', 'calculator receipts'],
+    'family2': ['family dinner table home', 'grandmother grandchild', 'father son walking'],
+    'coach2': ['mentoring student', 'tutor student table', 'two women talking cafe'],
 }
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
