@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 object LifeReminders {
     const val CHANNEL = "growth_reminders"
     private const val NAME = "life-reminders"
-    private const val MAX_PER_DAY = 6
+    internal const val MAX_PER_DAY = 6
 
     fun schedule(ctx: Context) {
         val req = PeriodicWorkRequestBuilder<LifeReminderWorker>(15, TimeUnit.MINUTES).build()
@@ -84,7 +84,7 @@ class LifeReminderWorker(context: Context, params: WorkerParameters) : Coroutine
         }
         if (v.remindJournal && v.journalReminderMin <= now && life.journalFor(today) == null) due += Triple("journal", "Daily journal", "Two minutes to look back at your day?")
 
-        due.filter { it.first !in sent }.take((MAX_PER_DAY - sent.size).coerceAtLeast(0)).forEach { (key, title, text) ->
+        due.filter { it.first !in sent }.take((LifeReminders.MAX_PER_DAY - sent.size).coerceAtLeast(0)).forEach { (key, title, text) ->
             LifeReminders.notify(ctx, 5000 + (key.hashCode() and 0xFFF), title, text)
             sent += key
         }
