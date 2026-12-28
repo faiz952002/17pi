@@ -3,12 +3,15 @@ package com.seventeenpi.engine
 /**
  * Domain block list with suffix matching: blocking "example.com" also blocks
  * "www.example.com" and "cdn.example.com", but not "notexample.com".
- * An allow-list entry always wins over a block-list entry.
+ * A keyword blocks every website whose name contains it ("casino" blocks "bestcasino.net").
+ * An allow-list entry always wins over a block-list entry or keyword.
  */
 class DomainMatcher(
     blocked: Collection<String> = emptyList(),
     allowed: Collection<String> = emptyList(),
+    keywords: Collection<String> = emptyList(),
 ) {
+    private val keywordList: List<String> = keywords.mapNotNull { normalizeKeyword(it) }.distinct()
     private val blockedSet: Set<String> = blocked.mapNotNullTo(HashSet()) { normalize(it) }
     private val allowedSet: Set<String> = allowed.mapNotNullTo(HashSet()) { normalize(it) }
 
@@ -17,7 +20,7 @@ class DomainMatcher(
     fun isBlocked(host: String): Boolean {
         val h = normalize(host) ?: return false
         if (matches(h, allowedSet)) return false
-        return matches(h, blockedSet)
+        return matches(h, blockedSet) || keywordList.any { it in h }
     }
 
     private fun matches(host: String, set: Set<String>): Boolean {
@@ -32,6 +35,10 @@ class DomainMatcher(
     }
 
     companion object {
+        /** Keywords: lowercase letters, digits and '-', at least 3 characters (so one letter cannot block everything). */
+        fun normalizeKeyword(raw: String): String? =
+            raw.trim().lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.takeIf { it.length >= 3 }
+
         private val VALID = Regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$")
 
         fun normalize(raw: String): String? {

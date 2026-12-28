@@ -42,7 +42,7 @@ class BlocklistRepository(private val context: Context) {
         all += seedDomains()
         all += importedDomains()
         all += settings.customBlocked
-        return DomainMatcher(all, settings.customAllowed)
+        return DomainMatcher(all, settings.customAllowed, settings.blockedKeywords)
     }
 
     companion object {

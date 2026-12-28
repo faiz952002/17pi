@@ -49,6 +49,9 @@ data class AppSettings(
     val blockReels: Boolean = false,
     /** Time blocking schedules (engine BlockSchedule). */
     val schedules: List<com.seventeenpi.engine.BlockSchedule> = emptyList(),
+    /** Custom blocklist: keywords in website names, and apps (package names) the person chose. */
+    val blockedKeywords: Set<String> = emptySet(),
+    val blockedApps: Set<String> = emptySet(),
 ) {
     val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt)
 }
@@ -80,6 +83,8 @@ class SettingsRepository(private val context: Context) {
         val blockShorts = booleanPreferencesKey("block_youtube_shorts")
         val blockReels = booleanPreferencesKey("block_instagram_reels")
         val schedules = stringPreferencesKey("block_schedules")
+        val keywords = stringSetPreferencesKey("blocked_keywords")
+        val apps = stringSetPreferencesKey("blocked_apps")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -106,6 +111,8 @@ class SettingsRepository(private val context: Context) {
         blockShorts = this[Keys.blockShorts] ?: false,
         blockReels = this[Keys.blockReels] ?: false,
         schedules = com.seventeenpi.engine.BlockSchedule.decode(this[Keys.schedules]),
+        blockedKeywords = this[Keys.keywords] ?: emptySet(),
+        blockedApps = this[Keys.apps] ?: emptySet(),
     )
 
     /** Turns the lock on (after consent); clears any earlier unlock request. */
@@ -129,6 +136,17 @@ class SettingsRepository(private val context: Context) {
     suspend fun setYouTubeRestricted(on: Boolean) = context.dataStore.edit { it[Keys.youtube] = on }
     suspend fun setBlockShorts(on: Boolean) = context.dataStore.edit { it[Keys.blockShorts] = on }
     suspend fun setBlockReels(on: Boolean) = context.dataStore.edit { it[Keys.blockReels] = on }
+    suspend fun addKeyword(raw: String): Boolean {
+        val k = com.seventeenpi.engine.DomainMatcher.normalizeKeyword(raw) ?: return false
+        context.dataStore.edit { it[Keys.keywords] = (it[Keys.keywords] ?: emptySet()) + k }
+        return true
+    }
+    suspend fun removeKeyword(k: String) = context.dataStore.edit { it[Keys.keywords] = (it[Keys.keywords] ?: emptySet()) - k }
+    suspend fun setAppBlocked(pkg: String, on: Boolean) = context.dataStore.edit {
+        val cur = it[Keys.apps] ?: emptySet()
+        it[Keys.apps] = if (on) cur + pkg else cur - pkg
+    }
+
     /** Adds or replaces (same id) a schedule. */
     suspend fun saveSchedule(s: com.seventeenpi.engine.BlockSchedule) = context.dataStore.edit {
         val list = com.seventeenpi.engine.BlockSchedule.decode(it[Keys.schedules]).filter { o -> o.id != s.id } + s

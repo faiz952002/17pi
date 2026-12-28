@@ -36,6 +36,18 @@
         turns on, only inside YouTube and Instagram, and reads only screen element ids.
     -->
 
+    <!-- Lists launchable apps for "Block apps" (package visibility, no QUERY_ALL_PACKAGES). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <application
         android:name=".SeventeenPiApp"
         android:allowBackup="false"

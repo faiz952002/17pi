@@ -109,7 +109,7 @@ class FilterVpnService : VpnService() {
                 // Rebuild it whenever relevant settings change.
                 launch {
                     container.settings.settings
-                        .map { listOf(it.customBlocked, it.customAllowed, it.safeSearch, it.youtubeRestricted, it.upstream) }
+                        .map { listOf(it.customBlocked, it.customAllowed, it.blockedKeywords, it.safeSearch, it.youtubeRestricted, it.upstream) }
                         .distinctUntilChanged()
                         .collect {
                             val st = container.settings.current()

@@ -56,7 +56,7 @@ private fun MessageNote(state: ProtectionUiState, vm: ProtectionViewModel) {
 
 /** 6. Protection activation. */
 @Composable
-fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}, onSchedules: () -> Unit = {}) {
+fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onPermissions: () -> Unit, onVpnPrivacy: () -> Unit = {}, onPrivateDns: () -> Unit = {}, onLockConsent: () -> Unit = {}, onSchedules: () -> Unit = {}, onBlockedApps: () -> Unit = {}) {
     val ctx = LocalContext.current
     val vpnConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) vm.enableWebsiteProtection() else vm.refresh()
@@ -111,8 +111,8 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
             Note("Only the part of the screen with the picture is blurred, with no message; the rest of the app keeps working. It blurs after about 2 seconds (at once for explicit content), and again after you scroll. Android asks for consent (choose Entire screen) each time it starts and shows a screen-sharing indicator while it runs. Secure windows (banking, some video apps, private browser tabs) cannot be analysed. If a blur is wrong, tap \"Pause 1 min\" in the Screen Guard notification.")
         }
 
-        SectionLabel("Shorts and Reels")
-        ShortFormCard(state, vm, onSchedules)
+        SectionLabel("Apps, Shorts and Reels")
+        ShortFormCard(state, vm, onSchedules, onBlockedApps)
 
         SectionLabel("Your photos and videos")
         PiCard {
@@ -123,22 +123,24 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
 
 /** Shorts/Reels blocking: two switches plus the Accessibility step, with the disclosure Android expects first. */
 @Composable
-private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel, onSchedules: () -> Unit) {
+private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel, onSchedules: () -> Unit, onBlockedApps: () -> Unit) {
     val ctx = LocalContext.current
     var disclose by remember { mutableStateOf(false) }
     PiCard {
         ToggleRow("Block YouTube Shorts", "Normal YouTube videos, search and subscriptions keep working", state.settings.blockShorts) { vm.setBlockShorts(it) }
         ToggleRow("Block Instagram Reels", "Posts, stories and messages keep working", state.settings.blockReels) { vm.setBlockReels(it) }
-        val wanted = state.settings.blockShorts || state.settings.blockReels
+        val wanted = state.settings.blockShorts || state.settings.blockReels || state.settings.blockedApps.isNotEmpty()
         if (state.shortGuardOn) {
             Note(if (wanted) "Blocker is on. Opening Shorts or Reels takes you back at once." else "Blocker is ready. Turn on Shorts or Reels above.")
         } else {
-            if (wanted) Note("One step left: turn on “17π Shorts/Reels blocker” in Accessibility settings.", warn = true)
+            if (wanted) Note("One step left: turn on “17π Shorts/Reels blocker” (17π app blocker) in Accessibility settings.", warn = true)
             PrimaryButton("Turn on in Accessibility settings") { disclose = true }
             Note("If Android says “Restricted setting”: open App info for 17π → ⋮ (top right) → Allow restricted settings, then try again.")
         }
         val n = state.settings.schedules.count { it.enabled }
         SecondaryButton(if (n == 0) "Time blocking (schedules)" else "Time blocking · $n on", onClick = onSchedules)
+        val a = state.settings.blockedApps.size
+        SecondaryButton(if (a == 0) "Block apps" else "Block apps · $a blocked", onClick = onBlockedApps)
     }
     if (disclose) {
         androidx.compose.material3.AlertDialog(
@@ -146,10 +148,10 @@ private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel, onS
             title = { Text("Shorts/Reels blocker") },
             text = {
                 Text(
-                    "17π uses Android's Accessibility service only for this. It works only inside YouTube and Instagram, " +
-                        "and only reads the names of screen elements to see whether the Shorts or Reels player is open, then presses Back. " +
+                    "17π uses Android's Accessibility service only to block what you chose. For apps you blocked, it sees only which app is open and goes to the home screen. " +
+                        "Inside YouTube and Instagram it reads only the names of screen elements to see whether Shorts or Reels is open, then presses Back. " +
                         "It does not read your messages, text or pictures, and nothing is stored or sent. You can turn it off any time in Accessibility settings.\n\n" +
-                        "17π sirf YouTube aur Instagram me dekhta hai ki Shorts/Reels khula hai ya nahi, aur Back dabata hai. Aapke message, text ya photo nahi padhta. Kuch save ya bheja nahi jata.",
+                        "Block ki hui app ke liye 17π sirf dekhta hai ki kaunsi app khuli hai. YouTube/Instagram me sirf dekhta hai ki Shorts/Reels khula hai ya nahi. Aapke message, text ya photo nahi padhta. Kuch save ya bheja nahi jata.",
                 )
             },
             confirmButton = {
@@ -226,6 +228,7 @@ private fun pct(f: Float) = "${(f * 100).toInt()}%"
 fun BlockedWebsitesScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
     var blockInput by remember { mutableStateOf("") }
     var allowInput by remember { mutableStateOf("") }
+    var keywordInput by remember { mutableStateOf("") }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importList) }
 
     PiScaffold("Blocked websites", onBack) {
@@ -248,6 +251,13 @@ fun BlockedWebsitesScreen(state: ProtectionUiState, vm: ProtectionViewModel, onB
             OutlinedTextField(blockInput, { blockInput = it }, label = { Text("example.com") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             PrimaryButton("Add", enabled = blockInput.isNotBlank()) { vm.addBlocked(blockInput); blockInput = "" }
             state.settings.customBlocked.sorted().forEach { d -> DomainRow(d) { vm.removeBlocked(d) } }
+        }
+        SectionLabel("Block keywords")
+        PiCard {
+            Note("Blocks every website whose name contains the word, for example “casino” blocks bestcasino.net. Works with the VPN (Private DNS mode cannot use your own lists). At least 3 letters.")
+            OutlinedTextField(keywordInput, { keywordInput = it }, label = { Text("keyword") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            PrimaryButton("Add keyword", enabled = keywordInput.isNotBlank()) { vm.addKeyword(keywordInput); keywordInput = "" }
+            state.settings.blockedKeywords.sorted().forEach { k -> DomainRow(k) { vm.removeKeyword(k) } }
         }
         SectionLabel("Always allow")
         PiCard {

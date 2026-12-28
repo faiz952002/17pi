@@ -1,0 +1,66 @@
+package com.seventeenpi.feature.protection
+
+import android.content.Intent
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.seventeenpi.engine.AppBlockRules
+import com.seventeenpi.feature.dashboard.ProtectionUiState
+import com.seventeenpi.feature.dashboard.ProtectionViewModel
+import com.seventeenpi.ui.components.Note
+import com.seventeenpi.ui.components.PiCard
+import com.seventeenpi.ui.components.PiScaffold
+import com.seventeenpi.ui.components.SectionLabel
+import com.seventeenpi.ui.components.ToggleRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private data class AppEntry(val pkg: String, val label: String)
+
+/** Block apps: launchable apps on this phone with a switch each. Phone, Settings, the launcher and 17π cannot be blocked. */
+@Composable
+fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
+    var query by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        apps = withContext(Dispatchers.IO) {
+            val pm = ctx.packageManager
+            val launcher = runCatching { pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName }.getOrNull()
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { AppEntry(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+                .distinctBy { it.pkg }
+                .filter { AppBlockRules.canBlock(it.pkg, ctx.packageName, launcher) }
+                .sortedBy { it.label.lowercase() }
+        }
+    }
+    PiScaffold("Block apps", onBack) {
+        if (!state.shortGuardOn) PiCard {
+            Note("Needs “17π Shorts/Reels blocker” turned on in Accessibility settings (Protection → Apps, Shorts and Reels).", warn = true)
+        }
+        PiCard {
+            Note("A blocked app goes straight to the home screen when opened. Phone, Settings and 17π cannot be blocked, so you can always change this.")
+            OutlinedTextField(query, { query = it }, label = { Text("Search apps") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        val list = apps
+        if (list == null) PiCard { Note("Loading apps…") } else {
+            val blocked = state.settings.blockedApps
+            val shown = list.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }
+            val (on, off) = shown.partition { it.pkg in blocked }
+            if (on.isNotEmpty()) {
+                SectionLabel("Blocked")
+                PiCard { on.forEach { a -> ToggleRow(a.label, a.pkg, true) { vm.setAppBlocked(a.pkg, it) } } }
+            }
+            SectionLabel("Apps")
+            PiCard { off.forEach { a -> ToggleRow(a.label, a.pkg, false) { vm.setAppBlocked(a.pkg, it) } } }
+        }
+    }
+}

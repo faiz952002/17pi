@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.seventeenpi.container
 import com.seventeenpi.engine.ActiveBlocks
+import com.seventeenpi.engine.AppBlockRules
 import com.seventeenpi.engine.BlockSchedule
 import com.seventeenpi.engine.ShortForm
 import com.seventeenpi.engine.ShortFormBlocker
@@ -21,20 +22,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Shorts/Reels blocker. Android lets this run only after the person turns it on in Accessibility settings, and its
- * config limits it to YouTube and Instagram. It reads only view ids (ShortForm.viewIds) and presses Back when the
- * short-video player is open. No text, pictures or history are read, stored or sent.
+ * App and Shorts/Reels blocker. Android lets this run only after the person turns it on in Accessibility settings.
+ * For apps the person blocked it uses only the package name of the window that opened (→ home screen). In YouTube
+ * and Instagram it reads only view ids (ShortForm.viewIds) and presses Back when the short-video player is open.
+ * No text, pictures or history are read, stored or sent.
  */
 class ShortFormGuardService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val blocker = ShortFormBlocker()
     @Volatile private var always: Set<ShortForm> = emptySet()
     @Volatile private var schedules: List<BlockSchedule> = emptyList()
+    @Volatile private var blockedApps: Set<String> = emptySet()
+    private var launcher: String? = null
     private var lastLookAt = 0L
     private var lastHomeAt = Long.MIN_VALUE / 2
 
     override fun onServiceConnected() {
         connected.value = true
+        launcher = runCatching {
+            packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        }.getOrNull()
         scope.launch {
             container.settings.settings.collect { s ->
                 always = buildSet {
@@ -42,25 +49,28 @@ class ShortFormGuardService : AccessibilityService() {
                     if (s.blockReels) add(ShortForm.INSTAGRAM_REELS)
                 }
                 schedules = s.schedules
+                blockedApps = s.blockedApps
             }
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val e = event ?: return
-        if (always.isEmpty() && schedules.none { it.enabled && it.blocksSomething }) return
         val pkg = e.packageName?.toString() ?: return
         val now = SystemClock.elapsedRealtime()
+        // apps the person blocked: only the package name of the window that opened is used
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && AppBlockRules.isBlocked(pkg, blockedApps, packageName, launcher)) {
+            goHome(now, appLabel(pkg), " (blocked)")
+            return
+        }
+        if (ShortForm.forPackage(pkg) == null) return
+        if (always.isEmpty() && schedules.none { it.enabled && it.blocksSomething }) return
         val local = java.time.LocalTime.now()
         val active = ActiveBlocks.at(java.time.LocalDate.now().dayOfWeek.value, local.hour * 60 + local.minute, always, schedules)
         if (pkg in active.apps) {
             // a whole app is blocked by a schedule: go to the home screen
-            if (now - lastHomeAt < 1_500) return
-            lastHomeAt = now
-            performGlobalAction(GLOBAL_ACTION_HOME)
-            val name = ShortForm.forPackage(pkg)?.label?.substringBefore(' ') ?: "This app"
-            val until = active.untilMin?.let { " till ${BlockSchedule.hhmm(it)}" } ?: " today"
-            Toast.makeText(this, "17π: $name is blocked$until", Toast.LENGTH_SHORT).show()
+            val until = active.untilMin?.let { " is blocked till ${BlockSchedule.hhmm(it)}" } ?: " is blocked today"
+            goHome(now, ShortForm.forPackage(pkg)?.label?.substringBefore(' ') ?: appLabel(pkg), until)
             return
         }
         val enabled = active.shortForms
@@ -77,6 +87,17 @@ class ShortFormGuardService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_BACK)
         Toast.makeText(this, "17π: ${blocked.label} blocked", Toast.LENGTH_SHORT).show()
     }
+
+    private fun goHome(now: Long, name: String, what: String) {
+        if (now - lastHomeAt < 1_500) return
+        lastHomeAt = now
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        Toast.makeText(this, "17π: $name$what", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun appLabel(pkg: String): String = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault("This app")
 
     override fun onInterrupt() {}
 

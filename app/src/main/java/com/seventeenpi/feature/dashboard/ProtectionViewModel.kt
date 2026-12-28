@@ -137,6 +137,9 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
     fun setSafeSearch(on: Boolean) = viewModelScope.launch { c.settings.setSafeSearch(on) }
     fun setBlockShorts(on: Boolean) = viewModelScope.launch { c.settings.setBlockShorts(on) }
     fun setBlockReels(on: Boolean) = viewModelScope.launch { c.settings.setBlockReels(on) }
+    fun addKeyword(k: String) = viewModelScope.launch { if (!c.settings.addKeyword(k)) say("Use at least 3 letters or digits.") }
+    fun removeKeyword(k: String) = viewModelScope.launch { c.settings.removeKeyword(k) }
+    fun setAppBlocked(pkg: String, on: Boolean) = viewModelScope.launch { c.settings.setAppBlocked(pkg, on) }
     fun saveSchedule(s: com.seventeenpi.engine.BlockSchedule) = viewModelScope.launch { c.settings.saveSchedule(s) }
     fun deleteSchedule(id: Long) = viewModelScope.launch { c.settings.deleteSchedule(id) }
     fun setYouTubeRestricted(on: Boolean) = viewModelScope.launch { c.settings.setYouTubeRestricted(on) }
