@@ -141,6 +141,25 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
     fun addKeyword(k: String) = viewModelScope.launch { if (!c.settings.addKeyword(k)) say("Use at least 3 letters or digits.") }
     fun removeKeyword(k: String) = viewModelScope.launch { c.settings.removeKeyword(k) }
     fun setBlockOtherBrowsers(on: Boolean, allowed: String?) = viewModelScope.launch { c.settings.setBlockOtherBrowsers(on, allowed) }
+    fun setBlockScreenOn(on: Boolean) = viewModelScope.launch { c.settings.setBlockScreenOn(on) }
+    fun setBlockScreenQuote(q: String?) = viewModelScope.launch { c.settings.setBlockScreenQuote(q) }
+    /** Copies the picked photo into 17π's private storage (made smaller); only on this phone. */
+    fun setBlockScreenPhoto(uri: android.net.Uri?) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        val ctx = getApplication<Application>()
+        val file = com.seventeenpi.feature.protection.apps.BlockScreenActivity.imageFile(ctx)
+        if (uri == null) { file.delete(); say("Photo removed."); return@launch }
+        val ok = runCatching {
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+            var sample = 1
+            while (maxOf(opts.outWidth, opts.outHeight) / sample > 1600) sample *= 2
+            val bmp = ctx.contentResolver.openInputStream(uri)?.use {
+                android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: error("unreadable")
+            file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+        }.isSuccess
+        say(if (ok) "Photo set for the block screen." else "Could not use that photo.")
+    }
     fun setAppBlocked(pkg: String, on: Boolean) = viewModelScope.launch { c.settings.setAppBlocked(pkg, on) }
     fun saveSchedule(s: com.seventeenpi.engine.BlockSchedule) = viewModelScope.launch { c.settings.saveSchedule(s) }
     fun deleteSchedule(id: Long) = viewModelScope.launch { c.settings.deleteSchedule(id) }

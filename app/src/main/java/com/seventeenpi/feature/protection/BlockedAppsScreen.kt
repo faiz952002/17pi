@@ -46,6 +46,7 @@ fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack:
         if (!state.shortGuardOn) PiCard {
             Note("Needs “17π Shorts/Reels blocker” turned on in Accessibility settings (Protection → Apps, Shorts and Reels).", warn = true)
         }
+        BlockScreenCard(state, vm)
         BrowserCard(state, vm)
         PiCard {
             Note("A blocked app goes straight to the home screen when opened. Phone, Settings and 17π cannot be blocked, so you can always change this.")
@@ -91,5 +92,28 @@ private fun BrowserCard(state: ProtectionUiState, vm: ProtectionViewModel) {
                 }
             }
         }
+    }
+}
+
+/** Block screen: the person's own line and photo, shown when a blocked app opens. */
+@Composable
+private fun BlockScreenCard(state: ProtectionUiState, vm: ProtectionViewModel) {
+    val ctx = LocalContext.current
+    var quote by remember(state.settings.blockScreenQuote) { mutableStateOf(state.settings.blockScreenQuote.orEmpty()) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setBlockScreenPhoto(uri)
+    }
+    SectionLabel("Block screen")
+    PiCard {
+        state.message?.let { Note(it) }
+        ToggleRow("Show block screen", "When a blocked app opens, show your photo and words instead of a small message", state.settings.blockScreenOn) { vm.setBlockScreenOn(it) }
+        OutlinedTextField(quote, { quote = it.take(200) }, label = { Text("Your words (empty = 17π's daily line)") }, modifier = Modifier.fillMaxWidth())
+        com.seventeenpi.ui.components.SecondaryButton("Save words") { vm.setBlockScreenQuote(quote) }
+        com.seventeenpi.ui.components.SecondaryButton("Choose photo") {
+            picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        com.seventeenpi.ui.components.SecondaryButton("Remove photo") { vm.setBlockScreenPhoto(null) }
+        com.seventeenpi.ui.components.SecondaryButton("Preview") { com.seventeenpi.feature.protection.apps.BlockScreenActivity.show(ctx, "Preview: an app is blocked") }
+        Note("The photo stays only on this phone.")
     }
 }

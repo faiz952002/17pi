@@ -78,6 +78,13 @@
 
         <!-- Activity that requests the one-time MediaProjection consent for Screen Guard. -->
         <activity
+            android:name=".feature.protection.apps.BlockScreenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".blockscreen"
+            android:launchMode="singleTask" />
+
+        <activity
             android:name=".feature.protection.screen.ScreenConsentActivity"
             android:exported="false"
             android:excludeFromRecents="true"

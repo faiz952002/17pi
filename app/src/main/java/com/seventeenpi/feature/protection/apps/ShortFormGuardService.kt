@@ -35,6 +35,7 @@ class ShortFormGuardService : AccessibilityService() {
     @Volatile private var blockedApps: Set<String> = emptySet()
     @Volatile private var chosenApps: Set<String> = emptySet()
     @Volatile private var otherBrowsers: Boolean = false
+    @Volatile private var blockScreenOn: Boolean = true
     @Volatile private var allowedBrowser: String? = null
     private var browsersAt = Long.MIN_VALUE / 2
     private var launcher: String? = null
@@ -55,6 +56,7 @@ class ShortFormGuardService : AccessibilityService() {
                 schedules = s.schedules
                 chosenApps = s.blockedApps
                 otherBrowsers = s.blockOtherBrowsers
+                blockScreenOn = s.blockScreenOn
                 allowedBrowser = s.allowedBrowser
                 browsersAt = Long.MIN_VALUE / 2
                 refreshBlockedApps(SystemClock.elapsedRealtime())
@@ -69,7 +71,7 @@ class ShortFormGuardService : AccessibilityService() {
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) refreshBlockedApps(now)
         // apps the person blocked: only the package name of the window that opened is used
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && AppBlockRules.isBlocked(pkg, blockedApps, packageName, launcher)) {
-            goHome(now, appLabel(pkg), " (blocked)")
+            goHome(now, appLabel(pkg), " is blocked")
             return
         }
         if (ShortForm.forPackage(pkg) == null) return
@@ -112,7 +114,8 @@ class ShortFormGuardService : AccessibilityService() {
         lastHomeAt = now
         performGlobalAction(GLOBAL_ACTION_HOME)
         com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
-        Toast.makeText(this, "17π: $name$what", Toast.LENGTH_SHORT).show()
+        if (blockScreenOn) BlockScreenActivity.show(this, "$name$what")
+        else Toast.makeText(this, "17π: $name$what", Toast.LENGTH_SHORT).show()
     }
 
     private fun appLabel(pkg: String): String = runCatching {

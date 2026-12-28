@@ -55,6 +55,9 @@ data class AppSettings(
     /** Block every browser except [allowedBrowser]. */
     val blockOtherBrowsers: Boolean = false,
     val allowedBrowser: String? = null,
+    /** Block screen: shown when a blocked app opens; the person's own line (null = 17π's lines). */
+    val blockScreenOn: Boolean = true,
+    val blockScreenQuote: String? = null,
 ) {
     val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt)
 }
@@ -90,6 +93,8 @@ class SettingsRepository(private val context: Context) {
         val apps = stringSetPreferencesKey("blocked_apps")
         val otherBrowsers = booleanPreferencesKey("block_other_browsers")
         val allowedBrowser = stringPreferencesKey("allowed_browser")
+        val blockScreenOn = booleanPreferencesKey("block_screen_on")
+        val blockScreenQuote = stringPreferencesKey("block_screen_quote")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -120,6 +125,8 @@ class SettingsRepository(private val context: Context) {
         blockedApps = this[Keys.apps] ?: emptySet(),
         blockOtherBrowsers = this[Keys.otherBrowsers] ?: false,
         allowedBrowser = this[Keys.allowedBrowser],
+        blockScreenOn = this[Keys.blockScreenOn] ?: true,
+        blockScreenQuote = this[Keys.blockScreenQuote],
     )
 
     /** Turns the lock on (after consent); clears any earlier unlock request. */
@@ -152,6 +159,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBlockOtherBrowsers(on: Boolean, allowed: String?) = context.dataStore.edit {
         it[Keys.otherBrowsers] = on
         if (allowed != null) it[Keys.allowedBrowser] = allowed
+    }
+    suspend fun setBlockScreenOn(on: Boolean) = context.dataStore.edit { it[Keys.blockScreenOn] = on }
+    suspend fun setBlockScreenQuote(q: String?) = context.dataStore.edit {
+        val t = q?.trim()?.take(200)
+        if (t.isNullOrEmpty()) it.remove(Keys.blockScreenQuote) else it[Keys.blockScreenQuote] = t
     }
     suspend fun setAppBlocked(pkg: String, on: Boolean) = context.dataStore.edit {
         val cur = it[Keys.apps] ?: emptySet()
