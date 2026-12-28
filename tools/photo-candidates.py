@@ -6,11 +6,16 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 API = 'https://commons.wikimedia.org/w/api.php'
 UA = {'User-Agent': '17pi-photo-candidates/1.0 (https://github.com/faiz952002/17pi)'}
 TOPICS = {
-    'learn': ['student studying laptop books desk', 'student studying', 'studying library', 'student reading books table'],
-    'goals': ['archery target arrows', 'dart bullseye'],
-    'mind': ['meditation outdoors nature', 'meditating', 'zen stones water'],
-    'productivity': ['laptop coffee notebook desk', 'laptop coffee', 'home office desk laptop'],
-    'header': ['mosque sunset minarets', 'mosque sunset', 'mosque dusk'],
+    'fitness': ['woman running park', 'jogging park morning', 'man running outdoors'],
+    'career': ['woman working laptop office', 'office worker laptop', 'businessman laptop'],
+    'finance': ['calculator notebook budget', 'calculator money coins', 'budget planning'],
+    'relationships': ['family having meal together', 'family picnic park', 'family walking together'],
+    'character': ['volunteers helping', 'volunteer cleanup', 'helping elderly'],
+    'habits': ['glass of water table', 'morning routine coffee', 'drinking water glass'],
+    'journal': ['writing in notebook pen', 'diary writing', 'handwriting notebook'],
+    'challenges': ['mountain summit hiker', 'hiker summit', 'climber top mountain'],
+    'analytics': ['charts paper desk', 'graph paper analysis', 'business chart paper'],
+    'coach': ['mentor conversation', 'two people talking coffee', 'coaching session'],
 }
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
@@ -43,6 +48,6 @@ for topic, queries in TOPICS.items():
                     'description': re.sub('<[^>]+>', '', m.get('ImageDescription', {}).get('value', '')).strip()[:300], 'size': [ii.get('width'), ii.get('height')]}
             json.dump(meta, open(f'{out}/{name}.json', 'w'), ensure_ascii=False, indent=1)
             time.sleep(0.5)
-            if k >= 8: break
-        if k >= 8: break
+            if k >= 6: break
+        if k >= 6: break
     print(topic, k)
