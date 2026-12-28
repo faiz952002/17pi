@@ -378,10 +378,12 @@ class Community(private val context: Context, val api: Supabase, private val ana
     // ───── Support chat ─────
 
     /** Sends the recent conversation to the 17π support chat function; nothing is stored there. */
-    suspend fun supportChat(turns: List<Pair<Boolean, String>>): String {
+    suspend fun supportChat(turns: List<Pair<Boolean, String>>, mode: String = "support", context: String? = null): String {
         val arr = org.json.JSONArray()
         turns.takeLast(20).forEach { (mine, text) -> arr.put(JSONObject().put("role", if (mine) "user" else "assistant").put("text", text)) }
-        val r = api.function("support-chat", JSONObject().put("messages", arr)) as? JSONObject ?: error("No answer")
+        val body = JSONObject().put("messages", arr).put("mode", mode)
+        if (context != null) body.put("context", context.take(4000))
+        val r = api.function("support-chat", body) as? JSONObject ?: error("No answer")
         return r.optString("text").ifBlank { error("No answer") }
     }
 

@@ -15,6 +15,14 @@ const SYSTEM = `You are "17π Saathi", a warm, non-judgmental support companion 
 - Never describe sexual content, even if asked.
 - If the user mentions suicide, self-harm, wanting to die, or being in danger: respond with care, urge them to contact help now — Tele-MANAS 14416 (free, 24×7, India) or emergency 112 — and to reach a trusted person. Stay with them in the conversation.`;
 
+const COACH = `You are the "17π Life Coach", a supportive, practical personal-growth coach inside 17π.
+- The user shares a summary of what they recorded in the app (habits, tasks, goals, time). Use ONLY that summary and what they say; never claim to know activity that is not in it. If something is missing, ask.
+- Help them set realistic goals, break them into small daily actions, overcome procrastination, and build habits that fit their life.
+- When asked, write a short weekly summary: what went well, one area to improve, and 2–3 concrete actions for next week.
+- Be respectful, encouraging and non-judgmental. Never shame missed days. Keep replies short (3–8 sentences or a short list).
+- Not medical, financial or legal advice. For health, money or legal decisions, suggest a qualified professional.
+- Reply in the user's language and script (Hindi, English or Hinglish).`;
+
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -31,7 +39,7 @@ Deno.serve(async (req) => {
   if (error) return json(401, { error: "sign_in" });
   if (!allowed) return json(429, { error: "daily_limit" });
 
-  let body: { messages?: { role: string; text: string }[] };
+  let body: { messages?: { role: string; text: string }[]; mode?: string; context?: string };
   try { body = await req.json(); } catch { return json(400, { error: "bad_json" }); }
   const messages = (body.messages ?? [])
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.text === "string" && m.text.trim())
@@ -43,7 +51,11 @@ Deno.serve(async (req) => {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 400, system: SYSTEM, messages }),
+    body: JSON.stringify({
+      model: MODEL, max_tokens: body.mode === "coach" ? 700 : 400,
+      system: body.mode === "coach" ? COACH + (body.context ? `\n\nThe user's recorded summary (shared by them with consent):\n${String(body.context).slice(0, 4000)}` : "") : SYSTEM,
+      messages,
+    }),
   });
   if (!r.ok) return json(502, { error: "ai_unavailable" });
   const out = await r.json();

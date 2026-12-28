@@ -152,7 +152,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         settings = { selectTab(MainTab.SETTINGS) },
         back = back,
     )
-    val growthNav = GrowthNav(go(Routes.LEARN), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY))
+    val lifeVm: com.seventeenpi.feature.growth.life.LifeViewModel = viewModel()
+    val growthNav = GrowthNav(go(Routes.LEARN), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY)) { key -> nav.navigate("life/$key") { launchSingleTop = true } }
     val learnVm: com.seventeenpi.feature.learn.LearnViewModel = viewModel()
     val learn by learnVm.state.collectAsStateWithLifecycle()
     val learnNav = com.seventeenpi.feature.learn.LearnNav(
@@ -240,7 +241,38 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
                 vm, growth,
             ) }
         }
-        composable(Routes.DEVELOPMENT) { Tabbed(MainTab.DEVELOPMENT, selectTab) { DevelopmentScreen(growthVm, growthNav) } }
+        composable(Routes.DEVELOPMENT) { Tabbed(MainTab.DEVELOPMENT, selectTab) { DevelopmentScreen(growthVm, growthNav, lifeVm = lifeVm) } }
+        composable("life/{page}") { e ->
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifeVm.refresh(); growthVm.refresh() }
+            val d by lifeVm.data.collectAsStateWithLifecycle()
+            val g by growthVm.state.collectAsStateWithLifecycle()
+            fun open(p: String): () -> Unit = { nav.navigate("life/$p") { launchSingleTop = true } }
+            val lesson: (String) -> Unit = { k -> nav.navigate("life/lesson:$k") { launchSingleTop = true } }
+            val page = e.arguments?.getString("page").orEmpty()
+            val L = com.seventeenpi.feature.growth.life.Life
+            when {
+                page.startsWith("lesson:") -> L.lesson(page.removePrefix("lesson:"), back)
+                page.startsWith("session:") -> L.session(page.removePrefix("session:"), d, lifeVm, back)
+                page.startsWith("workout:") -> L.workout(page.removePrefix("workout:"), d, lifeVm, back)
+                page == "mind" -> L.mind(d, lifeVm, back, go(Routes.MIND), { k -> nav.navigate("life/session:$k") }, open("memory"), open("journal"), go(Routes.SUPPORT_CHAT), lesson)
+                page == "memory" -> L.memory(d, back)
+                page == "fitness" -> L.fitness(d, lifeVm, back) { k -> nav.navigate("life/workout:$k") }
+                page == "learning" -> L.learning(d, lifeVm, back, go(Routes.LEARN), go(Routes.SKILLS), lesson)
+                page == "career" -> L.career(d, lifeVm, back, lesson, go(Routes.LEARN))
+                page == "productivity" -> L.productivity(d, lifeVm, back, go(Routes.PRODUCTIVITY))
+                page == "habits" -> L.habits(d, lifeVm, back)
+                page == "goals" -> L.goals(d, lifeVm, back, go(Routes.GOALS), lesson)
+                page == "money" -> L.money(d, lifeVm, back, lesson)
+                page == "relationships" -> L.people(false, d, lifeVm, back, lesson, open("journal"), open("challenges"))
+                page == "character" -> L.people(true, d, lifeVm, back, lesson, open("journal"), open("challenges"))
+                page == "coach" -> L.coach(d, lifeVm, back, go(Routes.COMMUNITY_PROFILE))
+                page == "journal" -> L.journal(d, lifeVm, back)
+                page == "challenges" -> L.challenges(d, lifeVm, back)
+                page == "analytics" -> L.analytics(d, g.week.goals.completionPercent, back)
+                page == "settings" -> L.settings(d, lifeVm, back)
+                else -> L.lesson("", back)
+            }
+        }
         composable(Routes.SKILLS) { SkillsScreen(growthVm, back) }
         composable(Routes.LEARN) { com.seventeenpi.feature.learn.LibraryScreen(learn, learnVm, learnNav) }
         composable(Routes.LEARN_PROFILE) { com.seventeenpi.feature.learn.LearnProfileScreen(learn, learnVm, learnNav) }

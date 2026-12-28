@@ -35,6 +35,16 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,10 +99,11 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-data class GrowthNav(val skills: () -> Unit, val goals: () -> Unit, val mind: () -> Unit, val productivity: () -> Unit)
+/** [open] opens a Personal Development module by key (see LIFE_CARDS); the four older pages keep their own callbacks. */
+data class GrowthNav(val skills: () -> Unit, val goals: () -> Unit, val mind: () -> Unit, val productivity: () -> Unit, val open: (String) -> Unit = {})
 
 @Composable
-private fun NeonPage(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+internal fun NeonPage(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     NeonBackground {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
@@ -109,10 +120,10 @@ private fun NeonPage(title: String, onBack: (() -> Unit)?, content: @Composable 
 }
 
 @Composable
-private fun Muted(text: String) = Text(text, color = Neon.Muted, fontSize = 14.sp)
+internal fun Muted(text: String) = Text(text, color = Neon.Muted, fontSize = 14.sp)
 
 @Composable
-private fun NeonField(value: String, label: String, onValue: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun NeonField(value: String, label: String, onValue: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value, onValue, modifier, label = { Text(label) }, singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
@@ -124,7 +135,7 @@ private fun NeonField(value: String, label: String, onValue: (String) -> Unit, m
 
 /** Mon..Sun bars for a week of minutes. */
 @Composable
-private fun WeekBars(today: Long, perDay: Map<Long, Int>, color: Color) {
+internal fun WeekBars(today: Long, perDay: Map<Long, Int>, color: Color) {
     val from = Week.start(today)
     val max = (perDay.values.maxOrNull() ?: 0).coerceAtLeast(1)
     Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
@@ -143,7 +154,7 @@ private fun WeekBars(today: Long, perDay: Map<Long, Int>, color: Color) {
 
 /** A running timer that logs its minutes when stopped or when the screen is left. */
 @Composable
-private fun SessionTimer(kind: ActivityKind, label: String, targetMinutes: Int?, accent: Color, vm: GrowthViewModel, onDone: () -> Unit = {}) {
+internal fun SessionTimer(kind: ActivityKind, label: String, targetMinutes: Int?, accent: Color, vm: GrowthViewModel, onDone: () -> Unit = {}) {
     var startedAt by rememberSaveable { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val running = startedAt > 0
@@ -180,19 +191,40 @@ const val PHOTO_CREDITS = "Photos from Wikimedia Commons (cropped): header Jugni
     "Goals Wacky1976, CC BY-SA 4.0 · Mind SadahamYathra, CC0 · Productivity Lauren Mancke, CC0"
 
 @Composable
-private fun pdPhoto(name: String): Int {
+internal fun pdPhoto(name: String): Int {
     val ctx = LocalContext.current
     return remember(name) { ctx.resources.getIdentifier(name, "drawable", ctx.packageName) }
 }
 
 @Composable
-fun DevelopmentScreen(vm: GrowthViewModel, nav: GrowthNav, onBack: (() -> Unit)? = null) {
+fun DevelopmentScreen(vm: GrowthViewModel, nav: GrowthNav, onBack: (() -> Unit)? = null, lifeVm: com.seventeenpi.feature.growth.life.LifeViewModel? = null) {
     val s by vm.state.collectAsStateWithLifecycle()
-    DevelopmentContent(s, nav, onBack)
+    val life = lifeVm?.data?.collectAsStateWithLifecycle()?.value ?: com.seventeenpi.feature.growth.life.LifeData()
+    DevelopmentContent(s, nav, onBack, life)
 }
 
+/** The 14 modules on the hub: key, photo, icon, title, line, two colours. */
+data class LifeCard(val key: String, val photo: String, val icon: ImageVector, val title: String, val line: String, val c1: Color, val c2: Color)
+
+val LIFE_CARDS = listOf(
+    LifeCard("mind", "pd_mind", Icons.Rounded.Spa, "Mind Development", "Meditation, breathing, focus, mood and memory", Color(0xFF047857), Color(0xFF14B8A6)),
+    LifeCard("fitness", "pd_fitness", Icons.Rounded.FitnessCenter, "Health & Fitness", "Workouts, walks, water and sleep", Color(0xFFBE123C), Color(0xFFFB7185)),
+    LifeCard("learning", "pd_learn", Icons.Rounded.AutoStories, "Knowledge & Learning", "Courses, reading, words and daily quiz", Color(0xFF1D4ED8), Color(0xFF0EA5E9)),
+    LifeCard("career", "pd_career", Icons.Rounded.Work, "Career & Skills", "Roadmaps, interviews, speaking, writing", Color(0xFF1E3A8A), Color(0xFF6366F1)),
+    LifeCard("productivity", "pd_productivity", Icons.Rounded.BarChart, "Productivity", "Planner, to-dos, Pomodoro and reports", Color(0xFFC2410C), Color(0xFFF59E0B)),
+    LifeCard("habits", "pd_habits", Icons.Rounded.TaskAlt, "Habit Tracker", "Build good habits, reduce bad ones", Color(0xFF15803D), Color(0xFF4ADE80)),
+    LifeCard("goals", "pd_goals", Icons.Rounded.TrackChanges, "Life Goals", "Vision, goals, steps and deadlines", Color(0xFF6D28D9), Color(0xFFC026D3)),
+    LifeCard("money", "pd_finance", Icons.Rounded.Savings, "Financial Growth", "Expenses, budget, savings and lessons", Color(0xFF065F46), Color(0xFF10B981)),
+    LifeCard("relationships", "pd_relationships", Icons.Rounded.Groups, "Relationships", "Family, listening and communication", Color(0xFFBE185D), Color(0xFFF472B6)),
+    LifeCard("character", "pd_character", Icons.Rounded.VolunteerActivism, "Character Development", "Kindness, patience, honesty and respect", Color(0xFF9D174D), Color(0xFFF59E0B)),
+    LifeCard("coach", "pd_coach", Icons.Rounded.Psychology, "AI Life Coach", "Plans and weekly reviews from your data", Color(0xFF4C1D95), Color(0xFF8B5CF6)),
+    LifeCard("journal", "pd_journal", Icons.Rounded.EditNote, "Daily Journal", "Learned, achieved, grateful — private", Color(0xFF7C2D12), Color(0xFFEA580C)),
+    LifeCard("challenges", "pd_challenges", Icons.Rounded.EmojiEvents, "Challenges & Achievements", "7, 21 and 30-day challenges, badges", Color(0xFFA16207), Color(0xFFFBBF24)),
+    LifeCard("analytics", "pd_analytics", Icons.Rounded.Insights, "Personal Analytics", "Trends, consistency and insights", Color(0xFF0E7490), Color(0xFF22D3EE)),
+)
+
 @Composable
-fun DevelopmentContent(s: GrowthUi, nav: GrowthNav, onBack: (() -> Unit)? = null) {
+fun DevelopmentContent(s: GrowthUi, nav: GrowthNav, onBack: (() -> Unit)? = null, life: com.seventeenpi.feature.growth.life.LifeData = com.seventeenpi.feature.growth.life.LifeData()) {
     NeonBackground {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             // Header: a photo (when added) under the title, fading into the page
@@ -208,14 +240,52 @@ fun DevelopmentContent(s: GrowthUi, nav: GrowthNav, onBack: (() -> Unit)? = null
                 }
             }
             Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TodayCard(s, life, nav)
                 WeekCard(s)
-                PhotoCard("pd_learn", Icons.Rounded.AutoStories, "Learn New Skills", "Time a learning session for a skill you choose", Color(0xFF1D4ED8), Color(0xFF0EA5E9), nav.skills)
-                PhotoCard("pd_goals", Icons.Rounded.TrackChanges, "Achieve Your Goals", "Daily goals you tick off", Color(0xFF6D28D9), Color(0xFFC026D3), nav.goals)
-                PhotoCard("pd_mind", Icons.Rounded.Spa, "Mind & Health", "Guided calm breathing", Color(0xFF047857), Color(0xFF14B8A6), nav.mind)
-                PhotoCard("pd_productivity", Icons.Rounded.BarChart, "Productivity", "Focus timer and your week", Color(0xFFC2410C), Color(0xFFF59E0B), nav.productivity)
+                LIFE_CARDS.forEach { c -> PhotoCard(c.photo, c.icon, c.title, c.line, c.c1, c.c2) { nav.open(c.key) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    Text("Personalise, reminders and backup", color = Neon.Cyan, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { nav.open("settings") }.padding(10.dp))
+                }
                 if (pdPhoto("pd_learn") != 0) Text(PHOTO_CREDITS, color = Neon.Muted.copy(alpha = 0.8f), fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
+    }
+}
+
+/** Today at a glance, from recorded data only: progress, score, streak, time today and what is next. */
+@Composable
+private fun TodayCard(s: GrowthUi, d: com.seventeenpi.feature.growth.life.LifeData, nav: GrowthNav) {
+    val hour = java.time.LocalTime.now().hour
+    val hello = when (hour) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..21 -> "Good evening"; else -> "Hello" }
+    val name = d.prefs.name.ifBlank { null }
+    GlassCard(Neon.Cyan, Modifier.fillMaxWidth(), onClick = { nav.open("analytics") }) {
+        Text(hello + (name?.let { ", $it" } ?: ""), color = Neon.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        val pct = d.todayPercent()
+        val dailyGoals = s.goals.size; val dailyDone = s.goals.count { (it.id to s.today) in s.checks }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            DashStat(pct?.let { "$it%" } ?: "—", "today", Modifier.weight(1f))
+            DashStat(d.growthScore(s.week.goals.completionPercent)?.toString() ?: "—", "growth score", Modifier.weight(1f))
+            DashStat("${d.bestCurrentStreak()}", "best streak", Modifier.weight(1f))
+        }
+        val (hd, hc) = d.habitsToday()
+        val t = d.today
+        fun m(vararg k: ActivityKind) = k.sumOf { d.minutes(it, t, t) }
+        Text("Habits $hc/$hd · Daily goals $dailyDone/$dailyGoals · Tasks ${d.tasksFor(t).count { d.isTaskDone(it, t) }}/${d.tasksFor(t).size}", color = Neon.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("Today: focus ${m(ActivityKind.FOCUS)}m · learning ${m(ActivityKind.LEARNING, ActivityKind.READING)}m · mindfulness ${m(ActivityKind.BREATHING, ActivityKind.MEDITATION)}m · fitness ${m(ActivityKind.WORKOUT)}m", color = Neon.Muted, fontSize = 13.sp)
+        val monthPct = d.habitWeekPercent(com.seventeenpi.engine.growth.Months.start(t), t)
+        if (monthPct != null) Text("This month: $monthPct% of habit days done", color = Neon.Muted, fontSize = 13.sp)
+        val next = d.tasksFor(t).filter { !d.isTaskDone(it, t) }.take(3)
+        if (next.isNotEmpty()) Text("Next: " + next.joinToString(" · ") { it.title }, color = Neon.Text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        if (pct == null && d.habits.isEmpty() && d.tasks.isEmpty()) Text("Start with one habit or one task — your numbers appear here as you go.", color = Neon.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun DashStat(value: String, label: String, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = Neon.Cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Neon.Muted, fontSize = 12.sp)
     }
 }
 

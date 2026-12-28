@@ -30,13 +30,15 @@ class DevelopmentScreenshotTest {
         val opened = mutableListOf<String>()
         rule.setContent {
             SeventeenPiTheme {
-                DevelopmentContent(GrowthUi(), GrowthNav({ opened += "skills" }, { opened += "goals" }, { opened += "mind" }, { opened += "productivity" }))
+                DevelopmentContent(GrowthUi(), GrowthNav({ opened += "skills" }, { opened += "goals" }, { opened += "mind" }, { opened += "productivity" }) { opened += it })
             }
         }
         rule.onNodeWithText("Days all goals met: ", substring = true).assertExists()
         shot("development")
-        listOf("Learn New Skills", "Achieve Your Goals", "Mind & Health", "Productivity").forEach { rule.onNodeWithText(it).performScrollTo().performClick() }
-        assertEquals(listOf("skills", "goals", "mind", "productivity"), opened)
+        rule.onNodeWithText("Start with one habit or one task", substring = true).assertExists()
+        com.seventeenpi.feature.growth.LIFE_CARDS.forEach { rule.onNodeWithText(it.title).performScrollTo().performClick() }
+        rule.onNodeWithText("Personalise, reminders and backup").performScrollTo().performClick()
+        assertEquals(com.seventeenpi.feature.growth.LIFE_CARDS.map { it.key } + "settings", opened)
     }
 
     private fun shot(name: String) {
