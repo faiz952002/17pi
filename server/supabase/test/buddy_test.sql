@@ -42,6 +42,12 @@ select set_config('request.jwt.claim.sub', :'B', false);
 delete from buddies where owner = :'A';
 select set_config('request.jwt.claim.sub', :'A', false);
 insert into results3 select 'After buddy ends it, no alerts', (select buddy_alert('screen_off', 0) = 0);
+-- support chat allowance
+select set_config('request.jwt.claim.sub', :'C', false);
+insert into results3 select 'Chat allowance: first message ok', (select support_chat_take());
+do $$ begin for i in 1..39 loop perform support_chat_take(); end loop; end $$;
+insert into results3 select 'Chat allowance: 41st refused', not (select support_chat_take());
+do $$ begin insert into support_chat_usage (user_id, used) values (auth.uid(), 0); insert into results3 values ('Cannot reset own allowance', false); exception when others then insert into results3 values ('Cannot reset own allowance', true); end $$;
 reset role;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name from results3;
 select 'TOTAL ' || count(*) || ', FAILED ' || count(*) filter (where not ok) from results3;

@@ -108,6 +108,9 @@ class Supabase(context: Context, private val crypto: LocalCrypto = LocalCrypto()
 
     suspend fun rpc(fn: String, args: JSONObject = JSONObject()): Any? = request("POST", "/rest/v1/rpc/$fn", args.toString())
 
+    /** Calls a Supabase Edge Function as the signed-in member. */
+    suspend fun function(name: String, body: JSONObject): Any? = request("POST", "/functions/v1/$name", body.toString())
+
     // ───── Storage ─────
 
     suspend fun upload(path: String, bytes: ByteArray, contentType: String) {

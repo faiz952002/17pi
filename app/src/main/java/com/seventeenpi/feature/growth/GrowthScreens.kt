@@ -367,7 +367,7 @@ fun GoalsScreen(vm: GrowthViewModel, onBack: () -> Unit) {
 // ---------------- Mind & Health: calm breathing ----------------
 
 @Composable
-fun MindScreen(vm: GrowthViewModel, onBack: () -> Unit) {
+fun MindScreen(vm: GrowthViewModel, onBack: () -> Unit, onChat: () -> Unit = {}) {
     val s by vm.state.collectAsStateWithLifecycle()
     var minutes by rememberSaveable { mutableStateOf(3) }
     var startedAt by rememberSaveable { mutableLongStateOf(0L) }
@@ -385,6 +385,7 @@ fun MindScreen(vm: GrowthViewModel, onBack: () -> Unit) {
     val target = when (phase) { 0 -> 1f; 1 -> 1f; 2 -> 0.45f; else -> 0.45f }
     val scale by animateFloatAsState(if (running) target else 0.6f, tween(if (running) 4000 else 400, easing = FastOutSlowInEasing), label = "breath")
     NeonPage("Mind & Health", onBack) {
+        GradientButton("Talk to 17π Saathi (AI support chat)", Modifier.fillMaxWidth(), onClick = onChat)
         Muted("Calm box breathing: breathe in 4 seconds, hold 4, out 4, hold 4. Stop if you feel unwell.")
         Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(220.dp).scale(scale)) {

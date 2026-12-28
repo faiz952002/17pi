@@ -77,6 +77,7 @@ object Routes {
     const val SCHEDULES = "schedules"
     const val BLOCKED_APPS = "blocked_apps"
     const val BUDDY = "buddy"
+    const val SUPPORT_CHAT = "support_chat"
     const val SUBSCRIPTION = "subscription"
     const val LEARN = "learn"
     const val PROTECTION = "protection"
@@ -265,7 +266,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
         composable("learn/project/{id}") { e -> com.seventeenpi.feature.learn.ProjectScreen(learn, learnVm, e.arguments?.getString("id").orEmpty(), learnNav) }
         composable("learn/cert/{id}") { e -> com.seventeenpi.feature.learn.CertificateScreen(learn, learnVm, e.arguments?.getString("id").orEmpty(), learnNav) }
         composable(Routes.GOALS) { GoalsScreen(growthVm, back) }
-        composable(Routes.MIND) { MindScreen(growthVm, back) }
+        composable(Routes.MIND) { MindScreen(growthVm, back, go(Routes.SUPPORT_CHAT)) }
+        composable(Routes.SUPPORT_CHAT) { com.seventeenpi.feature.growth.SupportChatScreen(back, go(Routes.COMMUNITY_PROFILE)) }
         composable(Routes.PRODUCTIVITY) { ProductivityScreen(growthVm, back) }
         composable(Routes.SUBSCRIPTION) { com.seventeenpi.feature.settings.SubscriptionScreen(state, back) }
         composable(Routes.UPDATE) { com.seventeenpi.feature.settings.UpdateScreen(state, back) }

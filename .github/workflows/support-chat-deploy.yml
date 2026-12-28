@@ -1,0 +1,23 @@
+# Deploys the 17π support chat function to Supabase. Run it by hand (Actions → Deploy support chat → Run workflow)
+# after adding two repository secrets: SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF.
+# The Anthropic key is NOT stored here: set ANTHROPIC_API_KEY in Supabase → Edge Functions → Secrets.
+name: Deploy support chat
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          cd server
+          supabase functions deploy support-chat --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"

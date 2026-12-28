@@ -682,3 +682,30 @@ end $$;
 
 revoke execute on function public.buddy_request(uuid), public.buddy_accept(uuid), public.buddy_alert(text, int) from anon, public;
 grant execute on function public.buddy_request(uuid), public.buddy_accept(uuid), public.buddy_alert(text, int) to authenticated;
+
+-- ───────────── Support chat usage (Dec 2026) ─────────────
+-- Only a per-day message count; the conversation itself is never stored.
+create table if not exists public.support_chat_usage (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null default current_date,
+  used int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.support_chat_usage enable row level security;
+drop policy if exists support_chat_usage_own on public.support_chat_usage;
+create policy support_chat_usage_own on public.support_chat_usage for select to authenticated using (user_id = auth.uid());
+grant select on public.support_chat_usage to authenticated;
+
+-- Takes one message from today's allowance (40 a day). False when used up.
+create or replace function public.support_chat_take() returns boolean
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_active_member() then raise exception 'not allowed'; end if;
+  insert into public.support_chat_usage (user_id, day, used) values (auth.uid(), current_date, 1)
+    on conflict (user_id, day) do update set used = support_chat_usage.used + 1
+    returning used into n;
+  return n <= 40;
+end $$;
+revoke execute on function public.support_chat_take() from anon, public;
+grant execute on function public.support_chat_take() to authenticated;

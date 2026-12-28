@@ -375,6 +375,16 @@ class Community(private val context: Context, val api: Supabase, private val ana
         api.rpc("buddy_alert", JSONObject().put("p_code", code).put("p_amount", amount))
     }
 
+    // ───── Support chat ─────
+
+    /** Sends the recent conversation to the 17π support chat function; nothing is stored there. */
+    suspend fun supportChat(turns: List<Pair<Boolean, String>>): String {
+        val arr = org.json.JSONArray()
+        turns.takeLast(20).forEach { (mine, text) -> arr.put(JSONObject().put("role", if (mine) "user" else "assistant").put("text", text)) }
+        val r = api.function("support-chat", JSONObject().put("messages", arr)) as? JSONObject ?: error("No answer")
+        return r.optString("text").ifBlank { error("No answer") }
+    }
+
     // ───── Admin ─────
 
     suspend fun adminStats(): JSONObject = api.rpc("admin_stats") as? JSONObject ?: JSONObject()
