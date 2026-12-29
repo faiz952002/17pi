@@ -61,7 +61,7 @@ object Neon {
     val Text: Color get() = if (Appearance.light) Color(0xFF14172E) else Color(0xFFF3F4FF)
     val Muted: Color get() = if (Appearance.light) Color(0xFF5B5F80) else Color(0xFFA7ABCF)
     /** Empty part of bars, rings and switches. */
-    val Track: Color get() = if (Appearance.light) Color(0xFFE3E5F2) else com.seventeenpi.ui.components.Neon.Track
+    val Track: Color get() = if (Appearance.light) Color(0xFFE3E5F2) else Color(0xFF1A2048)
     val Purple = Color(0xFF8B5CF6)
     val Violet = Color(0xFFA855F7)
     val Blue = Color(0xFF3B82F6)
