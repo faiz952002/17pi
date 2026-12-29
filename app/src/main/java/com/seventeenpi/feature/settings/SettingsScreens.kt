@@ -17,7 +17,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +36,7 @@ import com.seventeenpi.feature.protection.UpstreamChooser
 import com.seventeenpi.ui.components.Divider
 import com.seventeenpi.ui.components.Note
 import com.seventeenpi.ui.components.PiCard
+import com.seventeenpi.ui.components.ToggleRow
 import com.seventeenpi.ui.components.PiLogo
 import com.seventeenpi.ui.components.PiScaffold
 import com.seventeenpi.ui.components.SecondaryButton
@@ -170,6 +171,12 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
             StatusRow("App updates", "Check for a new version", null, Icons.Outlined.SystemUpdate, nav.updates)
             Divider()
             StatusRow("About 17π", "Version ${BuildConfig.VERSION_NAME}", null, Icons.Outlined.Info, nav.about)
+        }
+        SectionLabel("Appearance and language / रूप और भाषा")
+        PiCard {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            ToggleRow("Light theme", "A light background instead of dark navy", com.seventeenpi.ui.components.Appearance.light) { com.seventeenpi.ui.components.Appearance.setLight(ctx, it) }
+            ToggleRow("हिन्दी (Hindi)", "Main screens in Hindi; some details stay in English", com.seventeenpi.ui.components.Appearance.hindi) { com.seventeenpi.ui.components.Appearance.setHindi(ctx, it) }
         }
         SectionLabel("DNS resolver for allowed websites")
         PiCard {

@@ -51,7 +51,7 @@ private val Dark = darkColorScheme(
     onBackground = Color(0xFFF3F4FF),
     surface = Color(0xFF111735),
     onSurface = Color(0xFFF3F4FF),
-    surfaceVariant = Color(0xFF1A2048),
+    surfaceVariant = com.seventeenpi.ui.components.Neon.Track,
     onSurfaceVariant = Color(0xFFA7ABCF),
     outlineVariant = Color(0xFF262C5A),
 )
@@ -69,9 +69,25 @@ private val PiTypography = Typography(
     labelMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 0.4.sp),
 )
 
+// Light version of the neon design (chosen in Settings → Appearance).
+private val LightNeon = lightColorScheme(
+    primary = Color(0xFF6D28D9),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFEDE5FF),
+    onPrimaryContainer = Color(0xFF2E1065),
+    secondary = Color(0xFF0E7490),
+    background = Color(0xFFF3F4FA),
+    onBackground = Color(0xFF14172E),
+    surface = Color.White,
+    onSurface = Color(0xFF14172E),
+    surfaceVariant = Color(0xFFE9EAF5),
+    onSurfaceVariant = Color(0xFF5B5F80),
+    outlineVariant = Color(0xFFD7D9EA),
+)
+
 @Composable
 fun SeventeenPiTheme(@Suppress("UNUSED_PARAMETER") systemDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    // The 17π design is always dark navy.
-    val dark = true
-    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = PiTypography, content = content)
+    // Dark navy by default; light when the person chooses it.
+    val light = com.seventeenpi.ui.components.Appearance.light
+    MaterialTheme(colorScheme = if (light) LightNeon else Dark, typography = PiTypography, content = content)
 }

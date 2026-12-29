@@ -69,6 +69,15 @@ class ShortFormGuardService : AccessibilityService() {
         val pkg = e.packageName?.toString() ?: return
         val now = SystemClock.elapsedRealtime()
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) refreshBlockedApps(now)
+        // focus mode (Pomodoro / SOS): chosen distracting apps, until it ends by itself
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val f = com.seventeenpi.core.common.FocusMode.load(this)
+            if (com.seventeenpi.engine.FocusRules.isBlocked(pkg, f.untilMs, System.currentTimeMillis(), f.apps, packageName, launcher)) {
+                val left = com.seventeenpi.engine.FocusRules.minutesLeft(f.untilMs, System.currentTimeMillis())
+                goHome(now, appLabel(pkg), " is paused for ${f.reason.ifBlank { "focus" }} · $left min left")
+                return
+            }
+        }
         // apps the person blocked: only the package name of the window that opened is used
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && AppBlockRules.isBlocked(pkg, blockedApps, packageName, launcher)) {
             goHome(now, appLabel(pkg), " is blocked")

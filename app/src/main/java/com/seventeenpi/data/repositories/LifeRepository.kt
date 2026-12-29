@@ -77,6 +77,11 @@ class LifeRepository(private val db: GrowthDatabase) {
         val w = dao.wellnessFor(day) ?: WellnessEntity(day, 0, null)
         dao.saveWellness(w.copy(water = (w.water + delta).coerceIn(0, 40)))
     }
+    suspend fun addSteps(delta: Int, day: Long = today()) {
+        if (delta <= 0) return
+        val w = dao.wellnessFor(day) ?: WellnessEntity(day, 0, null)
+        dao.saveWellness(w.copy(steps = ((w.steps ?: 0) + delta).coerceAtMost(200_000)))
+    }
     suspend fun setSleep(minutes: Int?, day: Long = today()) {
         val w = dao.wellnessFor(day) ?: WellnessEntity(day, 0, null)
         dao.saveWellness(w.copy(sleepMinutes = minutes?.coerceIn(0, 24 * 60)))
@@ -143,7 +148,7 @@ class LifeRepository(private val db: GrowthDatabase) {
         o.put("task", arr(dao.allTasksRaw()) { JSONObject().put("id", it.id).put("title", it.title).put("priority", it.priority).put("startDay", it.startDay).put("dueDay", it.dueDay ?: JSONObject.NULL).put("dueMin", it.dueMin ?: JSONObject.NULL).put("recurrence", it.recurrence).put("doneOneOff", it.doneOneOff).put("createdAt", it.createdAt).put("deleted", it.deleted) })
         o.put("task_done", arr(dao.allTaskDone()) { JSONObject().put("taskId", it.taskId).put("day", it.day).put("at", it.at) })
         o.put("journal", arr(dao.allJournal()) { JSONObject().put("id", it.id).put("day", it.day).put("learned", it.learned).put("achieved", it.achieved).put("improve", it.improve).put("grateful", it.grateful).put("tomorrow", it.tomorrow).put("mood", it.mood ?: JSONObject.NULL).put("notes", it.notes).put("updatedAt", it.updatedAt) })
-        o.put("wellness", arr(dao.allWellness()) { JSONObject().put("day", it.day).put("water", it.water).put("sleepMinutes", it.sleepMinutes ?: JSONObject.NULL) })
+        o.put("wellness", arr(dao.allWellness()) { JSONObject().put("day", it.day).put("water", it.water).put("sleepMinutes", it.sleepMinutes ?: JSONObject.NULL).put("steps", it.steps ?: JSONObject.NULL) })
         o.put("life_goal", arr(dao.allLifeGoals()) { JSONObject().put("id", it.id).put("title", it.title).put("area", it.area).put("horizon", it.horizon).put("why", it.why).put("deadlineDay", it.deadlineDay ?: JSONObject.NULL).put("createdDay", it.createdDay).put("doneDay", it.doneDay ?: JSONObject.NULL) })
         o.put("milestone", arr(dao.allMilestones()) { JSONObject().put("id", it.id).put("goalId", it.goalId).put("title", it.title).put("doneDay", it.doneDay ?: JSONObject.NULL) })
         o.put("expense", arr(dao.allExpenses()) { JSONObject().put("id", it.id).put("day", it.day).put("paise", it.paise).put("category", it.category).put("note", it.note) })
@@ -173,7 +178,7 @@ class LifeRepository(private val db: GrowthDatabase) {
             rows("task") { TaskEntity(it.getLong("id"), it.getString("title"), it.getInt("priority"), it.getLong("startDay"), it.lOrNull("dueDay"), it.iOrNull("dueMin"), it.getString("recurrence"), it.getBoolean("doneOneOff"), it.getLong("createdAt"), it.getBoolean("deleted")) }.also { n += it.size; dao.putTasks(it) }
             rows("task_done") { TaskDoneEntity(it.getLong("taskId"), it.getLong("day"), it.getLong("at")) }.also { n += it.size; dao.putTaskDone(it) }
             rows("journal") { JournalEntity(it.getLong("id"), it.getLong("day"), it.optString("learned"), it.optString("achieved"), it.optString("improve"), it.optString("grateful"), it.optString("tomorrow"), it.iOrNull("mood"), it.optString("notes"), it.getLong("updatedAt")) }.also { n += it.size; dao.putJournal(it) }
-            rows("wellness") { WellnessEntity(it.getLong("day"), it.getInt("water"), it.iOrNull("sleepMinutes")) }.also { n += it.size; dao.putWellness(it) }
+            rows("wellness") { WellnessEntity(it.getLong("day"), it.getInt("water"), it.iOrNull("sleepMinutes"), it.iOrNull("steps")) }.also { n += it.size; dao.putWellness(it) }
             rows("life_goal") { LifeGoalEntity(it.getLong("id"), it.getString("title"), it.getString("area"), it.getString("horizon"), it.optString("why"), it.lOrNull("deadlineDay"), it.getLong("createdDay"), it.lOrNull("doneDay")) }.also { n += it.size; dao.putLifeGoals(it) }
             rows("milestone") { MilestoneEntity(it.getLong("id"), it.getLong("goalId"), it.getString("title"), it.lOrNull("doneDay")) }.also { n += it.size; dao.putMilestones(it) }
             rows("expense") { ExpenseEntity(it.getLong("id"), it.getLong("day"), it.getLong("paise"), it.getString("category"), it.optString("note")) }.also { n += it.size; dao.putExpenses(it) }
@@ -200,6 +205,7 @@ class LifePrefs(context: Context) {
         val waterTarget: Int = 8, val interests: Set<String> = emptySet(), val careerGoal: String = "", val vision: String = "",
         val purpose: String = "", val remindHabits: Boolean = true, val remindTasks: Boolean = true, val remindJournal: Boolean = false,
         val journalReminderMin: Int = 21 * 60, val readAloud: Boolean = true, val coachConsent: Boolean = false,
+        val lockJournal: Boolean = false, val weeklyReport: Boolean = true, val steps: Boolean = false, val stepTarget: Int = 6000,
     )
     private val _values = MutableStateFlow(read())
     val values: StateFlow<Values> = _values
@@ -208,6 +214,7 @@ class LifePrefs(context: Context) {
         p.getStringSet("interests", emptySet()) ?: emptySet(), p.getString("career", "") ?: "", p.getString("vision", "") ?: "",
         p.getString("purpose", "") ?: "", p.getBoolean("rHabits", true), p.getBoolean("rTasks", true), p.getBoolean("rJournal", false),
         p.getInt("rJournalMin", 21 * 60), p.getBoolean("readAloud", true), p.getBoolean("coachConsent", false),
+        p.getBoolean("lockJournal", false), p.getBoolean("weekly", true), p.getBoolean("steps", false), p.getInt("stepTarget", 6000),
     )
     fun update(f: (Values) -> Values) {
         val v = f(_values.value)
@@ -215,7 +222,8 @@ class LifePrefs(context: Context) {
             .putInt("well", v.wellbeingTarget.coerceIn(0, 600)).putInt("water", v.waterTarget.coerceIn(0, 30)).putStringSet("interests", v.interests)
             .putString("career", v.careerGoal.take(60)).putString("vision", v.vision.take(1000)).putString("purpose", v.purpose.take(1000))
             .putBoolean("rHabits", v.remindHabits).putBoolean("rTasks", v.remindTasks).putBoolean("rJournal", v.remindJournal)
-            .putInt("rJournalMin", v.journalReminderMin).putBoolean("readAloud", v.readAloud).putBoolean("coachConsent", v.coachConsent).apply()
+            .putInt("rJournalMin", v.journalReminderMin).putBoolean("readAloud", v.readAloud).putBoolean("coachConsent", v.coachConsent)
+            .putBoolean("lockJournal", v.lockJournal).putBoolean("weekly", v.weeklyReport).putBoolean("steps", v.steps).putInt("stepTarget", v.stepTarget.coerceIn(500, 50_000)).apply()
         _values.value = read()
     }
 }

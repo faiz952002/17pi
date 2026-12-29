@@ -156,7 +156,8 @@ class LifeViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() { day.value = LocalDate.now().toEpochDay() }
 
     private fun act(ok: String? = null, block: suspend () -> Unit) = viewModelScope.launch {
-        runCatching { block() }.onSuccess { if (ok != null) say(ok) }.onFailure { say(it.message ?: "Could not save") }
+        runCatching { block() }.onSuccess { if (ok != null) say(ok); runCatching { com.seventeenpi.feature.growth.ProgressWidget.updateAll(getApplication()) } }
+            .onFailure { say(it.message ?: "Could not save") }
     }
 
     // habits

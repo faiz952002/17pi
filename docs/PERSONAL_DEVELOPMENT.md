@@ -28,3 +28,11 @@ Rules live in `core-engine` (`growth/LifeRules.kt`, `growth/LifeContent.kt`) wit
 
 Not included (honest limits): step counting, GPS, sleep sensors, audio recordings (guidance is read by the phone's
 text-to-speech), a shared or cloud sync, investment advice.
+
+## Added in v0.10.0
+- SOS (`SosActivity`): dashboard button, home-screen shortcut, Quick Settings tile.
+- Focus mode (`FocusMode`, engine `FocusRules`): Pomodoro and SOS pause chosen apps via the 17π accessibility blocker; ends by itself.
+- Journal lock (`JournalLock`): Android's own biometric or screen-lock prompt; open 2 minutes after leaving.
+- Steps (`StepSampler`, engine `StepMath`, database v3 column `wellness.steps`): phone step sensor, "Physical activity" permission, sampled on open and about every 15 minutes.
+- Widget (`ProgressWidget`), weekly report (Sunday after 19:00, once).
+- Appearance: light theme (`Appearance.light`, `Neon` colours follow it) and Hindi (`ui/i18n`: `Text` shows the Hindi from `HINDI` for known text).

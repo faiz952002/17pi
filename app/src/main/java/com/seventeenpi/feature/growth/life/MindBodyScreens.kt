@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -177,6 +177,7 @@ fun FitnessScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, onWorkout:
             val goal = d.prefs.wellbeingTarget
             if (goal > 0) Small("Your daily activity goal: $goal min (change it in Settings).")
         }
+        StepsCard(d, vm)
         Card(Neon.Cyan) {
             H("Water")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -272,5 +273,45 @@ fun WorkoutScreen(key: String, d: LifeData, vm: LifeViewModel, onBack: () -> Uni
             }
         }
         Small("Move at your own pace. Stop if you feel pain or dizziness.")
+    }
+}
+
+/** Steps from the phone's own step sensor, after the person turns it on and allows "Physical activity". */
+@Composable
+private fun StepsCard(d: LifeData, vm: LifeViewModel) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val has = remember { com.seventeenpi.core.common.StepSampler.hasSensor(ctx) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) vm.updatePrefs { it.copy(steps = true) } else vm.say("Without the \"Physical activity\" permission 17π cannot read steps.")
+    }
+    LaunchedEffect(d.prefs.steps) { if (d.prefs.steps) { com.seventeenpi.core.common.StepSampler.sample(ctx); vm.refresh() } }
+    val from = Week.start(d.today)
+    Card(Neon.Lime) {
+        H("Steps")
+        when {
+            !has -> Small("This phone has no step sensor, so steps can't be counted. You can still log walks below.")
+            !d.prefs.steps -> {
+                Small("Count steps with your phone's own step sensor. Nothing leaves the phone.")
+                GradientButton("Turn on step counting") {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && !com.seventeenpi.core.common.StepSampler.permitted(ctx)) ask.launch(android.Manifest.permission.ACTIVITY_RECOGNITION)
+                    else vm.updatePrefs { it.copy(steps = true) }
+                }
+            }
+            else -> {
+                val today = d.wellness[d.today]?.steps ?: 0
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("$today", color = Neon.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Small("goal ${d.prefs.stepTarget}")
+                }
+                Bar(100 * today / d.prefs.stepTarget.coerceAtLeast(1), Neon.Lime)
+                Bars((0..6).map { shortDay(from + it) to ((d.wellness[from + it]?.steps ?: 0) / 100) }, Neon.Lime)
+                Small("Bars in hundreds of steps. Counted from today's first check; updated about every 15 minutes, so the split between days is approximate.")
+                Row {
+                    TextAction("Goal −500") { vm.updatePrefs { it.copy(stepTarget = it.stepTarget - 500) } }
+                    TextAction("Goal +500") { vm.updatePrefs { it.copy(stepTarget = it.stepTarget + 500) } }
+                    TextAction("Turn off", Neon.Muted) { com.seventeenpi.core.common.StepSampler.reset(ctx); vm.updatePrefs { it.copy(steps = false) } }
+                }
+            }
+        }
     }
 }

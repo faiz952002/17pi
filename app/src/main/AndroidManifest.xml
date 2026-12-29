@@ -25,6 +25,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- In-app updates: lets 17π hand its own verified update to Android's installer (the user confirms). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Step counting in Health & Fitness, only after the person turns it on. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <!-- Android 12+: lets 17π install its own signed update without a confirm screen once it is the app's installer. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
@@ -74,7 +77,36 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- SOS for an urge (home-screen shortcut, Quick Settings tile, dashboard). Shows help only. -->
+        <activity
+            android:name=".feature.growth.SosActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".sos"
+            android:launchMode="singleTask" />
+
+        <receiver
+            android:name=".feature.growth.ProgressWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_progress_info" />
+        </receiver>
+
+        <service
+            android:name=".feature.growth.SosTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="@string/sos_short"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Activity that requests the one-time MediaProjection consent for Screen Guard. -->
         <activity

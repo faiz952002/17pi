@@ -116,7 +116,7 @@ private fun Tabbed(selected: MainTab, onSelect: (MainTab) -> Unit, content: @Com
 }
 
 @Composable
-fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: NavHostController = rememberNavController()) {
+fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRoute: String? = null, nav: NavHostController = rememberNavController()) {
     val vm: ProtectionViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val growthVm: GrowthViewModel = viewModel()
@@ -182,6 +182,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, nav: Nav
                     popUpTo(Routes.SPLASH) { inclusive = true }
                 }
                 if (onboardingDone && openUpdate) nav.navigate(Routes.UPDATE)
+                if (onboardingDone && !openRoute.isNullOrBlank()) runCatching { nav.navigate(openRoute) }
             }
         }
         composable(Routes.WELCOME) { WelcomeScreen(go(Routes.PERMISSION_EXPLAIN)) }

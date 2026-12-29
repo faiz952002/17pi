@@ -59,6 +59,8 @@ object LifeReminders {
 class LifeReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        runCatching { StepSampler.sample(ctx) }
+        runCatching { com.seventeenpi.feature.growth.ProgressWidget.updateAll(ctx) }
         val prefs = ctx.getSharedPreferences("life_reminders_state", Context.MODE_PRIVATE)
         val today = LocalDate.now().toEpochDay()
         val now = LocalTime.now().let { it.hour * 60 + it.minute }
@@ -89,6 +91,33 @@ class LifeReminderWorker(context: Context, params: WorkerParameters) : Coroutine
             sent += key
         }
         prefs.edit().putLong("day", today).putStringSet(sentKey, sent).apply()
+        runCatching { weeklyReport(ctx, today, now) }
         return Result.success()
+    }
+
+    /** Sunday evening: one short summary of the week, from recorded data only. Off in Personalise if not wanted. */
+    private suspend fun weeklyReport(ctx: Context, today: Long, now: Int) {
+        if (!ctx.container.lifePrefs.values.value.weeklyReport || Days.weekday(today) != 7 || now < 19 * 60) return
+        val from = com.seventeenpi.engine.growth.Week.start(today)
+        val p = ctx.getSharedPreferences("life_weekly", Context.MODE_PRIVATE)
+        if (p.getLong("sentWeek", -1) == from) return
+        val life = ctx.container.life
+        val habits = life.habits.first()
+        val checks = life.habitChecks(from, today).first().groupBy { it.habitId }.mapValues { e -> e.value.map { it.day }.toSet() }
+        var s = 0; var d = 0
+        habits.forEach { h -> val r = com.seventeenpi.engine.growth.HabitStats.range(from, today, today, h.createdDay, h.mask, checks[h.id] ?: emptySet()); s += r.scheduled; d += r.done }
+        val tasks = life.taskDone(from, today).first().size
+        val acts = life.activities(from, today).first()
+        fun min(vararg k: String) = acts.filter { it.kind in k }.sumOf { it.minutes }
+        val parts = buildList {
+            if (s > 0) add("habits ${100 * d / s}%")
+            if (tasks > 0) add("$tasks tasks done")
+            if (min("FOCUS") > 0) add("${min("FOCUS")} min focus")
+            if (min("LEARNING", "READING") > 0) add("${min("LEARNING", "READING")} min learning")
+            if (min("WORKOUT") > 0) add("${min("WORKOUT")} min active")
+        }
+        val text = if (parts.isEmpty()) "A new week starts tomorrow. One small habit is a great start." else parts.joinToString(" · ") + ". Open Analytics for more."
+        LifeReminders.notify(ctx, 5999, "Your week in 17π", text)
+        p.edit().putLong("sentWeek", from).apply()
     }
 }

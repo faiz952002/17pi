@@ -11,4 +11,8 @@
     <string name="stop">Stop</string>
     <string name="short_form_a11y_summary">Blocks the Shorts, Reels and apps that you chose to block in 17π.</string>
     <string name="short_form_a11y_description">17π app and Shorts/Reels blocker. It acts only on what you chose to block in 17π. For apps you blocked it sees only which app is open and goes to the home screen. Inside YouTube and Instagram it looks at the names of screen elements (not your messages, text or pictures) to see whether Shorts or Reels is open, and if so presses Back. Nothing is stored or sent anywhere.</string>
+    <string name="sos_short">17π SOS</string>
+    <string name="sos_long">Urge right now? Get help</string>
+    <string name="widget_title">17π today</string>
+    <string name="widget_description">Today\'s progress, habits, tasks and your streak, with an SOS button.</string>
 </resources>

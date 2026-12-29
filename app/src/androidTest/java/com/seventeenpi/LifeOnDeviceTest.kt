@@ -45,7 +45,7 @@ class LifeOnDeviceTest {
             db.execSQL("INSERT INTO goal (title, createdDay) VALUES ('Old goal', 20000)")
             db.version = 1
         }
-        val room = Room.databaseBuilder(ctx, GrowthDatabase::class.java, name).addMigrations(GrowthDatabase.MIGRATION_1_2).build()
+        val room = Room.databaseBuilder(ctx, GrowthDatabase::class.java, name).addMigrations(GrowthDatabase.MIGRATION_1_2, GrowthDatabase.MIGRATION_2_3).build()
         try {
             assertEquals(1, room.growth().allActivities().size)
             assertEquals("Old goal", room.growth().allGoals().single().title)

@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -377,7 +377,13 @@ fun LifeSettingsScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit) {
             Tick("Journal reminder at ${hhmm(p.journalReminderMin)}", p.remindJournal) { on -> vm.updatePrefs { it.copy(remindJournal = on) } }
             TextAction("Change journal time") { pickTime(ctx, p.journalReminderMin) { m -> vm.updatePrefs { it.copy(journalReminderMin = m) } } }
             Small("At most 6 reminders a day. They may come a few minutes late (Android saves battery).")
+            Tick("Weekly report on Sunday evening", p.weeklyReport) { on -> vm.updatePrefs { it.copy(weeklyReport = on) } }
             Tick("Read guided sessions aloud", p.readAloud) { on -> vm.updatePrefs { it.copy(readAloud = on) } }
+        }
+        Card(Neon.Pink) {
+            H("Privacy")
+            if (JournalLock.canLock(ctx)) Tick("Lock the journal with fingerprint, face or screen lock", p.lockJournal) { on -> vm.updatePrefs { it.copy(lockJournal = on) } }
+            else Small("To lock the journal, first set a screen lock (PIN, pattern or fingerprint) in your phone's settings.")
         }
         Card(Neon.Green) {
             H("Backup")

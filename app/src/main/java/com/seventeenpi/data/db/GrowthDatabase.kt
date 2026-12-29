@@ -112,7 +112,7 @@ data class JournalEntity(
 
 /** Water glasses and sleep the person entered for a day (17π does not measure them). */
 @Entity(tableName = "wellness")
-data class WellnessEntity(@PrimaryKey val day: Long, val water: Int, val sleepMinutes: Int?)
+data class WellnessEntity(@PrimaryKey val day: Long, val water: Int, val sleepMinutes: Int?, val steps: Int? = null)
 
 @Entity(tableName = "life_goal")
 data class LifeGoalEntity(
@@ -324,20 +324,25 @@ data class ActivityRow(val kind: String, val label: String, val day: Long, val m
         WellnessEntity::class, LifeGoalEntity::class, MilestoneEntity::class, ExpenseEntity::class, BudgetEntity::class,
         SavingGoalEntity::class, ChallengeJoinEntity::class, ChallengeCheckEntity::class,
     ],
-    version = 2, exportSchema = true,
+    version = 3, exportSchema = true,
 )
 abstract class GrowthDatabase : RoomDatabase() {
     abstract fun growth(): GrowthDao
 
     companion object {
         fun create(context: Context): GrowthDatabase =
-            Room.databaseBuilder(context, GrowthDatabase::class.java, "seventeenpi-growth.db").addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, GrowthDatabase::class.java, "seventeenpi-growth.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
         /** v1 → v2 adds new tables only; every existing row is kept. */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 V2_TABLES.forEach { db.execSQL(it) }
             }
+        }
+
+        /** v2 → v3 adds the step count (from the phone's step sensor) to each day. */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) { db.execSQL("ALTER TABLE `wellness` ADD COLUMN `steps` INTEGER") }
         }
 
         val V2_TABLES = listOf(

@@ -53,7 +53,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,6 +136,7 @@ fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionV
             Header(state, nav)
             UpdateBanner(nav.update)
             Hero(state, nav.activation)
+            SosButton()
             Stats(state, growth, nav.statistics)
             Layers(state, nav, vm)
             Banner(nav.goals)
@@ -155,6 +156,22 @@ fun DashboardScreen(state: ProtectionUiState, nav: DashboardNav, vm: ProtectionV
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+/** One tap to the SOS screen when an urge comes. */
+@Composable
+private fun SosButton() {
+    val ctx = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Bright.Red.copy(alpha = 0.85f))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { ctx.startActivity(com.seventeenpi.feature.growth.SosActivity.intent(ctx)) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("SOS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(12.dp))
+        Text("Urge right now? Tap for help", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
     }
 }
 

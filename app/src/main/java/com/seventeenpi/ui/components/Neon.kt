@@ -31,7 +31,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,11 +54,14 @@ import androidx.compose.ui.unit.sp
 
 /** 17π neon design (Dec 2026): navy background, glass cards with glowing coloured borders. */
 object Neon {
-    val Bg = Color(0xFF070A1C)
-    val BgTop = Color(0xFF0D1030)
-    val Glass = Color(0xFF111735)
-    val Text = Color(0xFFF3F4FF)
-    val Muted = Color(0xFFA7ABCF)
+    // Background and text follow the chosen theme (Appearance.light); accents are the same in both.
+    val Bg: Color get() = if (Appearance.light) Color(0xFFF3F4FA) else Color(0xFF070A1C)
+    val BgTop: Color get() = if (Appearance.light) Color(0xFFFFFFFF) else Color(0xFF0D1030)
+    val Glass: Color get() = if (Appearance.light) Color(0xFFFFFFFF) else Color(0xFF111735)
+    val Text: Color get() = if (Appearance.light) Color(0xFF14172E) else Color(0xFFF3F4FF)
+    val Muted: Color get() = if (Appearance.light) Color(0xFF5B5F80) else Color(0xFFA7ABCF)
+    /** Empty part of bars, rings and switches. */
+    val Track: Color get() = if (Appearance.light) Color(0xFFE3E5F2) else com.seventeenpi.ui.components.Neon.Track
     val Purple = Color(0xFF8B5CF6)
     val Violet = Color(0xFFA855F7)
     val Blue = Color(0xFF3B82F6)
@@ -105,7 +108,7 @@ fun NeonSwitch(checked: Boolean, accent: Color, enabled: Boolean = true, onChang
             checkedTrackColor = accent,
             checkedBorderColor = accent,
             uncheckedThumbColor = Neon.Muted,
-            uncheckedTrackColor = Color(0xFF1A2048),
+            uncheckedTrackColor = Neon.Track,
             uncheckedBorderColor = accent.copy(alpha = 0.6f),
         ),
     )
@@ -149,7 +152,7 @@ fun ProgressRing(percent: Int?, size: Dp = 110.dp) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(6.dp)) {
             val stroke = 11.dp.toPx()
-            drawArc(Color(0xFF1C2350), 0f, 360f, false, style = Stroke(stroke))
+            drawArc(Neon.Track, 0f, 360f, false, style = Stroke(stroke))
             val p = (percent ?: 0).coerceIn(0, 100)
             if (p > 0) drawArc(
                 Brush.sweepGradient(listOf(Neon.Cyan, Neon.Lime, Neon.Green, Neon.Cyan)),

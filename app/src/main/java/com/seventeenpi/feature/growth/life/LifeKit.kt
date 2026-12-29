@@ -31,7 +31,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -117,7 +117,7 @@ internal fun Tick(label: String, checked: Boolean, onChange: (Boolean) -> Unit) 
 /** A horizontal progress bar 0..100. */
 @Composable
 internal fun Bar(percent: Int, color: Color = Neon.Green, modifier: Modifier = Modifier.fillMaxWidth()) {
-    Box(modifier.height(9.dp).clip(CircleShape).background(Color(0xFF1A2048))) {
+    Box(modifier.height(9.dp).clip(CircleShape).background(com.seventeenpi.ui.components.Neon.Track)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(percent.coerceIn(0, 100) / 100f).clip(CircleShape).background(color))
     }
 }

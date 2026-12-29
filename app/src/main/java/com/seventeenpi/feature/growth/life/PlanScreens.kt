@@ -2,6 +2,9 @@ package com.seventeenpi.feature.growth.life
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -94,7 +97,7 @@ private fun WeekDots(today: Long, h: HabitEntity, checks: Set<Long>) {
         for (i in 0..6) {
             val day = from + i
             val on = Days.isOn(h.mask, day)
-            val c = when { !on -> Color(0xFF1A2048); day in checks -> if (h.reduce) Neon.Orange else Neon.Green; day < today && day >= h.createdDay -> Neon.Rose.copy(alpha = 0.45f); else -> Neon.Muted.copy(alpha = 0.3f) }
+            val c = when { !on -> com.seventeenpi.ui.components.Neon.Track; day in checks -> if (h.reduce) Neon.Orange else Neon.Green; day < today && day >= h.createdDay -> Neon.Rose.copy(alpha = 0.45f); else -> Neon.Muted.copy(alpha = 0.3f) }
             Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(c), contentAlignment = Alignment.Center) {
                 Text(DAY_LETTERS[i], color = Color.White, fontSize = 11.sp)
             }
@@ -251,7 +254,7 @@ private fun MonthPlanner(d: LifeData, vm: LifeViewModel, onEdit: (TaskEntity) ->
                     val n = day?.let { d.tasksFor(it).size } ?: 0
                     Box(
                         Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(6.dp))
-                            .background(when { day == null -> Color.Transparent; day == sel -> Neon.Orange; n > 0 -> Neon.Orange.copy(alpha = 0.3f); else -> Color(0xFF1A2048) })
+                            .background(when { day == null -> Color.Transparent; day == sel -> Neon.Orange; n > 0 -> Neon.Orange.copy(alpha = 0.3f); else -> com.seventeenpi.ui.components.Neon.Track })
                             .then(if (day != null) Modifier.clickableNoRipple { sel = day } else Modifier),
                         contentAlignment = Alignment.Center,
                     ) { if (day != null) Text("${LocalDate.ofEpochDay(day).dayOfMonth}", color = Color.White, fontSize = 11.sp) }
@@ -303,6 +306,10 @@ private fun TaskDialog(start: TaskEntity, today: Long, onDismiss: () -> Unit, on
 /** Pomodoro: 25 minutes focus, 5 break (or 50/10). Focus minutes are logged; distractions are counted (a number only). */
 @Composable
 private fun Pomodoro(vm: LifeViewModel, onFocus: () -> Unit) {
+    val ctx = LocalContext.current
+    val focus = remember { com.seventeenpi.core.common.FocusMode.load(ctx) }
+    var pauseApps by rememberSaveable { mutableStateOf(focus.duringPomodoro) }
+    var chooseApps by remember { mutableStateOf(false) }
     var length by rememberSaveable { mutableIntStateOf(25) }
     var startedAt by rememberSaveable { mutableLongStateOf(0L) }
     var onBreak by rememberSaveable { mutableStateOf(false) }
@@ -316,12 +323,16 @@ private fun Pomodoro(vm: LifeViewModel, onFocus: () -> Unit) {
     fun saveFocus() {
         if (startedAt > 0 && !onBreak) vm.log(ActivityKind.FOCUS, ((System.currentTimeMillis() - startedAt) / 60_000).toInt(), if (distractions > 0) "Pomodoro · $distractions distractions" else "Pomodoro")
     }
-    DisposableEffect(Unit) { onDispose { saveFocus() } }
+    fun focusApps(on: Boolean) {
+        if (on && pauseApps) com.seventeenpi.core.common.FocusMode.start(ctx, length, "focus time") else com.seventeenpi.core.common.FocusMode.stop(ctx)
+    }
+    DisposableEffect(Unit) { onDispose { saveFocus(); if (startedAt > 0) com.seventeenpi.core.common.FocusMode.stop(ctx) } }
     if (running && left == 0L) LaunchedEffect(startedAt) {
         saveFocus()
         if (!onBreak) rounds++
         onBreak = !onBreak; distractions = 0
         startedAt = System.currentTimeMillis()
+        focusApps(!onBreak)
     }
     Card(Neon.Orange) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -332,12 +343,16 @@ private fun Pomodoro(vm: LifeViewModel, onFocus: () -> Unit) {
         Text("%02d:%02d".format(left / 60, left % 60), color = if (onBreak) Neon.Green else Neon.Orange, fontSize = 52.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             GradientButton(if (running) "Stop and save" else "Start") {
-                if (running) { saveFocus(); startedAt = 0; onBreak = false } else { startedAt = System.currentTimeMillis(); now = startedAt }
+                if (running) { saveFocus(); startedAt = 0; onBreak = false; focusApps(false) } else { startedAt = System.currentTimeMillis(); now = startedAt; focusApps(true) }
             }
             if (running && !onBreak) TextAction("I got distracted (+1)", Neon.Rose) { distractions++ }
         }
         Small("Rounds this session: $rounds · distractions this round: $distractions. Focus minutes are saved when a round ends or you stop.")
+        Tick("Pause distracting apps during focus", pauseApps) { pauseApps = it; com.seventeenpi.core.common.FocusMode.setDuringPomodoro(ctx, it) }
+        if (pauseApps) Row { TextAction("Choose apps (${com.seventeenpi.core.common.FocusMode.state.value.apps.size})") { chooseApps = true } }
+        if (pauseApps) Small("Needs the 17π blocker on in Accessibility settings (Protection → Apps, Shorts and Reels). Phone and Settings always work.")
     }
+    if (chooseApps) FocusAppsDialog { chooseApps = false }
     Card { Body("Want a simple timer with your week chart?"); TextAction("Open the focus timer", onClick = onFocus) }
 }
 
@@ -375,7 +390,7 @@ fun JournalScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, startDay: 
     var day by rememberSaveable { mutableLongStateOf(startDay ?: d.today) }
     var query by rememberSaveable { mutableStateOf("") }
     val existing = d.journal.firstOrNull { it.day == day }
-    NeonPage("Daily Journal", onBack) {
+    LockedJournal(d.prefs.lockJournal, onBack) { NeonPage("Daily Journal", onBack) {
         MessageLine(vm)
         Small("Private: saved only on this phone, never sent anywhere.")
         JournalForm(day, d.today, existing, vm, onPickDay = { day = it })
@@ -393,7 +408,7 @@ fun JournalScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, startDay: 
                 Row { TextAction("Open") { day = j.day }; TextAction("Delete", Neon.Rose) { vm.deleteJournal(j.id) } }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -425,3 +440,35 @@ private fun JournalForm(day: Long, today: Long, existing: JournalEntity?, vm: Li
 
 /** Shared by Mind (mood tracker) and Analytics. */
 internal fun moodLabel(m: Int) = MOODS[(m - 1).coerceIn(0, 4)].first
+
+/** Pick the apps that focus mode pauses (launchable apps on this phone). */
+@Composable
+internal fun FocusAppsDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var apps by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var chosen by remember { mutableStateOf(com.seventeenpi.core.common.FocusMode.load(ctx).apps) }
+    LaunchedEffect(Unit) {
+        apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val pm = ctx.packageManager
+            pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }.distinctBy { it.first }
+                .filter { com.seventeenpi.engine.AppBlockRules.canBlock(it.first, ctx.packageName) }
+                .sortedWith(compareBy({ it.first !in chosen }, { it.second.lowercase() }))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Apps to pause during focus") },
+        text = {
+            Column(Modifier.androidx_verticalScroll()) {
+                if (apps.isEmpty()) Text("Loading…")
+                apps.forEach { (pkg, label) -> Tick(label, pkg in chosen) { on -> chosen = if (on) chosen + pkg else chosen - pkg } }
+            }
+        },
+        confirmButton = { TextButton(onClick = { com.seventeenpi.core.common.FocusMode.setApps(ctx, chosen); onDismiss() }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun Modifier.androidx_verticalScroll(): Modifier = this.heightIn(max = 420.dp).verticalScroll(rememberScrollState())

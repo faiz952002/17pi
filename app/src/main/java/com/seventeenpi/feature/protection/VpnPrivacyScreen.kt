@@ -1,7 +1,7 @@
 package com.seventeenpi.feature.protection
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import com.seventeenpi.feature.dashboard.ProtectionUiState
 import com.seventeenpi.ui.components.Note

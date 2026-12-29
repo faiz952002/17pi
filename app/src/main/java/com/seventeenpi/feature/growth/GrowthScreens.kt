@@ -50,7 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -145,7 +145,7 @@ internal fun WeekBars(today: Long, perDay: Map<Long, Int>, color: Color) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (m > 0) "$m" else "", color = Neon.Muted, fontSize = 10.sp)
                 Box(Modifier.fillMaxWidth().height((70f * m / max).dp.coerceAtLeast(3.dp)).clip(RoundedCornerShape(6.dp))
-                    .background(if (d > today) Color(0xFF1A2048) else color))
+                    .background(if (d > today) com.seventeenpi.ui.components.Neon.Track else color))
                 Text(LocalDate.ofEpochDay(d).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2), color = if (d == today) Neon.Text else Neon.Muted, fontSize = 11.sp)
             }
         }
@@ -471,7 +471,7 @@ fun MindScreen(vm: GrowthViewModel, onBack: () -> Unit, onChat: () -> Unit = {})
             for (m in listOf(1, 3, 5)) {
                 Text(
                     "$m min", color = if (m == minutes) Color.White else Neon.Muted, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(CircleShape).background(if (m == minutes) Neon.Green else Color(0xFF1A2048)).clickable { minutes = m }.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.clip(CircleShape).background(if (m == minutes) Neon.Green else com.seventeenpi.ui.components.Neon.Track).clickable { minutes = m }.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }
@@ -496,7 +496,7 @@ fun ProductivityScreen(vm: GrowthViewModel, onBack: () -> Unit) {
             for (m in listOf(15, 25, 45, 60)) {
                 Text(
                     "$m min", color = if (m == minutes) Color.White else Neon.Muted, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(CircleShape).background(if (m == minutes) Neon.Orange else Color(0xFF1A2048)).clickable { minutes = m; key++ }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.clip(CircleShape).background(if (m == minutes) Neon.Orange else com.seventeenpi.ui.components.Neon.Track).clickable { minutes = m; key++ }.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }

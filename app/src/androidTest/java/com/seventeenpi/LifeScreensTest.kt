@@ -83,6 +83,36 @@ class LifeScreensTest {
     @Test fun settings() = page("settings") { Life.settings(sample, vm) {} }.also { rule.onNodeWithText("Daily targets").assertExists() }
     @Test fun emptyStatesRender() = page("analytics_empty") { Life.analytics(LifeData(), null, {}) }.also { rule.onNodeWithText("Growth score: —").assertExists() }
 
+    @Test fun hindiAndLightTheme() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        com.seventeenpi.ui.components.Appearance.setHindi(ctx, true)
+        com.seventeenpi.ui.components.Appearance.setLight(ctx, true)
+        try {
+            rule.setContent { SeventeenPiTheme { DevelopmentContent(GrowthUi(), GrowthNav({}, {}, {}, {}), life = sample) } }
+            rule.onNodeWithText("व्यक्तिगत विकास").assertExists()
+            rule.onNodeWithText("आदत ट्रैकर").performScrollTo().assertExists()
+            shot("hub_hindi_light")
+        } finally {
+            com.seventeenpi.ui.components.Appearance.setHindi(ctx, false)
+            com.seventeenpi.ui.components.Appearance.setLight(ctx, false)
+        }
+    }
+
+    @Test fun journalLockShowsLockedCard() {
+        rule.setContent { SeventeenPiTheme { com.seventeenpi.feature.growth.life.LockedJournal(locked = true, onBack = {}) { androidx.compose.material3.Text("SECRET") } } }
+        // emulators usually have no screen lock: then the journal opens (cannot lock without one)
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        if (com.seventeenpi.feature.growth.life.JournalLock.canLock(ctx)) rule.onNodeWithText("Your journal is locked").assertExists()
+        else rule.onNodeWithText("SECRET").assertExists()
+    }
+
+    @Test fun sosScreenOpens() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        androidx.test.core.app.ActivityScenario.launch<com.seventeenpi.feature.growth.SosActivity>(com.seventeenpi.feature.growth.SosActivity.intent(ctx)).use { s ->
+            s.onActivity { a -> assert(!a.isFinishing) }
+        }
+    }
+
     @Test fun sessionAndWorkoutStart() {
         rule.setContent { SeventeenPiTheme { Life.session("ground", sample, vm) {} } }
         rule.onNodeWithText("Begin").performClick()

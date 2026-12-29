@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        com.seventeenpi.ui.components.Appearance.load(this)
 
         // Keep the system splash until settings are read, so the right first screen is chosen.
         splash.setKeepOnScreenCondition { !ready }
@@ -34,7 +35,17 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
             setContent {
                 SeventeenPiTheme {
                     val done by remember { mutableStateOf(onboardingDone) }
-                    AppNavigation(onboardingDone = done, openUpdate = intent?.getBooleanExtra(com.seventeenpi.core.update.UpdateWorker.EXTRA_OPEN_UPDATE, false) == true)
+                    val light = com.seventeenpi.ui.components.Appearance.light
+                    androidx.compose.runtime.SideEffect {
+                        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                            isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light
+                        }
+                    }
+                    AppNavigation(
+                        onboardingDone = done,
+                        openUpdate = intent?.getBooleanExtra(com.seventeenpi.core.update.UpdateWorker.EXTRA_OPEN_UPDATE, false) == true,
+                        openRoute = intent?.getStringExtra(EXTRA_ROUTE),
+                    )
                 }
             }
         }
@@ -43,4 +54,9 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     // Razorpay checkout results; checked again by the 17π server before anything is unlocked.
     override fun onPaymentSuccess(paymentId: String?, data: PaymentData?) = SubscriptionCheckout.onSuccess(data)
     override fun onPaymentError(code: Int, description: String?, data: PaymentData?) = SubscriptionCheckout.onError(code, description)
+
+    companion object {
+        /** Open 17π directly at this route (used by SOS, the widget and notifications). */
+        const val EXTRA_ROUTE = "open_route"
+    }
 }

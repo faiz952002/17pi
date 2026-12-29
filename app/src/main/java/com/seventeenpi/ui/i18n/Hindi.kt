@@ -1,0 +1,181 @@
+package com.seventeenpi.ui.i18n
+
+/**
+ * Hindi for 17π's main screens (exact English text → Hindi). Text not in this list stays in English.
+ * Written for 17π, Dec 2026.
+ */
+internal val HINDI: Map<String, String> = mapOf(
+    // tabs, common
+    "Home" to "होम", "Reels" to "रील्स", "Statistics" to "आँकड़े", "Development" to "विकास", "Settings" to "सेटिंग्स",
+    "Back" to "पीछे", "Save" to "सेव करें", "Cancel" to "रद्द करें", "Delete" to "हटाएँ", "Edit" to "बदलें", "Close" to "बंद करें",
+    "Open" to "खोलें", "Add" to "जोड़ें", "Remove" to "हटाएँ", "Start" to "शुरू करें", "Begin" to "शुरू करें", "Again" to "फिर से",
+    "Skip" to "छोड़ें", "Finish" to "खत्म करें", "Done" to "हो गया", "Check" to "जाँचें", "OK" to "ठीक है", "Send" to "भेजें",
+    "Accept" to "स्वीकार करें", "Allow" to "अनुमति दें", "Unlock" to "खोलें", "Not now" to "अभी नहीं", "Try again" to "फिर कोशिश करें",
+    "Loading…" to "लोड हो रहा है…", "Preview" to "झलक", "Name" to "नाम", "On" to "चालू", "Off." to "बंद।", "Today" to "आज",
+    "Week" to "हफ़्ता", "Month" to "महीना", "This week" to "इस हफ़्ते", "This Week" to "इस हफ़्ते", "This month" to "इस महीने",
+    "This year" to "इस साल", "Long term" to "लंबे समय के लिए", "Every day" to "हर दिन", "Weekdays" to "सोम–शुक्र", "Days" to "दिन",
+    "Mon" to "सोम", "Tue" to "मंगल", "Wed" to "बुध", "Thu" to "गुरु", "Fri" to "शुक्र", "Sat" to "शनि", "Sun" to "रवि",
+    "Nothing yet." to "अभी कुछ नहीं।", "Other" to "अन्य", "General" to "सामान्य",
+
+    // dashboard
+    "Safe. Focused. Growing." to "सुरक्षित। केंद्रित। आगे बढ़ते हुए।", "Protection Layers" to "सुरक्षा की परतें",
+    "Device Status" to "डिवाइस की स्थिति", "Your Progress" to "आपकी प्रगति", "Personal Development" to "व्यक्तिगत विकास",
+    "Small Steps. Big Change." to "छोटे कदम। बड़ा बदलाव।", "You're on the right path!" to "आप सही रास्ते पर हैं!",
+    "Build a better you, every day." to "हर दिन एक बेहतर आप बनाइए।", "Explore" to "देखें", "Self Growth" to "आत्म-विकास",
+    "Urge right now? Tap for help" to "अभी इच्छा हो रही है? मदद के लिए दबाएँ",
+    "YouTube Restricted Mode and Safe Search work while Website Protection is on." to "वेबसाइट सुरक्षा चालू रहने पर YouTube प्रतिबंधित मोड और सेफ़ सर्च काम करते हैं।",
+    "Your data and settings stay." to "आपका डेटा और सेटिंग्स बनी रहती हैं।", "Tap to finish installing. Your data stays." to "इंस्टॉल पूरा करने के लिए दबाएँ। आपका डेटा रहेगा।",
+
+    // personal development hub & cards
+    "Build a better you, every day. Everything here stays on this phone." to "हर दिन एक बेहतर आप बनाइए। यहाँ सब कुछ इसी फ़ोन में रहता है।",
+    "Personalise, reminders and backup" to "अपनी पसंद, रिमाइंडर और बैकअप", "best streak" to "सबसे लंबा सिलसिला", "today" to "आज",
+    "growth score" to "ग्रोथ स्कोर", "Start with one habit or one task — your numbers appear here as you go." to "एक आदत या एक काम से शुरू करें — आपके आँकड़े यहाँ दिखेंगे।",
+    "Mind Development" to "मन का विकास", "Meditation, breathing, focus, mood and memory" to "ध्यान, साँस, फ़ोकस, मूड और याददाश्त",
+    "Health & Fitness" to "सेहत और फ़िटनेस", "Workouts, walks, water and sleep" to "व्यायाम, सैर, पानी और नींद",
+    "Knowledge & Learning" to "ज्ञान और सीखना", "Courses, reading, words and daily quiz" to "कोर्स, पढ़ना, शब्द और रोज़ का क्विज़",
+    "Career & Skills" to "करियर और हुनर", "Roadmaps, interviews, speaking, writing" to "रोडमैप, इंटरव्यू, बोलना, लिखना",
+    "Productivity" to "उत्पादकता", "Planner, to-dos, Pomodoro and reports" to "प्लानर, काम की सूची, पोमोडोरो और रिपोर्ट",
+    "Habit Tracker" to "आदत ट्रैकर", "Build good habits, reduce bad ones" to "अच्छी आदतें बनाएँ, बुरी कम करें",
+    "Life Goals" to "जीवन के लक्ष्य", "Vision, goals, steps and deadlines" to "विज़न, लक्ष्य, कदम और समय-सीमा",
+    "Financial Growth" to "आर्थिक विकास", "Expenses, budget, savings and lessons" to "खर्च, बजट, बचत और पाठ",
+    "Relationships" to "रिश्ते", "Family, listening and communication" to "परिवार, सुनना और बातचीत",
+    "Character Development" to "चरित्र निर्माण", "Kindness, patience, honesty and respect" to "दया, धैर्य, ईमानदारी और सम्मान",
+    "AI Life Coach" to "AI लाइफ़ कोच", "Plans and weekly reviews from your data" to "आपके डेटा से योजना और साप्ताहिक समीक्षा",
+    "Daily Journal" to "रोज़ की डायरी", "Learned, achieved, grateful — private" to "सीखा, पाया, आभार — निजी",
+    "Challenges & Achievements" to "चुनौतियाँ और उपलब्धियाँ", "7, 21 and 30-day challenges, badges" to "7, 21 और 30 दिन की चुनौतियाँ, बैज",
+    "Personal Analytics" to "निजी विश्लेषण", "Trends, consistency and insights" to "रुझान, निरंतरता और सुझाव",
+    "Learn New Skills" to "नए हुनर सीखें", "Achieve Your Goals" to "अपने लक्ष्य पाएँ", "Goals met" to "पूरे लक्ष्य", "Mind & Health" to "मन और सेहत",
+    "Talk to 17π Saathi (AI support chat)" to "17π साथी से बात करें (AI सहायता चैट)", "Calm minutes this week" to "इस हफ़्ते शांति के मिनट",
+
+    // SOS
+    "You can get through this" to "आप इससे निकल सकते हैं",
+    "An urge rises and falls within minutes. You don't have to act on it." to "इच्छा कुछ मिनटों में उठती और उतर जाती है। उस पर अमल करना ज़रूरी नहीं।",
+    "Breathe in" to "साँस लें", "Breathe out" to "साँस छोड़ें", "Hold" to "रोकें", "Pause them now" to "अभी रोकें", "Resume apps" to "ऐप्स फिर चालू करें",
+    "Needs the 17π blocker on in Accessibility settings." to "Accessibility सेटिंग्स में 17π ब्लॉकर चालू होना चाहिए।",
+    "Guided: riding out an urge (5 min)" to "गाइड: इच्छा को गुज़रने दें (5 मिनट)", "Talk to 17π Saathi" to "17π साथी से बात करें",
+    "Call someone you trust" to "किसी भरोसेमंद को फ़ोन करें", "Stand up · drink water · step outside · text a friend" to "खड़े हों · पानी पिएँ · बाहर जाएँ · दोस्त को मैसेज करें",
+    "If you might hurt yourself: Tele-MANAS 14416 (free, 24×7) · Emergency 112" to "अगर खुद को नुकसान पहुँचा सकते हैं: टेली-मानस 14416 (मुफ़्त, 24×7) · आपातकाल 112",
+    "SOS" to "SOS",
+
+    // mind
+    "meditation" to "ध्यान", "breathing" to "साँस", "journal days" to "डायरी के दिन", "Guided breathing" to "गाइडेड साँस",
+    "Box breathing with an animated guide." to "चलती गाइड के साथ बॉक्स ब्रीदिंग।", "Memory training" to "याददाश्त अभ्यास",
+    "Remember a list of words, then recall them. Your best score is kept for today." to "शब्दों की सूची याद करें, फिर दोहराएँ। आज का सबसे अच्छा स्कोर रखा जाता है।",
+    "Gratitude & reflection journal" to "आभार और चिंतन डायरी", "Write what you learned, achieved and are grateful for." to "लिखें क्या सीखा, क्या पाया और किसके लिए आभारी हैं।",
+    "Emotional intelligence & stress" to "भावनात्मक समझ और तनाव", "Talk it out" to "बात करके हल्का हों",
+    "17π Saathi, an AI support chat. Not a therapist." to "17π साथी, एक AI सहायता चैट। थेरेपिस्ट नहीं।", "How do you feel today?" to "आज आप कैसा महसूस कर रहे हैं?",
+    "Read the steps aloud" to "कदम ज़ोर से पढ़कर सुनाएँ", "Next step" to "अगला कदम", "Finish now" to "अभी खत्म करें", "Well done." to "बहुत बढ़िया।",
+    "Your time is saved in Mind Development." to "आपका समय मन का विकास में सेव हो गया।", "Session" to "सत्र",
+    "You will see 8 words for 30 seconds. Then write as many as you remember." to "आप 30 सेकंड तक 8 शब्द देखेंगे। फिर जितने याद हों लिखें।",
+    "Tip: make a little story that links the words." to "सुझाव: शब्दों को जोड़कर एक छोटी कहानी बनाएँ।", "I'm ready" to "मैं तैयार हूँ", "New round" to "नया राउंड",
+
+    // fitness
+    "active" to "सक्रिय", "workouts" to "व्यायाम", "water today" to "आज पानी", "Water" to "पानी", "+1 glass" to "+1 गिलास", "Sleep" to "नींद",
+    "WORKOUTS" to "व्यायाम", "Log a walk, run or other activity" to "सैर, दौड़ या कोई और गतिविधि लिखें",
+    "17π does not count steps or use GPS; you enter what you did." to "17π यहाँ GPS नहीं इस्तेमाल करता; आप जो किया वह लिखें।",
+    "Workout history" to "व्यायाम का इतिहास", "Workout" to "व्यायाम", "Workout done 💪" to "व्यायाम पूरा 💪", "Saved to your workout history." to "आपके व्यायाम इतिहास में सेव हुआ।",
+    "Move at your own pace. Stop if you feel pain or dizziness." to "अपनी रफ़्तार से करें। दर्द या चक्कर हो तो रुक जाएँ।",
+    "Steps" to "कदम", "Turn on step counting" to "कदम गिनना चालू करें", "Turn off" to "बंद करें",
+    "Count steps with your phone's own step sensor. Nothing leaves the phone." to "फ़ोन के अपने सेंसर से कदम गिनें। कुछ भी फ़ोन से बाहर नहीं जाता।",
+    "This phone has no step sensor, so steps can't be counted. You can still log walks below." to "इस फ़ोन में कदम सेंसर नहीं है। आप नीचे सैर लिख सकते हैं।",
+    "Walk" to "सैर", "Run" to "दौड़", "Cycling" to "साइकिल", "Yoga" to "योग", "Sport" to "खेल", "Gym" to "जिम",
+
+    // learning
+    "Try this" to "यह करके देखें", "Education only, not financial advice." to "सिर्फ़ जानकारी, वित्तीय सलाह नहीं।",
+    "Courses: learn new skills" to "कोर्स: नए हुनर सीखें", "Learning timer" to "सीखने का टाइमर", "Time a session for any skill you choose." to "किसी भी हुनर के लिए समय गिनें।",
+    "20 courses with chapters, quizzes, a final exam and a certificate. Beginner to advanced." to "अध्याय, क्विज़, फ़ाइनल परीक्षा और सर्टिफ़िकेट वाले 20 कोर्स। शुरुआती से उन्नत तक।",
+    "Reading tracker" to "पढ़ाई ट्रैकर", "Save reading" to "पढ़ाई सेव करें", "Your books" to "आपकी किताबें", "Today's 5 words" to "आज के 5 शब्द",
+    "New words every day. Test yourself in Quiz." to "हर दिन नए शब्द। क्विज़ में खुद को परखें।", "Daily quiz" to "रोज़ का क्विज़",
+    "Vocabulary" to "शब्दावली", "General knowledge" to "सामान्य ज्ञान", "Reading" to "पढ़ना", "Words" to "शब्द", "Quiz" to "क्विज़",
+    "Thinking" to "सोच", "Books" to "किताबें",
+
+    // career, people, challenges
+    "My career goal" to "मेरा करियर लक्ष्य", "CAREER ROADMAPS" to "करियर रोडमैप", "Choose this goal" to "यह लक्ष्य चुनें", "Your current goal" to "आपका मौजूदा लक्ष्य",
+    "SKILLS" to "हुनर", "Digital, computer and programming skills" to "डिजिटल, कंप्यूटर और प्रोग्रामिंग हुनर", "Open the courses library." to "कोर्स लाइब्रेरी खोलें।",
+    "Save to journal" to "डायरी में सेव करें", "Pick one. Small acts matter." to "एक चुनें। छोटे काम भी मायने रखते हैं।",
+    "Build it one day at a time in Challenges." to "चुनौतियों में इसे दिन-ब-दिन बनाएँ।", "Gratitude journal" to "आभार डायरी",
+    "Write who and what you are thankful for." to "लिखें आप किसके और किस बात के लिए आभारी हैं।",
+    "Becoming a better person matters as much as being productive." to "बेहतर इंसान बनना उतना ही ज़रूरी है जितना काम में आगे बढ़ना।",
+    "ACTIVE" to "चल रही", "Done today" to "आज हो गया", "START A CHALLENGE" to "चुनौती शुरू करें", "ACHIEVEMENTS" to "उपलब्धियाँ",
+    "Your badges appear here as you go. No pressure — they are just for you." to "आगे बढ़ने पर आपके बैज यहाँ दिखेंगे। कोई दबाव नहीं — ये सिर्फ़ आपके लिए हैं।",
+    "Habits" to "आदतें", "Mood" to "मूड", "Insights" to "सुझाव",
+
+    // personalise
+    "Personalise" to "अपनी पसंद", "About you" to "आपके बारे में", "Save name" to "नाम सेव करें", "Interests" to "रुचियाँ", "Daily targets" to "रोज़ के लक्ष्य",
+    "Set a target to 0 to leave it out of your growth score." to "किसी लक्ष्य को 0 करने पर वह ग्रोथ स्कोर में नहीं गिना जाएगा।",
+    "Reminders" to "रिमाइंडर", "Habit reminders (habits with a time)" to "आदत रिमाइंडर (समय वाली आदतें)", "Task reminders (tasks with a time)" to "काम रिमाइंडर (समय वाले काम)",
+    "Change journal time" to "डायरी का समय बदलें", "Weekly report on Sunday evening" to "रविवार शाम साप्ताहिक रिपोर्ट", "Read guided sessions aloud" to "गाइडेड सत्र पढ़कर सुनाएँ",
+    "At most 6 reminders a day. They may come a few minutes late (Android saves battery)." to "दिन में ज़्यादा से ज़्यादा 6 रिमाइंडर। कुछ मिनट देर से आ सकते हैं (Android बैटरी बचाता है)।",
+    "Privacy" to "गोपनीयता", "Lock the journal with fingerprint, face or screen lock" to "डायरी को फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से बंद रखें",
+    "Backup" to "बैकअप", "Save a backup" to "बैकअप सेव करें", "Restore from a backup" to "बैकअप से वापस लाएँ",
+    "Restoring adds or replaces records from the file; it does not delete anything else." to "वापस लाने पर फ़ाइल के रिकॉर्ड जुड़ते या बदलते हैं; और कुछ नहीं हटता।",
+    "Everything here stays on this phone unless you save a backup or use the AI coach." to "जब तक आप बैकअप सेव न करें या AI कोच न इस्तेमाल करें, सब कुछ इसी फ़ोन में रहता है।",
+    "Fitness" to "फ़िटनेस", "Mindfulness" to "सजगता", "Learning" to "सीखना", "Career" to "करियर", "Money" to "पैसा", "Character" to "चरित्र",
+    "Language" to "भाषा", "Health" to "सेहत", "Mind" to "मन",
+
+    // habits, tasks, journal
+    "Add a habit" to "आदत जोड़ें", "Build a good habit" to "अच्छी आदत बनाएँ", "Reduce a habit" to "आदत कम करें", "Tap a past day to correct it." to "सुधारने के लिए पिछले दिन पर दबाएँ।",
+    "Add a task" to "काम जोड़ें", "Repeat" to "दोहराएँ", "50 / 10 deep work" to "50 / 10 गहरा काम", "I got distracted (+1)" to "ध्यान भटका (+1)",
+    "Pause distracting apps during focus" to "फ़ोकस के समय ध्यान भटकाने वाले ऐप रोकें", "Want a simple timer with your week chart?" to "हफ़्ते के चार्ट वाला सादा टाइमर चाहिए?",
+    "Open the focus timer" to "फ़ोकस टाइमर खोलें", "tasks done" to "काम पूरे", "focus" to "फ़ोकस", "This week · tasks completed" to "इस हफ़्ते · पूरे काम",
+    "This week · focus minutes" to "इस हफ़्ते · फ़ोकस मिनट", "Completed recently" to "हाल में पूरे", "Nothing completed yet." to "अभी कुछ पूरा नहीं।",
+    "Private: saved only on this phone, never sent anywhere." to "निजी: सिर्फ़ इसी फ़ोन में सेव, कहीं नहीं भेजा जाता।", "Past entries" to "पिछली प्रविष्टियाँ",
+    "Change day" to "दिन बदलें", "Mood and feelings" to "मूड और भावनाएँ", "Apps to pause during focus" to "फ़ोकस के समय रोकने वाले ऐप",
+    "Pomodoro" to "पोमोडोरो", "Report" to "रिपोर्ट", "Normal" to "सामान्य", "High" to "ऊँची", "Top" to "सबसे ऊपर",
+    "Your journal is locked" to "आपकी डायरी बंद है", "Unlock with your fingerprint, face or screen lock." to "फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से खोलें।",
+
+    // goals, money
+    "My vision" to "मेरा विज़न", "My purpose" to "मेरा उद्देश्य", "Save vision" to "विज़न सेव करें", "Daily goals" to "रोज़ के लक्ष्य",
+    "Small goals you tick off every day (with this week's progress)." to "छोटे लक्ष्य जिन्हें आप रोज़ पूरा करते हैं (इस हफ़्ते की प्रगति के साथ)।",
+    "Add your first goal. Big goals become possible when you break them into small steps." to "अपना पहला लक्ष्य जोड़ें। बड़े लक्ष्य छोटे कदमों में बाँटने से संभव होते हैं।",
+    "Add a goal" to "लक्ष्य जोड़ें", "Mark not done" to "अधूरा करें", "How to set goals that work" to "काम करने वाले लक्ष्य कैसे बनाएँ", "Mark goal achieved" to "लक्ष्य पूरा हुआ",
+    "Your own records, on this phone. Education only — not investment advice." to "आपके अपने रिकॉर्ड, इसी फ़ोन में। सिर्फ़ जानकारी — निवेश सलाह नहीं।",
+    "Add expense" to "खर्च जोड़ें", "No expenses this month yet." to "इस महीने अभी कोई खर्च नहीं।", "Monthly budget" to "मासिक बजट", "Save limit" to "सीमा सेव करें",
+    "Take out" to "निकालें", "Delete goal" to "लक्ष्य हटाएँ", "New saving goal" to "नया बचत लक्ष्य", "Spending by month (₹)" to "महीने के हिसाब से खर्च (₹)",
+    "This month by category" to "इस महीने श्रेणी के हिसाब से", "No expenses this month." to "इस महीने कोई खर्च नहीं।",
+    "Food" to "खाना", "Travel" to "सफ़र", "Bills" to "बिल", "Rent" to "किराया", "Education" to "पढ़ाई", "Shopping" to "खरीदारी", "Family" to "परिवार",
+    "Entertainment" to "मनोरंजन", "Expenses" to "खर्च", "Budget" to "बजट", "Savings" to "बचत", "Learn" to "सीखें",
+
+    // coach, chat
+    "17π Saathi" to "17π साथी", "Open community" to "कम्युनिटी खोलें", "Saathi is writing…" to "साथी लिख रहा है…", "Write how you feel…" to "लिखें आप कैसा महसूस कर रहे हैं…",
+    "Not a therapist, doctor or financial adviser. Chats are not saved." to "थेरेपिस्ट, डॉक्टर या वित्तीय सलाहकार नहीं। चैट सेव नहीं होती।",
+    "Sign in to the 17π community to use the AI coach." to "AI कोच के लिए 17π कम्युनिटी में साइन इन करें।", "Before you start" to "शुरू करने से पहले",
+    "See exactly what is shared" to "देखें ठीक-ठीक क्या भेजा जाता है", "I agree, start" to "मैं सहमत हूँ, शुरू करें", "Weekly summary" to "साप्ताहिक सारांश",
+    "Make a plan" to "योजना बनाएँ", "I'm procrastinating" to "मैं टाल रहा हूँ", "Suggest a habit" to "कोई आदत सुझाएँ", "Coach is thinking…" to "कोच सोच रहा है…",
+    "What is shared?" to "क्या भेजा जाता है?", "Stop sharing" to "भेजना बंद करें", "Shared with the coach" to "कोच को भेजा गया",
+
+    // settings
+    "Website protection, Screen Guard" to "वेबसाइट सुरक्षा, स्क्रीन गार्ड", "Permissions" to "अनुमतियाँ", "Review, grant or revoke" to "देखें, दें या वापस लें",
+    "AI engine & sensitivity" to "AI इंजन और संवेदनशीलता", "Device status" to "डिवाइस की स्थिति", "Coverage and warnings" to "सुरक्षा का दायरा और चेतावनियाँ",
+    "Battery guide" to "बैटरी गाइड", "Keep protection running" to "सुरक्षा चलती रखें", "Privacy center" to "गोपनीयता केंद्र", "Your data and deletion" to "आपका डेटा और हटाना",
+    "Community profile" to "कम्युनिटी प्रोफ़ाइल", "Posts, saved, sign out, delete account" to "पोस्ट, सेव की हुई, साइन आउट, खाता हटाएँ",
+    "Subscription" to "सदस्यता", "App updates" to "ऐप अपडेट", "Check for a new version" to "नया वर्ज़न देखें", "About 17π" to "17π के बारे में",
+    "A light background instead of dark navy" to "गहरे नीले की जगह हल्का बैकग्राउंड", "Main screens in Hindi; some details stay in English" to "मुख्य स्क्रीन हिन्दी में; कुछ बातें अंग्रेज़ी में रहेंगी",
+    "Light theme" to "हल्की थीम", "DNS resolver for allowed websites" to "अनुमति वाली वेबसाइटों के लिए DNS", "Takes effect immediately if website protection is running." to "वेबसाइट सुरक्षा चल रही हो तो तुरंत लागू होता है।",
+    "Update Now" to "अभी अपडेट करें", "Checking for updates…" to "अपडेट देख रहे हैं…", "You have the latest version." to "आपके पास नया वर्ज़न है।",
+    "Check again" to "फिर देखें", "Automatic updates" to "अपने-आप अपडेट", "Allow notifications" to "सूचनाएँ चालू करें", "Manage in Android settings" to "Android सेटिंग्स में बदलें",
+    "Allow in Android settings" to "Android सेटिंग्स में अनुमति दें", "Your data" to "आपका डेटा", "Clear statistics" to "आँकड़े मिटाएँ",
+    "Delete all 17π data" to "17π का सारा डेटा हटाएँ", "Delete all 17π data?" to "17π का सारा डेटा हटाएँ?", "What stays on this phone" to "क्या इसी फ़ोन में रहता है",
+    "What leaves this phone" to "क्या फ़ोन से बाहर जाता है", "What 17π never does" to "17π क्या कभी नहीं करता", "How website protection works" to "वेबसाइट सुरक्षा कैसे काम करती है",
+
+    // protection
+    "Protection" to "सुरक्षा", "Website protection" to "वेबसाइट सुरक्षा", "Block explicit websites" to "अश्लील वेबसाइटें रोकें", "Safe Search" to "सेफ़ सर्च",
+    "Forces Google, Bing and DuckDuckGo into their strict modes" to "Google, Bing और DuckDuckGo को सख़्त मोड में रखता है",
+    "Screen Guard" to "स्क्रीन गार्ड", "Screen Guard (cross-app)" to "स्क्रीन गार्ड (सभी ऐप्स में)", "Analyse the screen" to "स्क्रीन जाँचें",
+    "Apps, Shorts and Reels" to "ऐप्स, शॉर्ट्स और रील्स", "Block YouTube Shorts" to "YouTube शॉर्ट्स रोकें", "Block Instagram Reels" to "Instagram रील्स रोकें",
+    "Normal YouTube videos, search and subscriptions keep working" to "सामान्य YouTube वीडियो, सर्च और सब्सक्रिप्शन चलते रहेंगे",
+    "Posts, stories and messages keep working" to "पोस्ट, स्टोरी और मैसेज चलते रहेंगे", "Turn on in Accessibility settings" to "Accessibility सेटिंग्स में चालू करें",
+    "Time blocking (schedules)" to "समय से रोक (शेड्यूल)", "Time blocking" to "समय से रोक", "Block apps" to "ऐप्स रोकें", "Add schedule" to "शेड्यूल जोड़ें",
+    "Your photos and videos" to "आपकी फ़ोटो और वीडियो", "Media scan" to "मीडिया जाँच", "Choose photos or videos" to "फ़ोटो या वीडियो चुनें",
+    "Accountability buddy" to "जवाबदेही साथी", "Porn protection lock" to "पॉर्न सुरक्षा लॉक", "Lock porn protection" to "पॉर्न सुरक्षा लॉक करें",
+    "Request unlock (24-hour wait)" to "अनलॉक माँगें (24 घंटे इंतज़ार)", "Cancel the unlock request" to "अनलॉक की माँग रद्द करें", "Turn the lock off" to "लॉक हटाएँ",
+    "Keep it locked" to "लॉक रहने दें", "Start Screen Guard" to "स्क्रीन गार्ड शुरू करें", "Set up Private DNS" to "प्राइवेट DNS सेट करें",
+    "Porn websites" to "पॉर्न वेबसाइटें", "Porn images and videos" to "पॉर्न फ़ोटो और वीडियो", "Blocked websites" to "रोकी गई वेबसाइटें",
+    "Always block" to "हमेशा रोकें", "Always allow" to "हमेशा अनुमति", "Block keywords" to "शब्द रोकें", "Add keyword" to "शब्द जोड़ें",
+    "Search apps" to "ऐप खोजें", "Loading apps…" to "ऐप लोड हो रहे हैं…", "Blocked" to "रोके गए", "Apps" to "ऐप्स", "Browsers" to "ब्राउज़र",
+    "Block screen" to "रोक स्क्रीन", "Choose photo" to "फ़ोटो चुनें", "Remove photo" to "फ़ोटो हटाएँ", "Save words" to "शब्द सेव करें",
+    "Send request" to "अनुरोध भेजें", "No buddy yet." to "अभी कोई साथी नहीं।", "People who chose you" to "जिन्होंने आपको चुना", "My buddies (up to 3)" to "मेरे साथी (3 तक)",
+    "Device" to "डिवाइस", "Coverage" to "दायरा", "Battery" to "बैटरी", "Private DNS mode" to "प्राइवेट DNS मोड",
+    "Open Android settings" to "Android सेटिंग्स खोलें", "Agree, open settings" to "सहमत, सेटिंग्स खोलें", "Shorts/Reels blocker" to "शॉर्ट्स/रील्स ब्लॉकर",
+    "Statistics" to "आँकड़े", "By layer" to "परत के हिसाब से",
+)
