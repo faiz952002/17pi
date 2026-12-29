@@ -44,6 +44,7 @@ data class AppSettings(
     /** The porn-protection lock (engine ProtectionLock): on only after the person's explicit consent. */
     val pornLock: Boolean = false,
     val lockReleaseRequestedAt: Long = 0,
+    val lockWaitDays: Int = 1,
     /** Short-video blocking (needs the 17π accessibility service, which the person turns on). */
     val blockShorts: Boolean = false,
     val blockReels: Boolean = false,
@@ -59,7 +60,7 @@ data class AppSettings(
     val blockScreenOn: Boolean = true,
     val blockScreenQuote: String? = null,
 ) {
-    val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt)
+    val lock: com.seventeenpi.engine.ProtectionLock get() = com.seventeenpi.engine.ProtectionLock(pornLock, lockReleaseRequestedAt, lockWaitDays)
 }
 
 /**
@@ -86,6 +87,7 @@ class SettingsRepository(private val context: Context) {
         val allowed = stringSetPreferencesKey("custom_allowed")
         val pornLock = booleanPreferencesKey("porn_lock")
         val lockRelease = androidx.datastore.preferences.core.longPreferencesKey("porn_lock_release_requested_at")
+        val lockWait = androidx.datastore.preferences.core.intPreferencesKey("porn_lock_wait_days")
         val blockShorts = booleanPreferencesKey("block_youtube_shorts")
         val blockReels = booleanPreferencesKey("block_instagram_reels")
         val schedules = stringPreferencesKey("block_schedules")
@@ -118,6 +120,7 @@ class SettingsRepository(private val context: Context) {
         customAllowed = this[Keys.allowed] ?: emptySet(),
         pornLock = this[Keys.pornLock] ?: false,
         lockReleaseRequestedAt = this[Keys.lockRelease] ?: 0,
+        lockWaitDays = this[Keys.lockWait] ?: 1,
         blockShorts = this[Keys.blockShorts] ?: false,
         blockReels = this[Keys.blockReels] ?: false,
         schedules = com.seventeenpi.engine.BlockSchedule.decode(this[Keys.schedules]),
@@ -130,15 +133,26 @@ class SettingsRepository(private val context: Context) {
     )
 
     /** Turns the lock on (after consent); clears any earlier unlock request. */
-    suspend fun lockPornProtection() = context.dataStore.edit { it[Keys.pornLock] = true; it[Keys.lockRelease] = 0L }
-    /** "Request unlock": the 24-hour wait starts now (an earlier request keeps its time). */
+    suspend fun lockPornProtection(waitDays: Int = 1) = context.dataStore.edit {
+        it[Keys.pornLock] = true; it[Keys.lockRelease] = 0L; it[Keys.lockWait] = com.seventeenpi.engine.ProtectionLock.normalizeDays(waitDays)
+    }
+    /** Changes the unlock wait; while locked only a longer wait is accepted. Returns false when refused. */
+    suspend fun setLockWait(days: Int): Boolean {
+        var ok = false
+        context.dataStore.edit {
+            val l = com.seventeenpi.engine.ProtectionLock(it[Keys.pornLock] ?: false, it[Keys.lockRelease] ?: 0L, it[Keys.lockWait] ?: 1).withWait(days)
+            if (l != null) { it[Keys.lockWait] = l.waitDays; ok = true }
+        }
+        return ok
+    }
+    /** "Request unlock": the wait starts now (an earlier request keeps its time). */
     suspend fun requestLockRelease(now: Long = System.currentTimeMillis()) = context.dataStore.edit { if ((it[Keys.lockRelease] ?: 0L) == 0L) it[Keys.lockRelease] = now }
     suspend fun cancelLockRelease() = context.dataStore.edit { it[Keys.lockRelease] = 0L }
     /** Turns the lock off; only when [com.seventeenpi.engine.ProtectionLock.mayTurnOff] allows it. */
     suspend fun unlockPornProtection(now: Long = System.currentTimeMillis()): Boolean {
         var ok = false
         context.dataStore.edit {
-            val lock = com.seventeenpi.engine.ProtectionLock(it[Keys.pornLock] ?: false, it[Keys.lockRelease] ?: 0L)
+            val lock = com.seventeenpi.engine.ProtectionLock(it[Keys.pornLock] ?: false, it[Keys.lockRelease] ?: 0L, it[Keys.lockWait] ?: 1)
             if (lock.mayTurnOff(now, it[Keys.maxSeen] ?: 0L)) { it[Keys.pornLock] = false; it[Keys.lockRelease] = 0L; ok = true }
         }
         return ok
@@ -208,10 +222,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun resetProtectionSettings() = context.dataStore.edit {
         val done = it[Keys.onboarding] ?: false
         // "Delete all data" is not a way around the porn-protection lock: the lock and its wait are kept
-        val lock = it[Keys.pornLock]; val release = it[Keys.lockRelease]; val seen = it[Keys.maxSeen]
+        val lock = it[Keys.pornLock]; val release = it[Keys.lockRelease]; val seen = it[Keys.maxSeen]; val wait = it[Keys.lockWait]
         it.clear()
         it[Keys.onboarding] = done
-        if (lock == true) { it[Keys.pornLock] = true; it[Keys.lockRelease] = release ?: 0L }
+        if (lock == true) { it[Keys.pornLock] = true; it[Keys.lockRelease] = release ?: 0L; if (wait != null) it[Keys.lockWait] = wait }
         if (seen != null) it[Keys.maxSeen] = seen
     }
 }

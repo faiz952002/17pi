@@ -29,7 +29,7 @@ object BuddyAlerts {
         WEBSITE_OFF -> "turned off website protection (website protection band kiya)"
         SCREEN_OFF -> "stopped Screen Guard (Screen Guard band kiya)"
         BLOCKER_OFF -> "turned off the app and Shorts/Reels blocker (blocker band kiya)"
-        UNLOCK_REQUESTED -> "asked to unlock porn protection, it opens in 24 hours (unlock maanga)"
+        UNLOCK_REQUESTED -> "asked to unlock porn protection; it opens after the chosen wait (unlock maanga)"
         LOCK_OFF -> "turned off the porn protection lock (lock hataya)"
         BLOCKED_TRIES -> "tried to open blocked content ${amount ?: 0} times today (aaj ${amount ?: 0} baar blocked cheez kholne ki koshish)"
         else -> "sent an alert"

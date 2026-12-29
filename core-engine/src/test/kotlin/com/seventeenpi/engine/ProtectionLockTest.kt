@@ -43,4 +43,24 @@ class ProtectionLockTest {
         assertEquals("explicit: always a strong blur", BlurStrength.MEDIUM, BlurStrength.of(d(ProtectionLevel.BLUR, 0.6f, 0.2f)))
         assertEquals("revealing only: a light blur", BlurStrength.LOW, BlurStrength.of(d(ProtectionLevel.BLUR, 0.1f, 0.88f)))
     }
+
+    @Test fun longerWaitsTakeLonger() {
+        val d = ProtectionLock.DAY_MS
+        val l = ProtectionLock(locked = true, releaseRequestedAt = 1_000, waitDays = 90)
+        assertEquals(false, l.mayTurnOff(1_000 + 89 * d))
+        assertEquals(true, l.mayTurnOff(1_000 + 90 * d))
+    }
+
+    @Test fun whileLockedTheWaitCanOnlyGrow() {
+        val l = ProtectionLock(locked = true, waitDays = 7)
+        assertEquals(30, l.withWait(30)?.waitDays)
+        assertEquals(null, l.withWait(1))
+        assertEquals(1, ProtectionLock(locked = false, waitDays = 7).withWait(1)?.waitDays)
+    }
+
+    @Test fun oddDaysBecomeTheNextChoice() {
+        assertEquals(7, ProtectionLock.normalizeDays(3))
+        assertEquals(90, ProtectionLock.normalizeDays(500))
+        assertEquals(1, ProtectionLock.normalizeDays(0))
+    }
 }
