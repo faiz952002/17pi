@@ -87,7 +87,7 @@ fun HomeScreen(d: LifeData, schedules: List<BlockSchedule>, alerts: Int, nav: Ho
     Box(Modifier.fillMaxSize().background(PageBg)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Hero(alerts, nav)
-            Column(Modifier.offset(y = (-34).dp).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.offset(y = (-26).dp).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FocusCard(d, nav.focus)
                 PlanCard(d, schedules, nav.plan)
                 ProgressCard(d, nav.progress)
@@ -108,8 +108,9 @@ fun HomeScreen(d: LifeData, schedules: List<BlockSchedule>, alerts: Int, nav: Ho
 private fun Hero(alerts: Int, nav: HomeNav) {
     val hour = LocalTime.now().hour
     val hello = when (hour) { in 5..11 -> "Good Morning!"; in 12..16 -> "Good Afternoon!"; else -> "Good Evening!" }
-    Box(Modifier.fillMaxWidth().aspectRatio(841f / 520f)) {
-        Image(painterResource(R.drawable.home_hero), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+    // tall enough for the greeting and the quote on every phone; the picture is cropped at the left, keeping the monk
+    Box(Modifier.fillMaxWidth().height(330.dp)) {
+        Image(painterResource(R.drawable.home_hero), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0.55f, -1f))
         // gentle light at the left for readable text, and a fade into the page at the bottom
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.White.copy(alpha = 0.28f), 0.55f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.78f to Color.Transparent, 1f to PageBg)))
@@ -134,8 +135,9 @@ private fun Hero(alerts: Int, nav: HomeNav) {
                     if (alerts > 0) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(9.dp).clip(CircleShape).background(Color(0xFFEF4444)))
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Text("$hello 👋", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(16.dp))
+            // text stays on the left (sky side) so it never covers the monk
+            Text("$hello 👋", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(0.62f))
             Text("Focus. Learn. Grow.", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Box(Modifier.padding(top = 3.dp).width(84.dp).height(3.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFFFC83D), Color(0xFFFFC83D).copy(alpha = 0f)))))
             Spacer(Modifier.height(12.dp))
@@ -173,26 +175,26 @@ private fun FocusCard(d: LifeData, onStart: () -> Unit) {
             .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(26.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = 9.dp.toPx()
                 drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, style = Stroke(w))
                 drawArc(Brush.sweepGradient(listOf(Color(0xFF8BF06A), Green, Color(0xFF8BF06A))), -90f, 360f * maxOf(p, 0.02f), false, style = Stroke(w, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${today}m", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("${today}m", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(if (goal > 0) "of ${goal}m goal" else "Focus Goal", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
             }
         }
-        Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(66.dp).background(Color.White.copy(alpha = 0.4f)))
+        Box(Modifier.padding(horizontal = 10.dp).width(1.dp).height(60.dp).background(Color.White.copy(alpha = 0.4f)))
         Column(Modifier.weight(1f)) {
-            Text("Focus Timer", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Focus Timer", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text("Stay focused and avoid distractions", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 17.sp)
         }
         Column(
             Modifier.shadow(8.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF5BE33A), GreenDark))).clickable(role = Role.Button, onClick = onStart)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 13.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(28.dp))
@@ -223,22 +225,21 @@ private fun PlanCard(d: LifeData, schedules: List<BlockSchedule>, onOpen: () -> 
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (task != null || sched != null) {
-                    Spacer(Modifier.width(6.dp))
-                    Text("Today", color = GreenDark, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(CircleShape).background(Color(0xFFDDF5D3)).padding(horizontal = 8.dp, vertical = 2.dp))
-                }
-            }
+            Text(title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Schedule, null, tint = Color(0xFF3B5BDB), modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(time, color = Color(0xFF4B5070), fontSize = 14.sp, maxLines = 1)
+                Text(time, color = Color(0xFF4B5070), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (task != null || sched != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Text("Today", color = GreenDark, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(CircleShape).background(Color(0xFFDDF5D3)).padding(horizontal = 7.dp, vertical = 1.dp))
+                }
             }
         }
-        Row(Modifier.clip(CircleShape).background(Color(0xFFE3F3DC)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("View Plan", color = Color(0xFF1F7A12), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(6.dp))
+        Row(Modifier.clip(CircleShape).background(Color(0xFFE3F3DC)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("View Plan", color = Color(0xFF1F7A12), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color(0xFF1F7A12), modifier = Modifier.size(18.dp))
         }
     }
@@ -262,14 +263,14 @@ private fun ProgressCard(d: LifeData, onOpen: () -> Unit) {
             .clickable(role = Role.Button, onClick = onOpen).padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.TrendingUp, null, tint = Green, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.width(10.dp))
+            Icon(Icons.Rounded.TrendingUp, null, tint = Green, modifier = Modifier.size(34.dp))
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Your Progress", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(if (today == 0) "Nothing recorded yet today" else "You grew ${today}m today", color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp)
+                Text("Your Progress", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (today == 0) "Nothing recorded yet today" else "You grew ${today}m today", color = Color.White.copy(alpha = 0.88f), fontSize = 13.sp, maxLines = 1)
             }
-            Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("View Details", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("View Details", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
             }
         }

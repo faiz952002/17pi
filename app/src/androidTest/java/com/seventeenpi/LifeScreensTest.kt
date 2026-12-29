@@ -94,7 +94,7 @@ class LifeScreensTest {
         rule.onNodeWithText("Finish report").assertExists() // the timed task today comes first
         shot("home")
         rule.onNodeWithText("Start").performClick()
-        rule.onNodeWithText("Financial").performScrollTo().performClick()
+        rule.onNodeWithText("Financial").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.onNodeWithText("Go Premium").performScrollTo().performClick()
         org.junit.Assert.assertEquals(listOf("focus", "cat:money", "premium"), opened)
     }
