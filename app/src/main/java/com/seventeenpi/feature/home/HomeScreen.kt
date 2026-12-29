@@ -230,7 +230,6 @@ private fun PlanCard(d: LifeData, schedules: List<BlockSchedule>, onOpen: () -> 
                 Icon(Icons.Rounded.Schedule, null, tint = Color(0xFF3B5BDB), modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(time, color = Color(0xFF4B5070), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (task != null || sched != null) Text(" · Today", color = GreenDark, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }
         Spacer(Modifier.width(6.dp))
