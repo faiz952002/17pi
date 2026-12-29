@@ -91,6 +91,7 @@ object Routes {
     const val NOTIFICATIONS = "community/notifications"
     const val ADMIN = "community/admin"
     const val COMMUNITY_SEARCH = "community/search"
+    const val COMMUNITY_FEED = "community/feed"
     const val COMMUNITY_PROFILE = "community/me"
     const val COMMUNITY_RULES = "community/rules"
     fun comments(id: Long) = "community/comments/$id"
@@ -194,6 +195,23 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
             }
         }
         composable(Routes.DASHBOARD) {
+            val d by lifeVm.data.collectAsStateWithLifecycle()
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifeVm.refresh() }
+            Tabbed(MainTab.HOME, selectTab) {
+                com.seventeenpi.feature.home.HomeScreen(
+                    d, state.settings.schedules, com.seventeenpi.feature.dashboard.warnings(state),
+                    com.seventeenpi.feature.home.HomeNav(
+                        premium = go(Routes.SUBSCRIPTION), alerts = go(Routes.PROTECTION), focus = go(Routes.PRODUCTIVITY),
+                        plan = { nav.navigate("life/productivity") }, progress = { nav.navigate("life/analytics") },
+                        allCategories = { selectTab(MainTab.DEVELOPMENT) }, category = { k -> nav.navigate("life/$k") },
+                        community = go(Routes.COMMUNITY_FEED),
+                        blockApps = go(Routes.BLOCKED_APPS), blockWebsites = go(Routes.WEBSITES), shorts = go(Routes.ACTIVATION),
+                        blockImages = go(Routes.ACTIVATION), moreTools = go(Routes.PROTECTION),
+                    ),
+                )
+            }
+        }
+        composable(Routes.COMMUNITY_FEED) {
             Tabbed(MainTab.HOME, selectTab) {
                 com.seventeenpi.feature.community.CommunityHomeScreen(
                     community, communityVm,

@@ -83,6 +83,22 @@ class LifeScreensTest {
     @Test fun settings() = page("settings") { Life.settings(sample, vm) {} }.also { rule.onNodeWithText("Daily targets").assertExists() }
     @Test fun emptyStatesRender() = page("analytics_empty") { Life.analytics(LifeData(), null, {}) }.also { rule.onNodeWithText("Growth score: —").assertExists() }
 
+    @Test fun homeScreen() {
+        val opened = mutableListOf<String>()
+        fun n(k: String): () -> Unit = { opened += k }
+        val homeNav = com.seventeenpi.feature.home.HomeNav(n("premium"), n("alerts"), n("focus"), n("plan"), n("progress"), n("all"), { opened += "cat:$it" }, n("community"),
+            n("apps"), n("websites"), n("shorts"), n("images"), n("more"))
+        val sched = listOf(com.seventeenpi.engine.BlockSchedule(1, "Morning Study", 6 * 60, 8 * 60))
+        rule.setContent { SeventeenPiTheme { com.seventeenpi.feature.home.HomeScreen(sample, sched, 1, homeNav) } }
+        rule.onNodeWithText("Focus Timer").assertExists()
+        rule.onNodeWithText("Finish report").assertExists() // the timed task today comes first
+        shot("home")
+        rule.onNodeWithText("Start").performClick()
+        rule.onNodeWithText("Financial").performScrollTo().performClick()
+        rule.onNodeWithText("Go Premium").performScrollTo().performClick()
+        org.junit.Assert.assertEquals(listOf("focus", "cat:money", "premium"), opened)
+    }
+
     @Test fun hindiAndLightTheme() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         com.seventeenpi.ui.components.Appearance.setHindi(ctx, true)
