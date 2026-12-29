@@ -137,7 +137,7 @@ private fun Hero(alerts: Int, nav: HomeNav) {
             }
             Spacer(Modifier.height(16.dp))
             // text stays on the left (sky side) so it never covers the monk
-            Text("$hello 👋", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(0.62f))
+            Text("$hello 👋", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth(0.72f))
             Text("Focus. Learn. Grow.", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Box(Modifier.padding(top = 3.dp).width(84.dp).height(3.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFFFFC83D), Color(0xFFFFC83D).copy(alpha = 0f)))))
             Spacer(Modifier.height(12.dp))
@@ -175,7 +175,7 @@ private fun FocusCard(d: LifeData, onStart: () -> Unit) {
             .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(26.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = 9.dp.toPx()
                 drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, style = Stroke(w))
@@ -188,13 +188,13 @@ private fun FocusCard(d: LifeData, onStart: () -> Unit) {
         }
         Box(Modifier.padding(horizontal = 10.dp).width(1.dp).height(60.dp).background(Color.White.copy(alpha = 0.4f)))
         Column(Modifier.weight(1f)) {
-            Text("Focus Timer", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text("Stay focused and avoid distractions", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 17.sp)
+            Text("Focus Timer", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            Text("Stay focused and avoid distractions", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, lineHeight = 16.sp)
         }
         Column(
             Modifier.shadow(8.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF5BE33A), GreenDark))).clickable(role = Role.Button, onClick = onStart)
-                .padding(horizontal = 13.dp, vertical = 9.dp),
+                .padding(horizontal = 11.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(28.dp))
@@ -229,7 +229,7 @@ private fun PlanCard(d: LifeData, schedules: List<BlockSchedule>, onOpen: () -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Schedule, null, tint = Color(0xFF3B5BDB), modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(time, color = Color(0xFF4B5070), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(time, color = Color(0xFF4B5070), fontSize = 13.sp, maxLines = 1, softWrap = false)
                 if (task != null || sched != null) {
                     Spacer(Modifier.width(6.dp))
                     Text("Today", color = GreenDark, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
