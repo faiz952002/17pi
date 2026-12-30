@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 512">
+<defs>
+<radialGradient id="bg" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#DDF6F4"/><stop offset="1" stop-color="#9FDCDD"/></radialGradient>
+<radialGradient id="h" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#FF7A7A"/><stop offset=".45" stop-color="#F0202A"/><stop offset="1" stop-color="#A60B14"/></radialGradient>
+<radialGradient id="sh"><stop offset="0" stop-color="#1D6E70" stop-opacity=".35"/><stop offset="1" stop-color="#1D6E70" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="600" height="512" fill="url(#bg)"/>
+<ellipse cx="300" cy="452" rx="170" ry="24" fill="url(#sh)"/>
+<path d="M300,432 C210,370 92,290 92,186 C92,118 144,74 204,74 C246,74 280,98 300,134 C320,98 354,74 396,74 C456,74 508,118 508,186 C508,290 390,370 300,432 Z" fill="url(#h)"/>
+<path d="M150,150 C160,116 190,100 222,104" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="16" stroke-linecap="round"/>
+<circle cx="140" cy="182" r="8" fill="#fff" opacity=".6"/>
+<path d="M60,250 H232 L258,200 L290,322 L326,150 L356,280 L376,250 H540" fill="none" stroke="#B30F18" stroke-opacity=".35" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,4)"/>
+<path d="M60,250 H232 L258,200 L290,322 L326,150 L356,280 L376,250 H540" fill="none" stroke="#fff" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

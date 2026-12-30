@@ -22,8 +22,11 @@ licence as the original. The credit is shown under the cards (`PHOTO_CREDITS` in
 | `pd_journal.webp` | A hand writing in a notebook | [Woman writing on a notebook with a pen.jpg](https://commons.wikimedia.org/wiki/File:Woman_writing_on_a_notebook_with_a_pen.jpg) | Kristin Hardwick | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pd_challenges.webp` | A hiker near a mountain summit | [Hiker at the summit of Ryan Mountain (38295653594).jpg](https://commons.wikimedia.org/wiki/File:Hiker_at_the_summit_of_Ryan_Mountain_(38295653594).jpg) | Joshua Tree National Park | Public domain |
 | `pd_analytics.webp` | Hands reviewing charts with a calculator | [Journey-achievement-arms-business-businessman-calculating-1575617.jpg](https://commons.wikimedia.org/wiki/File:Journey-achievement-arms-business-businessman-calculating-1575617.jpg) | asawin | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `home_banner.webp` | Thiksey Monastery, Ladakh (home Premium banner) | [Thiksey Monastery, Ladakh 02.jpg](https://commons.wikimedia.org/wiki/File:Thiksey_Monastery,_Ladakh_02.jpg) | Bernard Gagnon | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 
 How they were found: `tools/photo-candidates.py` (run by `.github/workflows/photo-candidates.yml` on the branch
 `photos-candidates`) searched Commons for photos with free licences only; each photo was then chosen by hand.
 Rules for new photos: real photographs only (no illustrations, 3D renders or AI images), one photo per card and never the
 same one twice, a free licence, WebP under 150 KB, and a row in this table.
+
+Home card pictures `home_money`, `home_career`, `home_health` are our own drawings (sources in `tools/home-art/*.svg`, rendered 600 px wide).

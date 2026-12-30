@@ -35,7 +35,7 @@ android {
         targetSdk = 35
         // versionCodeOverride exists only for the CI update test (install N, then N+1 over it).
         versionCode = (project.findProperty("versionCodeOverride") as String?)?.toInt() ?: 33
-        versionName = "0.11.4"
+        versionName = "0.11.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "FIREBASE_PROJECT_ID", fb("projectId"))
