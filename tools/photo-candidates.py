@@ -6,9 +6,7 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 API = 'https://commons.wikimedia.org/w/api.php'
 UA = {'User-Agent': '17pi-photo-candidates/1.0 (https://github.com/faiz952002/17pi)'}
 TOPICS = {
-    'money2': ['piggy bank coins', 'coins savings jar', 'calculator receipts'],
-    'family2': ['family dinner table home', 'grandmother grandchild', 'father son walking'],
-    'coach2': ['mentoring student', 'tutor student table', 'two women talking cafe'],
+    'monastery': ['Thiksey monastery', 'Diskit monastery prayer flags', 'Hemis monastery Ladakh', 'Ladakh monastery prayer flags'],
 }
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
