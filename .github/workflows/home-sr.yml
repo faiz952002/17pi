@@ -1,0 +1,21 @@
+name: Home pictures super-resolution
+on:
+  push:
+    branches: [home-sr]
+    paths: [src/**, tools/sr.py, .github/workflows/home-sr.yml]
+permissions:
+  contents: write
+jobs:
+  sr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install opencv-contrib-python-headless pillow
+      - run: curl -sSL -o EDSR_x4.pb https://raw.githubusercontent.com/Saafke/EDSR_Tensorflow/master/models/EDSR_x4.pb && ls -la EDSR_x4.pb
+      - run: python tools/sr.py
+      - run: |
+          git config user.name "17pi-bot"; git config user.email "bot@users.noreply.github.com"
+          git add out && git commit -m "Super-resolved home pictures" && git push
