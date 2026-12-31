@@ -107,7 +107,7 @@ fun ProtectionPage(onBack: () -> Unit, lockCard: @Composable ColumnScope.() -> U
                     }
                     // the picture's text is small next to the card: the same proportion on every phone width
                     val d = LocalDensity.current
-                    val k = (0.8f * wide / 392f).coerceIn(0.68f, 0.95f)
+                    val k = (0.92f * wide / 392f).coerceIn(0.82f, 1f)
                     CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * k)) {
                         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                             Header(s, onBack)
