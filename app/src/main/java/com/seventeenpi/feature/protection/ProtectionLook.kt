@@ -244,9 +244,9 @@ fun LockGlassCard(state: ProtectionUiState, vm: ProtectionViewModel, onConsent: 
     LaunchedEffect(lock.releaseRequestedAt) { while (true) { kotlinx.coroutines.delay(30_000); now = System.currentTimeMillis() } }
     Box {
         GlassCard(Modifier.padding(top = 26.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 56.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("PORN PROTECTION LOCK", color = VioletDeep, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false))
-                Box(Modifier.padding(start = 8.dp).weight(0.3f).height(2.dp).background(Violet.copy(alpha = 0.6f)))
+            Row(Modifier.fillMaxWidth().padding(start = 50.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("PORN PROTECTION LOCK", color = VioletDeep, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                Box(Modifier.padding(start = 8.dp).weight(1f).height(2.dp).background(Violet.copy(alpha = 0.6f)))
             }
             val purpleDisc: @Composable (ImageVector) -> Unit = { IconDisc(it, Color.White, Violet) }
             LockRow({ Icon(Icons.Rounded.Lock, null, tint = Violet, modifier = Modifier.size(34.dp)) }, "Lock", if (lock.locked) "On" else "Off") {
