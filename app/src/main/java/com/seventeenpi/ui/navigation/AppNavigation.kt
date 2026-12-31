@@ -183,7 +183,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
                     popUpTo(Routes.SPLASH) { inclusive = true }
                 }
                 if (onboardingDone && openUpdate) nav.navigate(Routes.UPDATE)
-                if (onboardingDone && !openRoute.isNullOrBlank()) runCatching { nav.navigate(openRoute) }
+                if (onboardingDone && openRoute != null && isOpenableRoute(openRoute)) runCatching { nav.navigate(openRoute) }
             }
         }
         composable(Routes.WELCOME) { WelcomeScreen(go(Routes.PERMISSION_EXPLAIN)) }
@@ -358,3 +358,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
         composable(Routes.MEDIA) { MediaScreen(back) }
     }
 }
+
+
+/** MainActivity is started by the launcher and so by any app: only the screens our widget and SOS open may be asked for. */
+internal fun isOpenableRoute(r: String): Boolean =
+    r == Routes.SUPPORT_CHAT || Regex("""life/[a-z]+(:[a-z0-9_-]{1,40})?""").matches(r)
