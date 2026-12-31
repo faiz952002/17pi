@@ -42,6 +42,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -101,10 +104,15 @@ fun ProtectionPage(onBack: () -> Unit, lockCard: @Composable ColumnScope.() -> U
                         Box(Modifier.fillMaxWidth().height(s.px(260f)).align(Alignment.BottomCenter)
                             .background(Brush.verticalGradient(listOf(Color.Transparent, PageBottom))))
                     }
-                    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-                        Header(s, onBack)
-                        Column(Modifier.padding(start = s.px(178f), end = s.px(181f), top = s.px(40f))) { lockCard() }
-                        Footer(s)
+                    // the picture's text is small next to the card: the same proportion on every phone width
+                    val d = LocalDensity.current
+                    val k = (0.8f * maxWidth.value / 392f).coerceIn(0.68f, 0.95f)
+                    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * k)) {
+                        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+                            Header(s, onBack)
+                            Column(Modifier.padding(start = s.px(178f), end = s.px(181f), top = s.px(40f))) { lockCard() }
+                            Footer(s)
+                        }
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -235,8 +243,8 @@ fun LockGlassCard(state: ProtectionUiState, vm: ProtectionViewModel, onConsent: 
     LaunchedEffect(lock.releaseRequestedAt) { while (true) { kotlinx.coroutines.delay(30_000); now = System.currentTimeMillis() } }
     Box {
         GlassCard(Modifier.padding(top = 26.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 70.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("PORN PROTECTION LOCK", color = VioletDeep, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, lineHeight = 17.sp, modifier = Modifier.weight(1f, fill = false))
+            Row(Modifier.fillMaxWidth().padding(start = 56.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("PORN PROTECTION LOCK", color = VioletDeep, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f, fill = false))
                 Box(Modifier.padding(start = 8.dp).weight(0.3f).height(2.dp).background(Violet.copy(alpha = 0.6f)))
             }
             val purpleDisc: @Composable (ImageVector) -> Unit = { IconDisc(it, Color.White, Violet) }
@@ -300,7 +308,7 @@ fun LockGlassCard(state: ProtectionUiState, vm: ProtectionViewModel, onConsent: 
         }
         // the shield badge over the card's corner
         Box(
-            Modifier.offset(x = (-6).dp).size(64.dp).shadow(8.dp, CircleShape).clip(CircleShape)
+            Modifier.offset(x = (-10).dp).size(58.dp).shadow(8.dp, CircleShape).clip(CircleShape)
                 .background(Brush.radialGradient(listOf(Color.White, Color(0xFFF1EAFE)))).border(1.5.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
