@@ -13,7 +13,11 @@ import androidx.core.content.FileProvider
 import com.seventeenpi.BuildConfig
 import com.seventeenpi.engine.update.UpdateManifest
 import com.seventeenpi.engine.update.UpdateRules
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,7 +53,15 @@ class Updater(private val context: Context) {
 
     val enabled: Boolean get() = BuildConfig.UPDATES_ENABLED
 
+    // One download at a time, for the whole app. Before this, "Update Now", the daily check and opening the screen
+    // could each start a download of the same file: they wrote into one file and took turns setting the percent
+    // (3% → 4% → 0% → 1%…), and the file never finished whole. The download also no longer stops when the screen closes.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var running: Deferred<UpdateStatus>? = null
+    private val busy get() = running?.isActive == true
+
     suspend fun check(): UpdateStatus = withContext(Dispatchers.IO) {
+        if (busy) return@withContext _status.value   // a download is on: do not reset what it shows
         if (!enabled) return@withContext UpdateStatus.Failed("Updates are only checked in the released app.").also { _status.value = it }
         _status.value = UpdateStatus.Checking
         val result = runCatching {
@@ -61,7 +73,7 @@ class Updater(private val context: Context) {
         result
     }
 
-    suspend fun download(m: UpdateManifest): UpdateStatus = withContext(Dispatchers.IO) {
+    private suspend fun download(m: UpdateManifest): UpdateStatus = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() } // only one update file is kept
         val file = File(dir, "17pi-${m.versionCode}.apk")
@@ -124,9 +136,14 @@ class Updater(private val context: Context) {
 
     /** Download, verify, then install (used by "Update Now" and by automatic updates). */
     suspend fun downloadAndInstall(m: UpdateManifest): UpdateStatus {
-        val r = download(m)
-        if (r is UpdateStatus.Ready) withContext(Dispatchers.IO) { install(r.file) }
-        return _status.value
+        val job = synchronized(this) {
+            running?.takeIf { it.isActive } ?: scope.async {
+                val r = download(m)
+                if (r is UpdateStatus.Ready) install(r.file)
+                _status.value
+            }.also { running = it }
+        }
+        return job.await()   // a second tap, or the daily check, waits for the same download
     }
 
     /** Settings page where the user allows 17π to install its own updates (asked once). */
