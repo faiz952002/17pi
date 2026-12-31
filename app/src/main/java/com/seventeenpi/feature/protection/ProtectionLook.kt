@@ -96,6 +96,7 @@ fun ProtectionPage(onBack: () -> Unit, lockCard: @Composable ColumnScope.() -> U
     LightPageTheme {
         BoxWithConstraints(Modifier.fillMaxSize().background(PageBottom)) {
             val s = Scale(maxWidth)
+            val wide = maxWidth.value
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth()) {
                     // the picture, as wide as the phone, its own height; it melts into the page colour below
@@ -106,7 +107,7 @@ fun ProtectionPage(onBack: () -> Unit, lockCard: @Composable ColumnScope.() -> U
                     }
                     // the picture's text is small next to the card: the same proportion on every phone width
                     val d = LocalDensity.current
-                    val k = (0.8f * maxWidth.value / 392f).coerceIn(0.68f, 0.95f)
+                    val k = (0.8f * wide / 392f).coerceIn(0.68f, 0.95f)
                     CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * k)) {
                         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                             Header(s, onBack)
