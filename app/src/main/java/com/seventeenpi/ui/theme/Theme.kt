@@ -91,3 +91,12 @@ fun SeventeenPiTheme(@Suppress("UNUSED_PARAMETER") systemDark: Boolean = isSyste
     val light = com.seventeenpi.ui.components.Appearance.light
     MaterialTheme(colorScheme = if (light) LightNeon else Dark, typography = PiTypography, content = content)
 }
+
+/** Light colours with see-through white cards, for pages drawn on a picture (Protection). */
+@Composable
+fun LightPageTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = LightNeon.copy(surface = Color.White.copy(alpha = 0.86f), background = Color(0xFFE7F0EC), onSurface = Color(0xFF17205C), onBackground = Color(0xFF17205C)),
+        typography = PiTypography, content = content,
+    )
+}

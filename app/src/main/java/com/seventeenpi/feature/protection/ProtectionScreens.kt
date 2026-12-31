@@ -64,9 +64,7 @@ fun ActivationScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: 
     val modelReady = state.model is ModelStatus.Ready
     val overlayOk = state.permissions.firstOrNull { it.kind.name == "OVERLAY" }?.granted == true
 
-    PiScaffold("Protection", onBack) {
-        MessageNote(state, vm)
-        LockCard(state, vm, onLockConsent, onPrivateDns)
+    ProtectionPage(onBack, lockCard = { MessageNote(state, vm); LockGlassCard(state, vm, onLockConsent, onPrivateDns) }) {
         SectionLabel("Accountability buddy")
         PiCard {
             Note("A friend gets an alert if you turn off protection or keep trying blocked content. Never which site or app.")
