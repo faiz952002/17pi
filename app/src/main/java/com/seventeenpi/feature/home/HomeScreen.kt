@@ -252,9 +252,14 @@ private fun ProgressCard(d: LifeData, onOpen: () -> Unit) {
     val today = d.minutesByDay(kinds, d.today, d.today)[d.today] ?: 0
     val yesterday = d.minutesByDay(kinds, d.today - 1, d.today - 1)[d.today - 1] ?: 0
     val goal = (d.prefs.focusTarget + d.prefs.learningTarget + d.prefs.wellbeingTarget).coerceAtLeast(1)
-    Column(
+    Box(
         Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1C2A3C), Color(0xFF2E4057)), start = Offset.Zero, end = Offset(900f, 300f)))
+            .background(Brush.linearGradient(listOf(Color(0xFF1C2A3C), Color(0xFF2E4057)), start = Offset.Zero, end = Offset(900f, 300f))),
+    ) {
+    Image(painterResource(R.drawable.home_stupa), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0.6f, 0f))
+    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Color(0xFF1C2A3C).copy(alpha = 0.92f), 0.45f to Color(0xFF1C2A3C).copy(alpha = 0.62f), 1f to Color(0xFF1C2A3C).copy(alpha = 0.35f))))
+    Column(
+        Modifier.fillMaxWidth()
             .clickable(role = Role.Button, onClick = onOpen).padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -281,6 +286,7 @@ private fun ProgressCard(d: LifeData, onOpen: () -> Unit) {
             }
         }
     }
+}
 }
 
 // ───────────────────────── categories, tools, premium ─────────────────────────
@@ -309,30 +315,40 @@ private fun Categories(nav: HomeNav) {
         Cat("career", "Career", R.drawable.home_career, Color(0xFF9CC8FC), Color(0xFF2F6FD6)),
         Cat("goals", "Life Goals", R.drawable.home_goals, Color(0xFFC9C2F2), Color(0xFF6D5BD0)),
     )
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        cats.forEach { c ->
-            Column(
-                Modifier.width(96.dp).shadow(4.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(c.bg)
-                    .clickable(role = Role.Button) { nav.category(c.key) },
-            ) {
-                Image(painterResource(c.photo), null, Modifier.fillMaxWidth().height(82.dp), contentScale = ContentScale.Crop)
-                Box(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 6.dp)) {
-                    Text(c.title, color = Ink, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(end = 14.dp))
-                    Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).size(18.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.arrow, modifier = Modifier.size(15.dp))
+    // five cards fill the width exactly like the design; the community card follows when scrolled
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 8.dp
+        val w = (maxWidth - gap * 4) / 5
+        val h = w * 1.38f
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            cats.forEach { c ->
+                Box(
+                    Modifier.width(w).height(h).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(c.bg.copy(alpha = 0.75f), c.bg)))
+                        .clickable(role = Role.Button) { nav.category(c.key) },
+                ) {
+                    Image(painterResource(c.photo), null, Modifier.fillMaxWidth().height(h * 0.62f), contentScale = ContentScale.Crop)
+                    // the picture melts into the card colour, as in the design
+                    Box(Modifier.fillMaxWidth().height(h * 0.62f).background(Brush.verticalGradient(0.7f to Color.Transparent, 1f to c.bg)))
+                    Text(c.title, color = Ink, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 16.dp))
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 4.dp).size(15.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.arrow, modifier = Modifier.size(13.dp))
                     }
                 }
             }
-        }
-        // the community moved off the home page; it lives here and in Reels
-        Column(
-            Modifier.width(96.dp).height(132.dp).shadow(4.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFFE9D5FF), Color(0xFFC4B5FD)))).clickable(role = Role.Button, onClick = nav.community)
-                .padding(8.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Icon(Icons.Rounded.Groups, null, tint = Color(0xFF6D28D9), modifier = Modifier.size(48.dp).align(Alignment.CenterHorizontally).padding(top = 10.dp))
-            Text("Community", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            // the community moved off the home page; it lives here and in Reels
+            Column(
+                Modifier.width(w).height(h).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFE9D5FF), Color(0xFFC4B5FD)))).clickable(role = Role.Button, onClick = nav.community)
+                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(Icons.Rounded.Groups, null, tint = Color(0xFF6D28D9), modifier = Modifier.size(36.dp).padding(top = 6.dp))
+                Text("Community", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
     }
 }
@@ -369,15 +385,15 @@ private fun PremiumBanner(onClick: () -> Unit) {
         Modifier.fillMaxWidth().padding(bottom = 18.dp).height(76.dp).shadow(6.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
             .background(Brush.horizontalGradient(listOf(Color(0xFF16305E), Color(0xFF1F3F7A)))).clickable(role = Role.Button, onClick = onClick),
     ) {
-        Image(painterResource(R.drawable.home_banner), null, Modifier.width(120.dp).fillMaxHeight(), contentScale = ContentScale.Crop)
+        Image(painterResource(R.drawable.home_banner), null, Modifier.width(110.dp).fillMaxHeight(), contentScale = ContentScale.Crop)
         Box(Modifier.width(140.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF16305E)))))
-        Row(Modifier.fillMaxSize().padding(start = 104.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().padding(start = 92.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Upgrade to Premium", color = Color(0xFFFFC83D), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                Text("Unlock more powerful features", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 1)
+                Text("Upgrade to Premium", color = Color(0xFFFFC83D), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text("Unlock more powerful features", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
             }
             Row(Modifier.clip(CircleShape).background(Color(0xFFFFC83D)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Go Premium", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Go Premium", color = Ink, fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.Bold)
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ink, modifier = Modifier.size(16.dp))
             }
         }

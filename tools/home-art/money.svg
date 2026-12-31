@@ -9,12 +9,13 @@
 </defs>
 <rect width="600" height="512" fill="url(#bg)"/>
 <ellipse cx="300" cy="460" rx="240" ry="34" fill="url(#sh)"/>
-<g transform="translate(205,0)"><use href="#coin" y="420"/><use href="#coin" y="386"/><use href="#coin" y="352"/><use href="#coin" y="318"/><use href="#coin" y="284"/><use href="#coin" y="250"/></g>
-<g transform="translate(395,0)"><use href="#coin" y="430"/><use href="#coin" y="396"/><use href="#coin" y="362"/><use href="#coin" y="328"/><use href="#coin" y="294"/><use href="#coin" y="260"/><use href="#coin" y="226"/><use href="#coin" y="192"/></g>
-<path d="M395,196 C392,160 398,130 404,104" fill="none" stroke="#1F8A35" stroke-width="10" stroke-linecap="round"/>
-<path d="M400,128 C360,128 322,100 312,56 C356,52 396,80 400,128 Z" fill="url(#leaf)"/>
+<g transform="translate(190,0)"><use href="#coin" y="400"/><use href="#coin" y="366"/><use href="#coin" y="332"/><use href="#coin" y="298"/><use href="#coin" y="264"/><use href="#coin" y="230"/></g>
+<g transform="translate(400,0)"><use href="#coin" y="430"/><use href="#coin" y="396"/><use href="#coin" y="362"/><use href="#coin" y="328"/><use href="#coin" y="294"/><use href="#coin" y="260"/><use href="#coin" y="226"/><use href="#coin" y="192"/></g>
+<g transform="translate(300,0)"><use href="#coin" y="448"/><use href="#coin" y="414"/><use href="#coin" y="380"/><use href="#coin" y="346"/></g>
+<path d="M400,196 C397,160 403,130 409,104" fill="none" stroke="#1F8A35" stroke-width="10" stroke-linecap="round"/>
+<path d="M405,128 C365,128 322,100 312,56 C356,52 396,80 400,128 Z" fill="url(#leaf)"/>
 <path d="M400,128 C372,110 346,88 318,62" fill="none" stroke="#1A7A2E" stroke-width="3" opacity=".6"/>
-<path d="M404,110 C430,78 470,62 510,66 C500,108 456,124 404,110 Z" fill="url(#leaf)"/>
+<path d="M409,110 C435,78 470,62 510,66 C500,108 456,124 404,110 Z" fill="url(#leaf)"/>
 <path d="M404,110 C436,96 466,82 504,70" fill="none" stroke="#1A7A2E" stroke-width="3" opacity=".6"/>
 <path d="M330,66 C350,70 370,84 382,102" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
 </svg>
