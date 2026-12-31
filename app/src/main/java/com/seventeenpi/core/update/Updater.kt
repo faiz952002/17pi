@@ -84,11 +84,15 @@ class Updater(private val context: Context) {
                 file.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
                     var done = 0L
+                    var shown = -1
                     while (true) {
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n); digest.update(buf, 0, n); done += n
-                        if (total > 0) _status.value = UpdateStatus.Downloading(m, (100 * done / total).toInt())
+                        // the screen is told only when the whole percent changes (about 100 times), not for every
+                        // 64 KB piece (thousands of times), which made the app lag while downloading
+                        val pct = if (total > 0) (100 * done / total).toInt() else -1
+                        if (pct != shown) { shown = pct; _status.value = UpdateStatus.Downloading(m, pct.coerceAtLeast(0)) }
                     }
                 }
             }
