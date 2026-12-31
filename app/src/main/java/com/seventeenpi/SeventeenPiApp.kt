@@ -16,6 +16,7 @@ class SeventeenPiApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        com.seventeenpi.ui.components.Appearance.load(this)
         container = AppContainer(this)
         Notifications.ensureChannels(this)
         RetentionWorker.schedule(this)

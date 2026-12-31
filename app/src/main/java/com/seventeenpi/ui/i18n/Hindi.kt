@@ -150,7 +150,7 @@ internal val HINDI: Map<String, String> = mapOf(
     "Battery guide" to "बैटरी गाइड", "Keep protection running" to "सुरक्षा चलती रखें", "Privacy center" to "गोपनीयता केंद्र", "Your data and deletion" to "आपका डेटा और हटाना",
     "Community profile" to "कम्युनिटी प्रोफ़ाइल", "Posts, saved, sign out, delete account" to "पोस्ट, सेव की हुई, साइन आउट, खाता हटाएँ",
     "Subscription" to "सदस्यता", "App updates" to "ऐप अपडेट", "Check for a new version" to "नया वर्ज़न देखें", "About 17π" to "17π के बारे में",
-    "A light background instead of dark navy" to "गहरे नीले की जगह हल्का बैकग्राउंड", "Main screens in Hindi; some details stay in English" to "मुख्य स्क्रीन हिन्दी में; कुछ बातें अंग्रेज़ी में रहेंगी",
+    "A light background instead of dark navy" to "गहरे नीले की जगह हल्का बैकग्राउंड", "Whole app in Hindi; course lessons stay in English" to "पूरा ऐप हिन्दी में; कोर्स के पाठ अंग्रेज़ी में रहेंगे",
     "Light theme" to "हल्की थीम", "DNS resolver for allowed websites" to "अनुमति वाली वेबसाइटों के लिए DNS", "Takes effect immediately if website protection is running." to "वेबसाइट सुरक्षा चल रही हो तो तुरंत लागू होता है।",
     "Update Now" to "अभी अपडेट करें", "Checking for updates…" to "अपडेट देख रहे हैं…", "You have the latest version." to "आपके पास नया वर्ज़न है।",
     "Check again" to "फिर देखें", "Automatic updates" to "अपने-आप अपडेट", "Allow notifications" to "सूचनाएँ चालू करें", "Manage in Android settings" to "Android सेटिंग्स में बदलें",

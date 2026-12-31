@@ -176,7 +176,7 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
         PiCard {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             ToggleRow("Light theme", "A light background instead of dark navy", com.seventeenpi.ui.components.Appearance.light) { com.seventeenpi.ui.components.Appearance.setLight(ctx, it) }
-            ToggleRow("हिन्दी (Hindi)", "Main screens in Hindi; some details stay in English", com.seventeenpi.ui.components.Appearance.hindi) { com.seventeenpi.ui.components.Appearance.setHindi(ctx, it) }
+            ToggleRow("हिन्दी (Hindi)", "Whole app in Hindi; course lessons stay in English", com.seventeenpi.ui.components.Appearance.hindi) { com.seventeenpi.ui.components.Appearance.setHindi(ctx, it) }
         }
         SectionLabel("DNS resolver for allowed websites")
         PiCard {

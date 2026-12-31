@@ -106,7 +106,7 @@ class ShortFormGuardService : AccessibilityService() {
         val blocked = blocker.check(pkg, visible, enabled, now) ?: return
         performGlobalAction(GLOBAL_ACTION_BACK)
         com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
-        Toast.makeText(this, "17π: ${blocked.label} blocked", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, com.seventeenpi.ui.i18n.tr("17π: ${blocked.label} blocked"), Toast.LENGTH_SHORT).show()
     }
 
     /** Chosen apps plus, if on, every browser except the allowed one (browser list re-read every 10 minutes). */

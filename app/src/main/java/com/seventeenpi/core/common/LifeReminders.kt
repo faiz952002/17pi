@@ -51,7 +51,7 @@ object LifeReminders {
         ensureChannel(ctx)
         val open = PendingIntent.getActivity(ctx, 9, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(ctx, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(ctx)
-        b.setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true)
+        b.setSmallIcon(R.drawable.ic_notification).setContentTitle(com.seventeenpi.ui.i18n.tr(title)).setContentText(com.seventeenpi.ui.i18n.tr(text)).setContentIntent(open).setAutoCancel(true)
         runCatching { ctx.getSystemService(NotificationManager::class.java).notify(id, b.build()) }
     }
 }

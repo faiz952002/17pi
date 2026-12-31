@@ -115,6 +115,20 @@ class LifeScreensTest {
         }
     }
 
+    @Test fun hindiCoversWholeApp() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        com.seventeenpi.ui.components.Appearance.setHindi(ctx, true)
+        try {
+            val tr = com.seventeenpi.ui.i18n::tr
+            org.junit.Assert.assertEquals("लोकप्रिय श्रेणियाँ", tr("Popular Category"))
+            org.junit.Assert.assertEquals("नेतृत्व की बुनियादी बातें", tr("Leadership basics"))
+            org.junit.Assert.assertEquals("आज आप 25m बढ़े", tr("You grew 25m today"))
+            org.junit.Assert.assertEquals("कदम 2 / 5", tr("Step 2 of 5"))
+            org.junit.Assert.assertEquals("Diligent", tr("Diligent"))   // English vocabulary words stay English
+            org.junit.Assert.assertEquals("some user text", tr("some user text"))
+        } finally { com.seventeenpi.ui.components.Appearance.setHindi(ctx, false) }
+    }
+
     @Test fun journalLockShowsLockedCard() {
         rule.setContent { SeventeenPiTheme { com.seventeenpi.feature.growth.life.LockedJournal(locked = true, onBack = {}) { androidx.compose.material3.Text("SECRET") } } }
         // emulators usually have no screen lock: then the journal opens (cannot lock without one)

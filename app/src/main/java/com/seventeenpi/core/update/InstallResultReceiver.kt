@@ -50,8 +50,8 @@ class InstallResultReceiver : BroadcastReceiver() {
         val pi = PendingIntent.getActivity(context, 4, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, Notifications.CHANNEL_UPDATES) else @Suppress("DEPRECATION") Notification.Builder(context)
         val n = b.setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("17π update is ready")
-            .setContentText("Tap to finish installing. Your data stays.")
+            .setContentTitle(com.seventeenpi.ui.i18n.tr("17π update is ready"))
+            .setContentText(com.seventeenpi.ui.i18n.tr("Tap to finish installing. Your data stays."))
             .setContentIntent(pi).setAutoCancel(true).setColor(0xFF8B5CF6.toInt()).build()
         context.getSystemService(NotificationManager::class.java).notify(UpdateWorker.ID_UPDATE, n)
     }
