@@ -119,7 +119,7 @@ class LifeScreensTest {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         com.seventeenpi.ui.components.Appearance.setHindi(ctx, true)
         try {
-            val tr = com.seventeenpi.ui.i18n::tr
+            val tr: (String) -> String = { com.seventeenpi.ui.i18n.tr(it) }
             org.junit.Assert.assertEquals("लोकप्रिय श्रेणियाँ", tr("Popular Category"))
             org.junit.Assert.assertEquals("नेतृत्व की बुनियादी बातें", tr("Leadership basics"))
             org.junit.Assert.assertEquals("आज आप 25m बढ़े", tr("You grew 25m today"))
