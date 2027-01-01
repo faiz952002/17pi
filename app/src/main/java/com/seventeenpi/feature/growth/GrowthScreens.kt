@@ -210,7 +210,8 @@ const val PHOTO_CREDITS = "Photos from Wikimedia Commons (cropped): header Jugni
     "Goals Wacky1976, CC BY-SA 4.0 · Mind SadahamYathra, CC0 · Productivity Lauren Mancke, CC0 · " +
     "Fitness European Commission (Christophe Licoppe), CC BY 4.0 · Career and Habits Shixart1985, CC BY 2.0 · Finance stevepb, CC0 · " +
     "Relationships Michael Philip Manheim (US National Archives), public domain · Character U.S. Fish and Wildlife Service, public domain · " +
-    "Coach Athulvis, CC BY-SA 4.0 · Journal Kristin Hardwick, CC0 · Challenges Joshua Tree National Park, public domain · Analytics asawin, CC0"
+    "Coach Athulvis, CC BY-SA 4.0 · Journal Kristin Hardwick, CC0 · Challenges Joshua Tree National Park, public domain · Analytics asawin, CC0 · " +
+    "Self Improvement Joseph Chan, CC0 · Communication Valerie Hinojosa, CC BY-SA 2.0 · Spiritual Mark Fischer, CC BY-SA 2.0 · Creativity Jay Mambrasar, CC BY-SA 4.0"
 
 @Composable
 internal fun pdPhoto(name: String): Int {

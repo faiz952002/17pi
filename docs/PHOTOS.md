@@ -22,9 +22,13 @@ licence as the original. The credit is shown under the cards (`PHOTO_CREDITS` in
 | `pd_journal.webp` | A hand writing in a notebook | [Woman writing on a notebook with a pen.jpg](https://commons.wikimedia.org/wiki/File:Woman_writing_on_a_notebook_with_a_pen.jpg) | Kristin Hardwick | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pd_challenges.webp` | A hiker near a mountain summit | [Hiker at the summit of Ryan Mountain (38295653594).jpg](https://commons.wikimedia.org/wiki/File:Hiker_at_the_summit_of_Ryan_Mountain_(38295653594).jpg) | Joshua Tree National Park | Public domain |
 | `pd_analytics.webp` | Hands reviewing charts with a calculator | [Journey-achievement-arms-business-businessman-calculating-1575617.jpg](https://commons.wikimedia.org/wiki/File:Journey-achievement-arms-business-businessman-calculating-1575617.jpg) | asawin | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `pd_self.webp` | Hands holding an open book | [Reading is love, reading is life. (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Reading_is_love,_reading_is_life._(Unsplash).jpg) | Joseph Chan (yulokchan) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `pd_communication.webp` | An audience listening and applauding a speaker | [Rapt speech-listening audience (3004135943).jpg](https://commons.wikimedia.org/wiki/File:Rapt_speech-listening_audience_(3004135943).jpg) | Valerie Hinojosa | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `pd_spiritual.webp` | The Qur'an on a rehal, National Mosque, Abuja | [The Holy Qur'an placed on a Rehal at the Abuja National Mosque.jpg](https://commons.wikimedia.org/wiki/File:The_Holy_Qur%27an_placed_on_a_Rehal_at_the_Abuja_National_Mosque.jpg) | Mark Fischer | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `pd_creativity.webp` | Coloured pencils, a brush and paint pots | [Colored pencils - painting brushes - watercolors - mechanical pencils - colored markers.jpg](https://commons.wikimedia.org/wiki/File:Colored_pencils_-_painting_brushes_-_watercolors_-_mechanical_pencils_-_colored_markers.jpg) | Jay Mambrasar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 
 Each module page also shows its photo across the top: `pd_<name>_wide.webp`, 1440 × 720, cut again from the full-size
-original of the same Commons file (`tools/photos-hd/fetch.py`, run by `.github/workflows/photos-hd.yml`), same author and licence.
+original of the same Commons file (the four added in January 2027 were fetched with their licence data by `tools/photos-pd2` on the `photos-pd2` branch) (`tools/photos-hd/fetch.py`, run by `.github/workflows/photos-hd.yml`), same author and licence.
 
 How they were found: `tools/photo-candidates.py` (run by `.github/workflows/photo-candidates.yml` on the branch
 `photos-candidates`) searched Commons for photos with free licences only; each photo was then chosen by hand.
