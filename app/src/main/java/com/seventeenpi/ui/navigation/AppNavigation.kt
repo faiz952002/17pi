@@ -60,6 +60,7 @@ object Routes {
     const val WEBSITES = "websites"
     const val STATS = "stats"
     const val SCREEN_TIME = "screen_time"
+    const val APP_LIMITS = "app_limits"
     const val DEVICE = "device"
     const val BATTERY = "battery"
     const val PRIVACY = "privacy"
@@ -326,8 +327,11 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
         composable(Routes.PERMISSIONS) { PermissionManagerScreen(state, vm, back) }
         composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS), go(Routes.LOCK_CONSENT), go(Routes.SCHEDULES), go(Routes.BLOCKED_APPS), go(Routes.BUDDY)) }
         composable(Routes.BUDDY) { com.seventeenpi.feature.protection.BuddyScreen(back, go(Routes.COMMUNITY_PROFILE)) }
-        composable(Routes.BLOCKED_APPS) { com.seventeenpi.feature.protection.BlockedAppsScreen(state, vm, back) }
-        composable(Routes.SCREEN_TIME) { com.seventeenpi.feature.protection.apps.ScreenTimeScreen(back) }
+        composable(Routes.BLOCKED_APPS) { com.seventeenpi.feature.protection.BlockedAppsScreen(state, vm, back, go(Routes.APP_LIMITS)) }
+        composable(Routes.SCREEN_TIME) { com.seventeenpi.feature.protection.apps.ScreenTimeScreen(back) { pkg -> nav.navigate(Routes.APP_LIMITS + "?pkg=" + pkg) } }
+        composable(Routes.APP_LIMITS + "?pkg={pkg}", arguments = listOf(androidx.navigation.navArgument("pkg") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null })) { e ->
+            com.seventeenpi.feature.protection.apps.AppLimitsScreen(state, vm, back, e.arguments?.getString("pkg"))
+        }
         composable(Routes.SCHEDULES) { com.seventeenpi.feature.protection.ScheduleScreen(state, vm, back) }
         composable(Routes.LOCK_CONSENT) { com.seventeenpi.feature.protection.LockConsentScreen(state, vm, back, go(Routes.PRIVATE_DNS)) }
         composable(Routes.PRIVATE_DNS) { com.seventeenpi.feature.protection.PrivateDnsScreen(state, vm, back) }

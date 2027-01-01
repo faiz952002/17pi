@@ -1436,6 +1436,21 @@ private fun part7(m: HashMap<String, String>) {
 }
 
 private fun partScreenTime(m: HashMap<String, String>) {
+    m["App limits"] = "ऐप की सीमा"
+    m["Daily app limits"] = "ऐप की रोज़ की सीमा"
+    m["Minutes a day per app, e.g. Instagram 30 min. Then it goes home until midnight."] = "हर ऐप के रोज़ के मिनट, जैसे Instagram 30 मिनट। उसके बाद आधी रात तक होम स्क्रीन पर चली जाती है।"
+    m["Your limits"] = "आपकी सीमाएँ"
+    m["Change"] = "बदलें"
+    m["Remove"] = "हटाएँ"
+    m["Add a limit"] = "सीमा जोड़ें"
+    m["Minutes a day"] = "रोज़ के मिनट"
+    m["Choose an app below."] = "नीचे से कोई ऐप चुनें।"
+    m["When an app has used its minutes today, it goes to the home screen until midnight. Phone, Settings and 17π are never limited."] = "जब कोई ऐप आज के अपने मिनट पूरे कर लेती है, तो वो आधी रात तक होम स्क्रीन पर चली जाती है। फ़ोन, सेटिंग्स और 17π पर कभी सीमा नहीं लगती।"
+    m["Choose"] = "चुनें"
+    m["Chosen"] = "चुना गया"
+    m["Search apps"] = "ऐप्स खोजें"
+    m["Loading apps…"] = "ऐप्स लोड हो रही हैं…"
+    m["Limits need \"Usage access\" so 17π can count each app's minutes today (read on this phone only)."] = "सीमा के लिए \"Usage access\" चाहिए ताकि 17π हर ऐप के आज के मिनट गिन सके (सिर्फ़ इसी फ़ोन पर)।"
     m["Screen time"] = "स्क्रीन टाइम"
     m["How long each app was on screen today and this week."] = "आज और इस हफ़्ते हर ऐप स्क्रीन पर कितनी देर रही।"
     m["Reading your screen time…"] = "आपका स्क्रीन टाइम पढ़ा जा रहा है…"
@@ -1468,6 +1483,11 @@ internal val HINDI_MORE: Map<String, String> by lazy {
 
 /** Texts with numbers or names in them: {0}, {1}… stand for the parts that change. */
 internal val HINDI_TEMPLATES: List<Pair<String, String>> = listOf(
+    "{0} of {1} min used today · limit reached" to "आज {1} में से {0} मिनट इस्तेमाल · सीमा पूरी",
+    "{0} of {1} min used today" to "आज {1} में से {0} मिनट इस्तेमाल",
+    "Limit for {0}" to "{0} की सीमा",
+    "Save: {0} · {1} min a day" to "सेव करें: {0} · रोज़ {1} मिनट",
+    "{0} has used its {1} min for today" to "{0} ने आज के अपने {1} मिनट पूरे कर लिए",
     "{0}% less than yesterday so far. Well done." to "कल से अब तक {0}% कम। शाबाश।",
     "{0}% more than yesterday so far." to "कल से अब तक {0}% ज़्यादा।",
     "  Seen by {0}" to " {0} ने देखा",

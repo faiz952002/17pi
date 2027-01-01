@@ -161,6 +161,7 @@ class ProtectionViewModel(app: Application) : AndroidViewModel(app) {
         say(if (ok) "Photo set for the block screen." else "Could not use that photo.")
     }
     fun setAppBlocked(pkg: String, on: Boolean) = viewModelScope.launch { c.settings.setAppBlocked(pkg, on) }
+    fun setAppLimit(pkg: String, minutes: Int?) = viewModelScope.launch { c.settings.setAppLimit(pkg, minutes) }
     fun saveSchedule(s: com.seventeenpi.engine.BlockSchedule) = viewModelScope.launch { c.settings.saveSchedule(s) }
     fun deleteSchedule(id: Long) = viewModelScope.launch { c.settings.deleteSchedule(id) }
     fun setYouTubeRestricted(on: Boolean) = viewModelScope.launch { c.settings.setYouTubeRestricted(on) }

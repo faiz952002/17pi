@@ -53,6 +53,8 @@ data class AppSettings(
     /** Custom blocklist: keywords in website names, and apps (package names) the person chose. */
     val blockedKeywords: Set<String> = emptySet(),
     val blockedApps: Set<String> = emptySet(),
+    /** Daily minutes per app (engine AppLimits). */
+    val appLimits: Map<String, Int> = emptyMap(),
     /** Block every browser except [allowedBrowser]. */
     val blockOtherBrowsers: Boolean = false,
     val allowedBrowser: String? = null,
@@ -91,6 +93,7 @@ class SettingsRepository(private val context: Context) {
         val blockShorts = booleanPreferencesKey("block_youtube_shorts")
         val blockReels = booleanPreferencesKey("block_instagram_reels")
         val schedules = stringPreferencesKey("block_schedules")
+        val appLimits = stringPreferencesKey("app_limits")
         val keywords = stringSetPreferencesKey("blocked_keywords")
         val apps = stringSetPreferencesKey("blocked_apps")
         val otherBrowsers = booleanPreferencesKey("block_other_browsers")
@@ -126,6 +129,7 @@ class SettingsRepository(private val context: Context) {
         schedules = com.seventeenpi.engine.BlockSchedule.decode(this[Keys.schedules]),
         blockedKeywords = this[Keys.keywords] ?: emptySet(),
         blockedApps = this[Keys.apps] ?: emptySet(),
+        appLimits = com.seventeenpi.engine.AppLimits.decode(this[Keys.appLimits]),
         blockOtherBrowsers = this[Keys.otherBrowsers] ?: false,
         allowedBrowser = this[Keys.allowedBrowser],
         blockScreenOn = this[Keys.blockScreenOn] ?: true,
@@ -178,6 +182,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBlockScreenQuote(q: String?) = context.dataStore.edit {
         val t = q?.trim()?.take(200)
         if (t.isNullOrEmpty()) it.remove(Keys.blockScreenQuote) else it[Keys.blockScreenQuote] = t
+    }
+    /** Sets (minutes) or removes (null) the daily limit of one app. */
+    suspend fun setAppLimit(pkg: String, minutes: Int?) = context.dataStore.edit {
+        val cur = com.seventeenpi.engine.AppLimits.decode(it[Keys.appLimits]).toMutableMap()
+        if (minutes == null) cur.remove(pkg) else cur[pkg] = com.seventeenpi.engine.AppLimits.normalize(minutes)
+        it[Keys.appLimits] = com.seventeenpi.engine.AppLimits.encode(cur)
     }
     suspend fun setAppBlocked(pkg: String, on: Boolean) = context.dataStore.edit {
         val cur = it[Keys.apps] ?: emptySet()

@@ -37,6 +37,10 @@ class ShortFormGuardService : AccessibilityService() {
     @Volatile private var otherBrowsers: Boolean = false
     @Volatile private var blockScreenOn: Boolean = true
     @Volatile private var allowedBrowser: String? = null
+    @Volatile private var limits: Map<String, Int> = emptyMap()
+    private val usedCache = HashMap<String, Pair<Long, Long>>()   // pkg → (used ms today, when read, elapsed clock)
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var front: String? = null
     private var browsersAt = Long.MIN_VALUE / 2
     private var launcher: String? = null
     private var lastLookAt = 0L
@@ -58,6 +62,7 @@ class ShortFormGuardService : AccessibilityService() {
                 otherBrowsers = s.blockOtherBrowsers
                 blockScreenOn = s.blockScreenOn
                 allowedBrowser = s.allowedBrowser
+                limits = s.appLimits
                 browsersAt = Long.MIN_VALUE / 2
                 refreshBlockedApps(SystemClock.elapsedRealtime())
             }
@@ -76,6 +81,20 @@ class ShortFormGuardService : AccessibilityService() {
                 val left = com.seventeenpi.engine.FocusRules.minutesLeft(f.untilMs, System.currentTimeMillis())
                 goHome(now, appLabel(pkg), " is paused for ${f.reason.ifBlank { "focus" }} · $left min left")
                 return
+            }
+        }
+        // daily limits: time used today from Android's usage records; at the limit the app goes home until midnight
+        val cls = e.className?.toString().orEmpty()
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != packageName && pkg != "com.android.systemui" && !cls.startsWith("android.inputmethodservice")) {
+            front = pkg
+            handler.removeCallbacksAndMessages(LIMIT_TOKEN)
+            val limit = limits[pkg]
+            if (limit != null && com.seventeenpi.engine.AppLimits.canLimit(pkg, packageName, launcher)) {
+                val used = usedToday(pkg, now)
+                if (com.seventeenpi.engine.AppLimits.isOver(used, limit)) { goHome(now, appLabel(pkg), " has used its $limit min for today"); return }
+                // check again when the minutes run out while it stays open
+                handler.postAtTime({ if (front == pkg) { usedCache.remove(pkg); onLimitTimer(pkg) } }, LIMIT_TOKEN,
+                    SystemClock.uptimeMillis() + com.seventeenpi.engine.AppLimits.leftMs(used, limit) + 2_000)
             }
         }
         // apps the person blocked: only the package name of the window that opened is used
@@ -107,6 +126,22 @@ class ShortFormGuardService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_BACK)
         com.seventeenpi.core.buddy.BuddyAlerts.blockedTry(this)
         Toast.makeText(this, com.seventeenpi.ui.i18n.tr("17π: ${blocked.label} blocked"), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun usedToday(pkg: String, now: Long): Long {
+        usedCache[pkg]?.let { (ms, at) -> if (now - at < 45_000) return ms + (now - at) }
+        val ms = runCatching { com.seventeenpi.core.common.ScreenTime.day(this, 0).firstOrNull { it.pkg == pkg }?.ms ?: 0L }.getOrDefault(0L)
+        usedCache[pkg] = ms to now
+        return ms
+    }
+
+    private fun onLimitTimer(pkg: String) {
+        val limit = limits[pkg] ?: return
+        val now = SystemClock.elapsedRealtime()
+        val used = usedToday(pkg, now)
+        if (com.seventeenpi.engine.AppLimits.isOver(used, limit)) goHome(now, appLabel(pkg), " has used its $limit min for today")
+        else handler.postAtTime({ if (front == pkg) { usedCache.remove(pkg); onLimitTimer(pkg) } }, LIMIT_TOKEN,
+            SystemClock.uptimeMillis() + com.seventeenpi.engine.AppLimits.leftMs(used, limit) + 2_000)
     }
 
     /** Chosen apps plus, if on, every browser except the allowed one (browser list re-read every 10 minutes). */
@@ -141,6 +176,7 @@ class ShortFormGuardService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         connected.value = false
         scope.cancel()
         super.onDestroy()
@@ -151,6 +187,8 @@ class ShortFormGuardService : AccessibilityService() {
         val isConnected: StateFlow<Boolean> = connected
 
         /** Whether the person has turned this service on in Android's Accessibility settings. */
+        private val LIMIT_TOKEN = Any()
+
         fun isEnabled(ctx: Context): Boolean {
             val me = ComponentName(ctx, ShortFormGuardService::class.java)
             val list = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false

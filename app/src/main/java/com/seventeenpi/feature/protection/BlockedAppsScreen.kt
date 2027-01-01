@@ -27,7 +27,7 @@ private data class AppEntry(val pkg: String, val label: String)
 
 /** Block apps: launchable apps on this phone with a switch each. Phone, Settings, the launcher and 17π cannot be blocked. */
 @Composable
-fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
+fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onLimits: () -> Unit = {}) {
     val ctx = LocalContext.current
     var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
     var query by remember { mutableStateOf("") }
@@ -45,6 +45,10 @@ fun BlockedAppsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack:
     PiScaffold("Block apps", onBack) {
         if (!state.shortGuardOn) PiCard {
             Note("Needs “17π Shorts/Reels blocker” turned on in Accessibility settings (Protection → Apps, Shorts and Reels).", warn = true)
+        }
+        PiCard(onClick = onLimits) {
+            Text("Daily app limits", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+            Note("Minutes a day per app, e.g. Instagram 30 min. Then it goes home until midnight.")
         }
         BlockScreenCard(state, vm)
         BrowserCard(state, vm)
