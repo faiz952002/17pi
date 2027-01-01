@@ -206,14 +206,17 @@ internal fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = this.cl
 fun ProductivityHubScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit, onFocus: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<TaskEntity?>(null) }
+    val ctx0 = LocalContext.current
+    LaunchedEffect(Unit) { settleStrict(ctx0, vm) }
     NeonPage("Productivity", onBack) {
         MessageLine(vm)
-        Tabs(listOf("Today", "Week", "Month", "Pomodoro", "Report"), tab, Neon.Orange) { tab = it }
+        Tabs(listOf("Today", "Week", "Month", "Pomodoro", "Strict focus", "Report"), tab, Neon.Orange) { tab = it }
         when (tab) {
             0 -> DayTasks(d, d.today, vm) { editing = it }
             1 -> { for (day in d.today..d.today + 6) { Small(dayLabel(day, d.today).uppercase()); DayTasks(d, day, vm, compact = true) { editing = it } } }
             2 -> MonthPlanner(d, vm) { editing = it }
             3 -> Pomodoro(vm, onFocus)
+            4 -> StrictFocus(d, vm)
             else -> ProductivityReport(d)
         }
         if (tab < 3) GradientButton("Add a task") { editing = TaskEntity(0, "", 0, d.today, if (tab == 0) d.today else null, null, Recurrence.NONE.name, false, 0, false) }

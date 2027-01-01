@@ -1436,6 +1436,29 @@ private fun part7(m: HashMap<String, String>) {
 }
 
 private fun partScreenTime(m: HashMap<String, String>) {
+    m.putIfAbsent("Strict focus", "सख़्त फ़ोकस")
+    m.putIfAbsent("Strict focus session", "सख़्त फ़ोकस सेशन")
+    m.putIfAbsent("Strict · only allowed apps open", "सख़्त · सिर्फ़ अनुमति वाली ऐप्स खुलेंगी")
+    m.putIfAbsent("Distracting apps paused", "ध्यान भटकाने वाली ऐप्स रुकी हैं")
+    m.putIfAbsent("You can leave this screen: the session keeps going and is saved when it ends.", "आप यह स्क्रीन छोड़ सकते हैं: सेशन चलता रहेगा और खत्म होने पर सेव होगा।")
+    m.putIfAbsent("Stop early…", "पहले रोकें…")
+    m.putIfAbsent("Pick a subject", "विषय चुनें")
+    m.putIfAbsent("Or type your own (e.g. Physics)", "या अपना लिखें (जैसे Physics)")
+    m.putIfAbsent("Length", "समय")
+    m.putIfAbsent("Strict: only allowed apps open, stopping early needs a typed phrase", "सख़्त: सिर्फ़ अनुमति वाली ऐप्स खुलेंगी, पहले रोकने के लिए एक वाक्य लिखना होगा")
+    m.putIfAbsent("Phone, Settings and 17π always open. Needs the 17π blocker on in Accessibility settings (Protection → Apps, Shorts and Reels).", "फ़ोन, सेटिंग्स और 17π हमेशा खुलेंगे। Accessibility सेटिंग्स में 17π ब्लॉकर चालू होना चाहिए (Protection → Apps, Shorts and Reels)।")
+    m.putIfAbsent("This week · by subject", "इस हफ़्ते · विषय के हिसाब से")
+    m.putIfAbsent("No strict sessions yet this week.", "इस हफ़्ते अभी कोई सख़्त सेशन नहीं।")
+    m.putIfAbsent("Stop early?", "पहले रोकें?")
+    m.putIfAbsent("Type here", "यहाँ लिखें")
+    m.putIfAbsent("Keep going", "जारी रखें")
+    m.putIfAbsent("Apps allowed in strict mode", "सख़्त मोड में अनुमति वाली ऐप्स")
+    m.putIfAbsent("Study", "पढ़ाई")
+    m.putIfAbsent("Work", "काम")
+    m.putIfAbsent("Reading", "पढ़ना")
+    m.putIfAbsent("Coding", "कोडिंग")
+    m.putIfAbsent("Exam prep", "परीक्षा की तैयारी")
+    m.putIfAbsent("Writing", "लेखन")
     m["App limits"] = "ऐप की सीमा"
     m["Daily app limits"] = "ऐप की रोज़ की सीमा"
     m["Minutes a day per app, e.g. Instagram 30 min. Then it goes home until midnight."] = "हर ऐप के रोज़ के मिनट, जैसे Instagram 30 मिनट। उसके बाद आधी रात तक होम स्क्रीन पर चली जाती है।"
@@ -1483,6 +1506,9 @@ internal val HINDI_MORE: Map<String, String> by lazy {
 
 /** Texts with numbers or names in them: {0}, {1}… stand for the parts that change. */
 internal val HINDI_TEMPLATES: List<Pair<String, String>> = listOf(
+    "Allowed apps ({0})" to "अनुमति वाली ऐप्स ({0})",
+    "Start {0} min · {1}" to "शुरू करें {0} मिनट · {1}",
+    "To stop, type: {0}" to "रोकने के लिए लिखें: {0}",
     "{0} of {1} min used today · limit reached" to "आज {1} में से {0} मिनट इस्तेमाल · सीमा पूरी",
     "{0} of {1} min used today" to "आज {1} में से {0} मिनट इस्तेमाल",
     "Limit for {0}" to "{0} की सीमा",

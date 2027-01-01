@@ -77,7 +77,7 @@ class ShortFormGuardService : AccessibilityService() {
         // focus mode (Pomodoro / SOS): chosen distracting apps, until it ends by itself
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val f = com.seventeenpi.core.common.FocusMode.load(this)
-            if (com.seventeenpi.engine.FocusRules.isBlocked(pkg, f.untilMs, System.currentTimeMillis(), f.apps, packageName, launcher)) {
+            if (com.seventeenpi.engine.FocusRules.isBlocked(pkg, f.untilMs, System.currentTimeMillis(), f.paused, packageName, launcher)) {
                 val left = com.seventeenpi.engine.FocusRules.minutesLeft(f.untilMs, System.currentTimeMillis())
                 goHome(now, appLabel(pkg), " is paused for ${f.reason.ifBlank { "focus" }} · $left min left")
                 return
