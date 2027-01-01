@@ -42,6 +42,7 @@
 
     <!-- Lists launchable apps for "Block apps" (package visibility, no QUERY_ALL_PACKAGES). -->
     <queries>
+        <package android:name="com.google.android.youtube" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -115,6 +116,14 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=".blockscreen"
+            android:launchMode="singleTask" />
+
+        <activity
+            android:name=".feature.protection.apps.StudySearchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".studysearch"
+            android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask" />
 
         <activity

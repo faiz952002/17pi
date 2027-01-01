@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 /** Saves a finished (or stopped) session to the focus log once. */
 internal fun settleStrict(ctx: android.content.Context, vm: LifeViewModel, early: Boolean = false) {
-    FocusMode.settle(ctx, early)?.let { (label, min) -> if (min > 0) vm.log(ActivityKind.FOCUS, min, label) }
+    FocusMode.settle(ctx, early)?.let { (label, min) -> com.seventeenpi.core.common.FocusSound.stop(); if (min > 0) vm.log(ActivityKind.FOCUS, min, label) }
 }
 
 private fun launchable(ctx: android.content.Context): List<Pair<String, String>> {
@@ -79,6 +79,7 @@ internal fun StrictFocus(d: LifeData, vm: LifeViewModel) {
             Body(s.subject)
             Text("%02d:%02d".format(left / 60, left % 60), color = Neon.Rose, fontSize = 52.sp, fontWeight = FontWeight.Bold)
             Small("You can leave this screen: the session keeps going and is saved when it ends.")
+            FocusSoundPicker(Neon.Rose)
             TextAction(if (s.strict) "Stop early…" else "Stop and save", Neon.Muted) { if (s.strict) asking = true else settleStrict(ctx, vm, early = true) }
         } else {
             Small("Pick a subject")
@@ -92,6 +93,7 @@ internal fun StrictFocus(d: LifeData, vm: LifeViewModel) {
             }
             Tick("Strict: only allowed apps open, stopping early needs a typed phrase", strict) { strict = it }
             if (strict) Row { TextAction("Allowed apps (${allowed?.size ?: 0})") { chooseAllowed = true } }
+            FocusSoundPicker(Neon.Rose)
             Small("Phone, Settings and 17π always open. Needs the 17π blocker on in Accessibility settings (Protection → Apps, Shorts and Reels).")
             GradientButton("Start ${length} min · ${StrictFocus.clean(custom.ifBlank { subject })}") {
                 val list = apps ?: return@GradientButton
@@ -140,3 +142,20 @@ internal fun StrictFocus(d: LifeData, vm: LifeViewModel) {
 @Composable
 private fun androidx.compose.ui.Modifier.androidxScroll(): androidx.compose.ui.Modifier =
     this.heightIn(max = 420.dp).verticalScroll(rememberScrollState())
+
+/** 4. Focus sound picker: made by the app itself, so there is nothing to download or license. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FocusSoundPicker(accent: androidx.compose.ui.graphics.Color = Neon.Cyan) {
+    val ctx = LocalContext.current
+    val playing by com.seventeenpi.core.common.FocusSound.playing.collectAsState()
+    var vol by remember { mutableStateOf(com.seventeenpi.core.common.FocusSound.volume()) }
+    Small("Focus sound")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Pill("Off", playing == null, accent) { com.seventeenpi.core.common.FocusSound.stop() }
+        com.seventeenpi.engine.FocusNoise.Kind.entries.forEach { k ->
+            Pill(k.label, playing == k, accent) { com.seventeenpi.core.common.FocusSound.play(ctx, k) }
+        }
+    }
+    if (playing != null) androidx.compose.material3.Slider(value = vol, onValueChange = { vol = it; com.seventeenpi.core.common.FocusSound.setVolume(it) })
+}

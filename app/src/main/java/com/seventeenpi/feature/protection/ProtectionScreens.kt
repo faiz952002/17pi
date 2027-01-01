@@ -132,7 +132,9 @@ private fun ShortFormCard(state: ProtectionUiState, vm: ProtectionViewModel, onS
     PiCard {
         ToggleRow("Block YouTube Shorts", "Normal YouTube videos, search and subscriptions keep working", state.settings.blockShorts) { vm.setBlockShorts(it) }
         ToggleRow("Block Instagram Reels", "Posts, stories and messages keep working", state.settings.blockReels) { vm.setBlockReels(it) }
-        val wanted = state.settings.blockShorts || state.settings.blockReels || state.settings.blockedApps.isNotEmpty()
+        val studyOn by com.seventeenpi.core.common.StudyMode.on.collectAsState(com.seventeenpi.core.common.StudyMode.isOn(ctx))
+        ToggleRow("YouTube study mode", "YouTube opens only through a study search. Home feed and Shorts stay closed", studyOn) { com.seventeenpi.core.common.StudyMode.set(ctx, it) }
+        val wanted = studyOn || state.settings.blockShorts || state.settings.blockReels || state.settings.blockedApps.isNotEmpty()
         if (state.shortGuardOn) {
             Note(if (wanted) "Blocker is on. Opening Shorts or Reels takes you back at once." else "Blocker is ready. Turn on Shorts or Reels above.")
         } else {

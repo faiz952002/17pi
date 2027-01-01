@@ -45,6 +45,7 @@ class ShortFormGuardService : AccessibilityService() {
     private var launcher: String? = null
     private var lastLookAt = 0L
     private var lastHomeAt = Long.MIN_VALUE / 2
+    private val study = com.seventeenpi.engine.YouTubeStudy.Gate()
 
     override fun onServiceConnected() {
         connected.value = true
@@ -102,8 +103,20 @@ class ShortFormGuardService : AccessibilityService() {
             goHome(now, appLabel(pkg), " is blocked")
             return
         }
+        // YouTube study mode: YouTube opens only through 17π's study search; Shorts stay blocked
+        val studyOn = com.seventeenpi.core.common.StudyMode.isOn(this)
+        if (studyOn && e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val ignore = pkg == "com.android.systemui" || cls.startsWith("android.inputmethodservice") || cls.contains("Toast")
+            val d = study.onWindow(pkg, System.currentTimeMillis(), com.seventeenpi.core.common.StudyMode.passUntil(this), ignore)
+            if (d == com.seventeenpi.engine.YouTubeStudy.Decision.SEND_TO_STUDY && now - lastHomeAt >= 1_500) {
+                lastHomeAt = now
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                StudySearchActivity.show(this)
+                return
+            }
+        }
         if (ShortForm.forPackage(pkg) == null) return
-        if (always.isEmpty() && schedules.none { it.enabled && it.blocksSomething }) return
+        if (!studyOn && always.isEmpty() && schedules.none { it.enabled && it.blocksSomething }) return
         val local = java.time.LocalTime.now()
         val active = ActiveBlocks.at(java.time.LocalDate.now().dayOfWeek.value, local.hour * 60 + local.minute, always, schedules)
         if (pkg in active.apps) {
@@ -112,7 +125,7 @@ class ShortFormGuardService : AccessibilityService() {
             goHome(now, ShortForm.forPackage(pkg)?.label?.substringBefore(' ') ?: appLabel(pkg), until)
             return
         }
-        val enabled = active.shortForms
+        val enabled = if (studyOn) active.shortForms + ShortForm.YOUTUBE_SHORTS else active.shortForms
         val form = ShortForm.forPackage(pkg) ?: return
         if (form !in enabled) return
         // content changes come many times a second while scrolling: look at most every 400 ms

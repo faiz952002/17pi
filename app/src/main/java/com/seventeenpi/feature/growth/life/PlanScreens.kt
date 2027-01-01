@@ -351,6 +351,7 @@ private fun Pomodoro(vm: LifeViewModel, onFocus: () -> Unit) {
             if (running && !onBreak) TextAction("I got distracted (+1)", Neon.Rose) { distractions++ }
         }
         Small("Rounds this session: $rounds · distractions this round: $distractions. Focus minutes are saved when a round ends or you stop.")
+        FocusSoundPicker(Neon.Orange)
         Tick("Pause distracting apps during focus", pauseApps) { pauseApps = it; com.seventeenpi.core.common.FocusMode.setDuringPomodoro(ctx, it) }
         if (pauseApps) Row { TextAction("Choose apps (${com.seventeenpi.core.common.FocusMode.state.value.apps.size})") { chooseApps = true } }
         if (pauseApps) Small("Needs the 17π blocker on in Accessibility settings (Protection → Apps, Shorts and Reels). Phone and Settings always work.")

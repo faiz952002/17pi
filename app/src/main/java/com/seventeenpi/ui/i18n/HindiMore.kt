@@ -1491,6 +1491,29 @@ private fun partScreenTime(m: HashMap<String, String>) {
     m["under 1m"] = "1 मिनट से कम"
 }
 
+/** Focus sounds, YouTube study mode, focus rooms, levels and badges. */
+private fun partRegain(m: HashMap<String, String>) {
+    m["Focus sound"] = "फ़ोकस आवाज़"
+    m["Off"] = "बंद"
+    m["White noise"] = "व्हाइट नॉइज़"
+    m["Pink noise"] = "पिंक नॉइज़"
+    m["Brown noise"] = "ब्राउन नॉइज़"
+    m["Rain"] = "बारिश"
+    m["Ocean waves"] = "समुद्र की लहरें"
+    m["YouTube study mode"] = "YouTube पढ़ाई मोड"
+    m["Home feed and Shorts are closed. Search what you want to learn."] = "होम फ़ीड और शॉर्ट्स बंद हैं। जो सीखना है वह खोजें।"
+    m["e.g. class 10 physics light"] = "जैसे कक्षा 10 भौतिकी प्रकाश"
+    m["Search on YouTube"] = "YouTube पर खोजें"
+    m["You can turn study mode off in 17π → Protection → Apps, Shorts and Reels."] = "पढ़ाई मोड आप 17π → सुरक्षा → ऐप्स, शॉर्ट्स और रील्स में बंद कर सकते हैं।"
+    m["YouTube opens only through a study search. Home feed and Shorts stay closed"] = "YouTube सिर्फ़ पढ़ाई की खोज से खुलेगा। होम फ़ीड और शॉर्ट्स बंद रहेंगे"
+    m["Maths"] = "गणित"
+    m["Physics"] = "भौतिकी"
+    m["Chemistry"] = "रसायन"
+    m["Biology"] = "जीव विज्ञान"
+    m["History"] = "इतिहास"
+    m["Quran"] = "क़ुरआन"
+}
+
 internal val HINDI_MORE: Map<String, String> by lazy {
     val m = HashMap<String, String>(2830)
     part0(m)
@@ -1502,6 +1525,7 @@ internal val HINDI_MORE: Map<String, String> by lazy {
     part6(m)
     part7(m)
     partScreenTime(m)
+    partRegain(m)
     m
 }
 
