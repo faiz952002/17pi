@@ -41,11 +41,14 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                             isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light
                         }
                     }
-                    AppNavigation(
-                        onboardingDone = done,
-                        openUpdate = intent?.getBooleanExtra(com.seventeenpi.core.update.UpdateWorker.EXTRA_OPEN_UPDATE, false) == true,
-                        openRoute = intent?.getStringExtra(EXTRA_ROUTE),
-                    )
+                    val dir = if (com.seventeenpi.ui.components.Appearance.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides dir) {
+                        AppNavigation(
+                            onboardingDone = done,
+                            openUpdate = intent?.getBooleanExtra(com.seventeenpi.core.update.UpdateWorker.EXTRA_OPEN_UPDATE, false) == true,
+                            openRoute = intent?.getStringExtra(EXTRA_ROUTE),
+                        )
+                    }
                 }
             }
         }

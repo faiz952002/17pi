@@ -17,6 +17,12 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.seventeenpi.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -176,7 +182,10 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
         PiCard {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             ToggleRow("Light theme", "A light background instead of dark navy", com.seventeenpi.ui.components.Appearance.light) { com.seventeenpi.ui.components.Appearance.setLight(ctx, it) }
-            ToggleRow("हिन्दी (Hindi)", "Whole app in Hindi; course lessons stay in English", com.seventeenpi.ui.components.Appearance.hindi) { com.seventeenpi.ui.components.Appearance.setHindi(ctx, it) }
+        }
+        SectionLabel("Language / भाषा")
+        PiCard {
+            LanguagePicker()
         }
         SectionLabel("DNS resolver for allowed websites")
         PiCard {
@@ -184,6 +193,25 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
             Note("Takes effect immediately if website protection is running.")
         }
     }
+}
+
+/** The app language: every language in its own script, with its English name. Course lessons stay in English. */
+@Composable
+private fun LanguagePicker() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val A = com.seventeenpi.ui.components.Appearance
+    A.LANGUAGES.forEach { l ->
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().clickable { A.setLanguage(ctx, l.code) }.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.RadioButton(selected = A.lang == l.code, onClick = { A.setLanguage(ctx, l.code) })
+            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            androidx.compose.material3.Text(l.native, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            if (l.native != l.english) androidx.compose.material3.Text(l.english, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Note("Course lessons stay in English.")
 }
 
 /** 14. About. */

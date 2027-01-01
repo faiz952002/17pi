@@ -129,6 +129,38 @@ class LifeScreensTest {
         } finally { com.seventeenpi.ui.components.Appearance.setHindi(ctx, false) }
     }
 
+    @Test fun urduRightToLeft() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        com.seventeenpi.ui.components.Appearance.setLanguage(ctx, "ur")
+        try {
+            rule.setContent {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                    SeventeenPiTheme { DevelopmentContent(GrowthUi(), GrowthNav({}, {}, {}, {}), life = sample) }
+                }
+            }
+            rule.onNodeWithText("ذاتی ترقی").assertExists()
+            shot("hub_urdu")
+        } finally { com.seventeenpi.ui.components.Appearance.setLanguage(ctx, "en") }
+    }
+
+    @Test fun otherLanguagesLoadFromAssets() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val A = com.seventeenpi.ui.components.Appearance
+        try {
+            A.setLanguage(ctx, "ur")
+            val tr: (String) -> String = { com.seventeenpi.ui.i18n.tr(it) }
+            org.junit.Assert.assertTrue(A.rtl)
+            org.junit.Assert.assertEquals("اعداد و شمار", tr("Statistics"))
+            org.junit.Assert.assertEquals("قدم 2 از 5", tr("Step 2 of 5"))
+            org.junit.Assert.assertEquals("some user text", tr("some user text"))
+            for (code in A.LANGUAGES.map { it.code }.filter { it != "en" && it != "hi" }) {
+                val text = ctx.assets.open("i18n/$code.tsv").bufferedReader().use { it.readText() }
+                val d = com.seventeenpi.ui.i18n.Lang.parse(text)
+                org.junit.Assert.assertTrue("$code has too few lines: ${d.exact.size}", d.exact.size > 1500)
+            }
+        } finally { A.setLanguage(ctx, "en") }
+    }
+
     @Test fun journalLockShowsLockedCard() {
         rule.setContent { SeventeenPiTheme { com.seventeenpi.feature.growth.life.LockedJournal(locked = true, onBack = {}) { androidx.compose.material3.Text("SECRET") } } }
         // emulators usually have no screen lock: then the journal opens (cannot lock without one)

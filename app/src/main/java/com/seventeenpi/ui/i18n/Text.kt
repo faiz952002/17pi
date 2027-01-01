@@ -17,8 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import com.seventeenpi.ui.components.Appearance
 
-/** The text in the chosen language: Hindi when chosen and known, otherwise as written. */
-fun tr(text: String): String = if (Appearance.hindi) hindiOf(text) else text
+/** The text in the chosen language when it is known, otherwise as written. */
+fun tr(text: String): String = when (val l = Appearance.lang) { "en" -> text; "hi" -> hindiOf(text); else -> Lang.of(l, text) }
 
 private class Template(val re: Regex, val order: List<Int>, val hindi: String)
 
