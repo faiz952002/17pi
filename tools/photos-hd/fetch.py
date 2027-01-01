@@ -6,6 +6,8 @@ UA = {"User-Agent": "17pi-photos/1.0 (https://github.com/faiz952002/17pi)"}
 out = sys.argv[1]
 for line in open("tools/photos-hd/list.txt"):
     name, file = line.rstrip("\n").split("\t")
+    import os
+    if os.path.exists(f"{out}/{name}_orig.jpg") and name != "pd_challenges": continue
     file = urllib.parse.unquote(file)
     url = "https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/" + urllib.parse.quote(file) + "&width=2400"
     for attempt in range(4):
