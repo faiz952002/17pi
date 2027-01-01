@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -113,10 +114,24 @@ internal fun NeonPage(title: String, onBack: (() -> Unit)?, content: @Composable
                 if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Neon.Text) }
                 Text(title, color = Neon.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
+            PageBanner(title)
             content()
             Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+/** The module's photo across the top of its page (pd_<name>_wide, 1440 x 720, same Commons photos as the hub cards). */
+@Composable
+private fun PageBanner(title: String) {
+    val name = LIFE_CARDS.firstOrNull { it.title == title }?.photo ?: return
+    val res = pdPhoto(name + "_wide")
+    if (res == 0) return
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(res), null,
+        Modifier.fillMaxWidth().aspectRatio(2.2f).clip(RoundedCornerShape(22.dp)),
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+    )
 }
 
 @Composable

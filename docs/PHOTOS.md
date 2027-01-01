@@ -23,6 +23,9 @@ licence as the original. The credit is shown under the cards (`PHOTO_CREDITS` in
 | `pd_challenges.webp` | A hiker near a mountain summit | [Hiker at the summit of Ryan Mountain (38295653594).jpg](https://commons.wikimedia.org/wiki/File:Hiker_at_the_summit_of_Ryan_Mountain_(38295653594).jpg) | Joshua Tree National Park | Public domain |
 | `pd_analytics.webp` | Hands reviewing charts with a calculator | [Journey-achievement-arms-business-businessman-calculating-1575617.jpg](https://commons.wikimedia.org/wiki/File:Journey-achievement-arms-business-businessman-calculating-1575617.jpg) | asawin | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+Each module page also shows its photo across the top: `pd_<name>_wide.webp`, 1440 × 720, cut again from the full-size
+original of the same Commons file (`tools/photos-hd/fetch.py`, run by `.github/workflows/photos-hd.yml`), same author and licence.
+
 How they were found: `tools/photo-candidates.py` (run by `.github/workflows/photo-candidates.yml` on the branch
 `photos-candidates`) searched Commons for photos with free licences only; each photo was then chosen by hand.
 Rules for new photos: real photographs only (no illustrations, 3D renders or AI images), one photo per card and never the
