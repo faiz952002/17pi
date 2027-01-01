@@ -131,6 +131,7 @@ class LifeRepository(private val db: GrowthDatabase) {
 
     // ───── Activity history ─────
     fun activities(from: Long, to: Long) = dao.activitiesBetween(from, to)
+    fun focusMinutesTotal() = dao.focusMinutesTotal()
 
     // ───── Backup: one JSON file the person saves where they choose ─────
     private val _lastBackup = MutableStateFlow<String?>(null)

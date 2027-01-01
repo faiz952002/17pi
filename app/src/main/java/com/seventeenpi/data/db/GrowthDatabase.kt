@@ -204,6 +204,7 @@ interface GrowthDao {
     // ───── v2 ─────
     @Query("SELECT kind, label, day, minutes FROM activity WHERE day BETWEEN :from AND :to ORDER BY startedAt DESC")
     fun activitiesBetween(from: Long, to: Long): Flow<List<ActivityRow>>
+    @Query("SELECT COALESCE(SUM(minutes), 0) FROM activity WHERE kind = 'FOCUS'") fun focusMinutesTotal(): Flow<Long>
     @Query("SELECT * FROM activity ORDER BY startedAt DESC LIMIT :limit") fun recentActivities(limit: Int): Flow<List<ActivityEntity>>
 
     @Query("SELECT * FROM habit WHERE archivedDay IS NULL ORDER BY id") fun habits(): Flow<List<HabitEntity>>

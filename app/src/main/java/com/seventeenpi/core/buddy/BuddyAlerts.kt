@@ -36,6 +36,8 @@ object BuddyAlerts {
     }
 
     fun send(ctx: Context, code: String, amount: Int = 0) {
+        // a protection was turned off: today is not a clean day (asking to unlock or blocked tries are not)
+        if (code == WEBSITE_OFF || code == SCREEN_OFF || code == BLOCKER_OFF || code == LOCK_OFF) com.seventeenpi.core.common.CleanDays.slip(ctx)
         val req = OneTimeWorkRequestBuilder<BuddyAlertWorker>()
             .setInputData(workDataOf("code" to code, "amount" to amount))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

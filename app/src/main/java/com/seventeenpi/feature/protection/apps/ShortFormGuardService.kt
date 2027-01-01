@@ -106,7 +106,7 @@ class ShortFormGuardService : AccessibilityService() {
         // YouTube study mode: YouTube opens only through 17π's study search; Shorts stay blocked
         val studyOn = com.seventeenpi.core.common.StudyMode.isOn(this)
         if (studyOn && e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            val ignore = pkg == "com.android.systemui" || cls.startsWith("android.inputmethodservice") || cls.contains("Toast")
+            val ignore = pkg == "com.android.systemui" || pkg == "com.google.android.gms" || cls.startsWith("android.inputmethodservice") || cls.contains("Toast")
             val d = study.onWindow(pkg, System.currentTimeMillis(), com.seventeenpi.core.common.StudyMode.passUntil(this), ignore)
             if (d == com.seventeenpi.engine.YouTubeStudy.Decision.SEND_TO_STUDY && now - lastHomeAt >= 1_500) {
                 lastHomeAt = now

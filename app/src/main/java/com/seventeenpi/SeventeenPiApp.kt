@@ -20,6 +20,7 @@ class SeventeenPiApp : Application(), Configuration.Provider {
         container = AppContainer(this)
         Notifications.ensureChannels(this)
         RetentionWorker.schedule(this)
+        com.seventeenpi.core.common.CleanDays.startDay(this)   // clean days are counted from the first day this version runs
         com.seventeenpi.core.common.LifeReminders.schedule(this)
         container.appScope.launch { container.settings.touchSubscriptionClock() }
         if (BuildConfig.UPDATES_ENABLED) com.seventeenpi.core.update.UpdateWorker.schedule(this)

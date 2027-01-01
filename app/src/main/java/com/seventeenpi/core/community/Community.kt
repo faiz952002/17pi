@@ -85,6 +85,8 @@ data class StoryGroup(val author: String, val username: String, val displayName:
 data class StoryViewer(val username: String, val displayName: String, val reaction: Reaction?, val viewedAt: Instant)
 
 /** [mine]: I asked them (they get my alerts). Otherwise they asked me (I get theirs). */
+data class FocusPerson(val id: String, val username: String, val displayName: String, val minutes: Int, val me: Boolean)
+data class FocusRoom(val id: Long, val code: String, val name: String, val minutes: Int, val host: String, val startedAt: Long?, val serverNow: Long, val members: List<FocusPerson>, val iAmHost: Boolean)
 data class BuddyLink(val owner: String, val buddy: String, val mine: Boolean, val username: String, val displayName: String, val accepted: Boolean)
 
 data class Notification(
@@ -374,6 +376,45 @@ class Community(private val context: Context, val api: Supabase, private val ana
     suspend fun sendBuddyAlert(code: String, amount: Int) {
         api.rpc("buddy_alert", JSONObject().put("p_code", code).put("p_amount", amount))
     }
+
+    // ───── Focus rooms ─────
+    // Minutes are counted by the server from the room's start time; the app never sends a number of minutes.
+
+    suspend fun createFocusRoom(name: String, minutes: Int): String =
+        api.rpc("focus_room_create", JSONObject().put("p_name", name).put("p_minutes", minutes)).toString().trim('"')
+
+    suspend fun joinFocusRoom(code: String): Long =
+        api.rpc("focus_room_join", JSONObject().put("p_code", code)).toString().trim('"').toLong()
+
+    suspend fun startFocusRoom(room: Long) { api.rpc("focus_room_start", JSONObject().put("p_room", room)) }
+
+    suspend fun leaveFocusRoom(room: Long): Int =
+        api.rpc("focus_room_leave", JSONObject().put("p_room", room))?.toString()?.trim('"')?.toIntOrNull() ?: 0
+
+    suspend fun focusRoom(room: Long): FocusRoom {
+        val o = api.rpc("focus_room_state", JSONObject().put("p_room", room)) as JSONObject
+        val m = o.optJSONArray("members") ?: JSONArray()
+        return FocusRoom(
+            o.getLong("id"), o.getString("code"), o.getString("name"), o.getInt("minutes"), o.getString("host"),
+            o.optString("started_at").takeIf { it.isNotBlank() && it != "null" }?.let(::parseTime),
+            parseTime(o.getString("now")),
+            (0 until m.length()).map { i -> m.getJSONObject(i).let { p -> FocusPerson(p.getString("id"), p.optString("username"), p.optString("display_name"), 0, false) } },
+            o.getString("host") == uid(),
+        )
+    }
+
+    suspend fun myFocusRooms(): List<Triple<Long, String, String>> {
+        val a = api.rpc("focus_my_rooms") as? JSONArray ?: return emptyList()
+        return (0 until a.length()).map { a.getJSONObject(it).let { o -> Triple(o.getLong("id"), o.getString("code"), o.getString("name")) } }
+    }
+
+    /** Last 7 days of room minutes: me and the people I follow. */
+    suspend fun focusLeaderboard(): List<FocusPerson> {
+        val a = api.rpc("focus_leaderboard") as? JSONArray ?: return emptyList()
+        return (0 until a.length()).map { a.getJSONObject(it).let { p -> FocusPerson(p.getString("id"), p.optString("username"), p.optString("display_name"), p.optInt("minutes"), p.optBoolean("me")) } }
+    }
+
+    private fun parseTime(t: String): Long = java.time.OffsetDateTime.parse(t.replace(' ', 'T').let { if (Regex("[+-]\\d\\d$").containsMatchIn(it)) "$it:00" else it }).toInstant().toEpochMilli()
 
     // ───── Support chat ─────
 

@@ -45,7 +45,7 @@ class StudySearchActivity : ComponentActivity() {
         setContent {
             SeventeenPiTheme {
                 var q by remember { mutableStateOf("") }
-                val go = { if (StudyMode.search(this, q)) finish() }
+                val go: () -> Unit = { if (StudyMode.search(this, q)) finish() }
                 Column(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
                     verticalArrangement = Arrangement.Center,

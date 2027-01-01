@@ -626,8 +626,9 @@ jobs:
           psql -q -f server/supabase/test/rls_test.sql 2>&1 | tee out.txt | grep -E "^(PASS|FAIL|TOTAL)"
           psql -q -f server/supabase/test/social_test.sql 2>&1 | tee out2.txt | grep -E "^(PASS|FAIL|TOTAL)"
           psql -q -f server/supabase/test/buddy_test.sql 2>&1 | tee out3.txt | grep -E "^(PASS|FAIL|TOTAL)"
-          grep -q "FAILED 0" out.txt && grep -q "FAILED 0" out2.txt && grep -q "FAILED 0" out3.txt
-          ! grep -q "^FAIL" out.txt out2.txt out3.txt
+          psql -q -f server/supabase/test/focus_test.sql 2>&1 | tee out4.txt | grep -E "^(PASS|FAIL|TOTAL)"
+          grep -q "FAILED 0" out.txt && grep -q "FAILED 0" out2.txt && grep -q "FAILED 0" out3.txt && grep -q "FAILED 0" out4.txt
+          ! grep -q "^FAIL" out.txt out2.txt out3.txt out4.txt
       - name: Upgrade from the first schema version keeps working
         env:
           PGHOST: localhost

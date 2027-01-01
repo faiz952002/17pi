@@ -709,3 +709,147 @@ begin
 end $$;
 revoke execute on function public.support_chat_take() from anon, public;
 grant execute on function public.support_chat_take() to authenticated;
+
+-- ───────────── Focus rooms (Jan 2027) ─────────────
+-- Friends share one timer. Minutes are counted by the server from the room's own start time, never sent by the app,
+-- so the leaderboard shows only minutes someone really sat in a room. Tables are reached only through the functions below.
+create table if not exists public.focus_rooms (
+  id bigint generated always as identity primary key,
+  code text not null unique check (code ~ '^[A-Z2-9]{6}$'),
+  name text not null check (char_length(name) between 1 and 40),
+  host uuid not null references public.profiles (id) on delete cascade,
+  minutes int not null check (minutes between 5 and 120),
+  started_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.focus_room_members (
+  room_id bigint not null references public.focus_rooms (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  credited_start timestamptz,   -- the start whose minutes were already counted for this person
+  primary key (room_id, user_id)
+);
+create index if not exists focus_room_members_user_idx on public.focus_room_members (user_id);
+create table if not exists public.focus_minutes (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null default current_date,
+  minutes int not null default 0 check (minutes between 0 and 1440),
+  primary key (user_id, day)
+);
+alter table public.focus_rooms enable row level security;
+alter table public.focus_room_members enable row level security;
+alter table public.focus_minutes enable row level security;
+revoke all on public.focus_rooms, public.focus_room_members, public.focus_minutes from anon, authenticated;
+
+-- Counts one member's minutes for the room's current run (once per run): time since start, at most the room's length.
+create or replace function public.focus_room_credit_user(p_room bigint, p_user uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare r public.focus_rooms; m public.focus_room_members; n int;
+begin
+  select * into r from public.focus_rooms where id = p_room;
+  select * into m from public.focus_room_members where room_id = p_room and user_id = p_user for update;
+  if r.id is null or m.room_id is null or r.started_at is null then return 0; end if;
+  if m.credited_start is not distinct from r.started_at then return 0; end if;
+  if m.joined_at > r.started_at then return 0; end if;   -- joined after the start: not this run
+  n := least(r.minutes, greatest(0, floor(extract(epoch from (now() - r.started_at)) / 60)::int));
+  update public.focus_room_members set credited_start = r.started_at where room_id = p_room and user_id = p_user;
+  if n > 0 then
+    insert into public.focus_minutes (user_id, day, minutes) values (p_user, current_date, n)
+      on conflict (user_id, day) do update set minutes = least(1440, focus_minutes.minutes + excluded.minutes);
+  end if;
+  return n;
+end $$;
+
+create or replace function public.focus_room_create(p_name text, p_minutes int) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; i int;
+begin
+  if not public.is_active_member() then raise exception 'not allowed'; end if;
+  if (select count(*) from public.focus_rooms where host = auth.uid() and created_at > now() - interval '1 hour') >= 5 then raise exception 'too many rooms, try later'; end if;
+  delete from public.focus_rooms where created_at < now() - interval '1 day';
+  for i in 1..10 loop
+    c := (select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '') from generate_series(1, 6));
+    exit when not exists (select 1 from public.focus_rooms where code = c);
+  end loop;
+  insert into public.focus_rooms (code, name, host, minutes) values (c, left(btrim(p_name), 40), auth.uid(), p_minutes) returning id into i;
+  insert into public.focus_room_members (room_id, user_id) values (i, auth.uid());
+  return c;
+end $$;
+
+create or replace function public.focus_room_join(p_code text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare r public.focus_rooms;
+begin
+  if not public.is_active_member() then raise exception 'not allowed'; end if;
+  select * into r from public.focus_rooms where code = upper(btrim(p_code)) and created_at > now() - interval '1 day';
+  if r.id is null then raise exception 'room not found'; end if;
+  if exists (select 1 from public.blocks where (blocker = r.host and blocked = auth.uid()) or (blocker = auth.uid() and blocked = r.host)) then raise exception 'room not found'; end if;
+  if not exists (select 1 from public.focus_room_members where room_id = r.id and user_id = auth.uid())
+     and (select count(*) from public.focus_room_members where room_id = r.id) >= 20 then raise exception 'room is full'; end if;
+  insert into public.focus_room_members (room_id, user_id) values (r.id, auth.uid()) on conflict do nothing;
+  return r.id;
+end $$;
+
+-- Only the host starts a run. Starting again first counts the last run for everyone in the room.
+create or replace function public.focus_room_start(p_room bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.focus_rooms where id = p_room and host = auth.uid()) then raise exception 'only the host can start'; end if;
+  perform public.focus_room_credit_user(p_room, m.user_id) from public.focus_room_members m where m.room_id = p_room;
+  update public.focus_rooms set started_at = now() where id = p_room;
+end $$;
+
+create or replace function public.focus_room_leave(p_room bigint) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  n := public.focus_room_credit_user(p_room, auth.uid());
+  delete from public.focus_room_members where room_id = p_room and user_id = auth.uid();
+  delete from public.focus_rooms r where r.id = p_room and not exists (select 1 from public.focus_room_members where room_id = p_room);
+  -- the host left: the earliest member becomes host
+  update public.focus_rooms set host = (select user_id from public.focus_room_members where room_id = p_room order by joined_at limit 1)
+    where id = p_room and host = auth.uid();
+  return n;
+end $$;
+
+-- Room, members and the server clock (so every phone shows the same timer). Counts the caller's minutes once a run ends.
+create or replace function public.focus_room_state(p_room bigint) returns json
+language plpgsql security definer set search_path = public as $$
+declare r public.focus_rooms;
+begin
+  if not exists (select 1 from public.focus_room_members where room_id = p_room and user_id = auth.uid()) then raise exception 'not in this room'; end if;
+  select * into r from public.focus_rooms where id = p_room;
+  if r.started_at is not null and now() >= r.started_at + make_interval(mins => r.minutes) then perform public.focus_room_credit_user(p_room, auth.uid()); end if;
+  return json_build_object(
+    'id', r.id, 'code', r.code, 'name', r.name, 'minutes', r.minutes, 'host', r.host,
+    'started_at', r.started_at, 'now', now(),
+    'members', (select coalesce(json_agg(json_build_object('id', p.id, 'username', p.username, 'display_name', p.display_name) order by m.joined_at), '[]'::json)
+                from public.focus_room_members m join public.profiles p on p.id = m.user_id where m.room_id = p_room));
+end $$;
+
+create or replace function public.focus_my_rooms() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', r.id, 'code', r.code, 'name', r.name, 'minutes', r.minutes) order by r.created_at desc), '[]'::json)
+  from public.focus_rooms r join public.focus_room_members m on m.room_id = r.id
+  where m.user_id = auth.uid() and r.created_at > now() - interval '1 day'
+$$;
+
+-- Last 7 days of real room minutes: you and the people you follow.
+create or replace function public.focus_leaderboard() returns json
+language sql stable security definer set search_path = public as $$
+  with people as (
+    select auth.uid() as id union select followee from public.follows where follower = auth.uid()
+  ), totals as (
+    select p.id, coalesce(sum(f.minutes), 0)::int as minutes
+    from people p left join public.focus_minutes f on f.user_id = p.id and f.day > current_date - 7
+    group by p.id
+  )
+  select coalesce(json_agg(json_build_object('id', t.id, 'username', pr.username, 'display_name', pr.display_name, 'minutes', t.minutes, 'me', t.id = auth.uid())
+                  order by t.minutes desc, pr.username), '[]'::json)
+  from (select * from totals order by minutes desc limit 30) t join public.profiles pr on pr.id = t.id and not pr.suspended
+$$;
+
+revoke execute on function public.focus_room_credit_user(bigint, uuid), public.focus_room_create(text, int), public.focus_room_join(text),
+  public.focus_room_start(bigint), public.focus_room_leave(bigint), public.focus_room_state(bigint), public.focus_my_rooms(), public.focus_leaderboard() from anon, public;
+grant execute on function public.focus_room_create(text, int), public.focus_room_join(text),
+  public.focus_room_start(bigint), public.focus_room_leave(bigint), public.focus_room_state(bigint), public.focus_my_rooms(), public.focus_leaderboard() to authenticated;
