@@ -1436,6 +1436,7 @@ private fun part7(m: HashMap<String, String>) {
 }
 
 private fun partScreenTime(m: HashMap<String, String>) {
+    m.putIfAbsent("BY LAYER", "परत के हिसाब से")
     m.putIfAbsent("Strict focus", "सख़्त फ़ोकस")
     m.putIfAbsent("Strict focus session", "सख़्त फ़ोकस सेशन")
     m.putIfAbsent("Strict · only allowed apps open", "सख़्त · सिर्फ़ अनुमति वाली ऐप्स खुलेंगी")

@@ -283,43 +283,7 @@ private fun DomainRow(domain: String, onRemove: () -> Unit) {
 /** 9. Protection statistics. */
 @Composable
 fun StatisticsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onScreenTime: () -> Unit = {}) {
-    val t = state.totals
-    PiScaffold("Statistics", onBack) {
-        MessageNote(state, vm)
-        PiCard(onClick = onScreenTime) {
-            Text("Screen time", style = MaterialTheme.typography.titleMedium)
-            Text("How long each app was on screen today and this week.", style = MaterialTheme.typography.bodyMedium)
-        }
-        PiCard {
-            Row(Modifier.fillMaxWidth()) {
-                BigNumber(t.blocked.toString(), "Blocked", Modifier.weight(1f))
-                BigNumber(t.blurred.toString(), "Blurred", Modifier.weight(1f))
-                BigNumber(state.today.toString(), "Today", Modifier.weight(1f))
-            }
-        }
-        SectionLabel("By layer")
-        PiCard {
-            val max = maxOf(1, t.websitesBlocked, t.mediaBlocked + t.mediaBlurred, t.screenBlocked + t.screenBlurred)
-            StatBar("Websites blocked", t.websitesBlocked, max)
-            StatBar("Media blocked", t.mediaBlocked, max)
-            StatBar("Media blurred", t.mediaBlurred, max)
-            StatBar("Screen Guard blocked", t.screenBlocked, max)
-            StatBar("Screen Guard blurred", t.screenBlurred, max)
-        }
-        Note("Only the time, layer and level of each action are stored — no images, file names or website names. Entries older than 90 days are deleted automatically.")
-        SecondaryButton("Clear statistics") { vm.clearStatistics() }
-    }
-}
-
-@Composable
-private fun StatBar(label: String, value: Int, max: Int) {
-    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text(value.toString(), style = MaterialTheme.typography.titleMedium)
-        }
-        LinearProgressIndicator(progress = { value / max.toFloat() }, modifier = Modifier.fillMaxWidth())
-    }
+    StatisticsPage(state.totals, state.today, onBack, { vm.clearStatistics() }, onScreenTime) { MessageNote(state, vm) }
 }
 
 /** 10. Device status — live state and honest coverage indicators. */
