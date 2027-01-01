@@ -1,0 +1,18 @@
+name: Photo candidates
+on:
+  push:
+    branches: [photos-pd2]
+    paths: [tools/photo-candidates.py, .github/workflows/photo-candidates.yml]
+permissions:
+  contents: write
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tools/photo-candidates.py tools/photo-candidates-out
+      - run: |
+          git config user.name "photos-bot"; git config user.email "photos-bot@users.noreply.github.com"
+          git add tools/photo-candidates-out && git commit -m "Photo candidates [skip ci]" && git push

@@ -6,11 +6,10 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 API = 'https://commons.wikimedia.org/w/api.php'
 UA = {'User-Agent': '17pi-photo-candidates/1.0 (https://github.com/faiz952002/17pi)'}
 TOPICS = {
-    'learn': ['student studying laptop books desk', 'student studying', 'studying library', 'student reading books table'],
-    'goals': ['archery target arrows', 'dart bullseye'],
-    'mind': ['meditation outdoors nature', 'meditating', 'zen stones water'],
-    'productivity': ['laptop coffee notebook desk', 'laptop coffee', 'home office desk laptop'],
-    'header': ['mosque sunset minarets', 'mosque sunset', 'mosque dusk'],
+    'self': ['man reading book sunrise', 'person reading book park', 'woman reading book bench'],
+    'communication': ['public speaking podium speaker audience', 'presentation speaker audience', 'two people talking conversation cafe'],
+    'spiritual': ['Quran open book rehal', 'Quran reading', 'mosque interior prayer hall'],
+    'creativity': ['paint brushes palette colors', 'artist painting canvas', 'watercolor paints brushes'],
 }
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
@@ -28,7 +27,7 @@ for topic, queries in TOPICS.items():
     k = 0
     for q in queries:
         d = get({'action': 'query', 'generator': 'search', 'gsrnamespace': 6, 'gsrsearch': f'{q} filetype:bitmap', 'gsrlimit': 40,
-                 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size|mime', 'iiurlwidth': 1280})
+                 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size|mime', 'iiurlwidth': 2000})
         pages = sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0))
         print(q, 'results', len(pages), [((p.get('imageinfo') or [{}])[0].get('extmetadata', {}).get('LicenseShortName', {}).get('value'), (p.get('imageinfo') or [{}])[0].get('mime'), (p.get('imageinfo') or [{}])[0].get('width')) for p in pages[:4]], (d.get('error') or ''))
         for p in pages:
