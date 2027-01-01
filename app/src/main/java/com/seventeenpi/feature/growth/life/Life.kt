@@ -23,5 +23,6 @@ object Life {
     @Composable fun journal(d: LifeData, vm: LifeViewModel, back: () -> Unit) = JournalScreen(d, vm, back)
     @Composable fun challenges(d: LifeData, vm: LifeViewModel, back: () -> Unit) = ChallengesScreen(d, vm, back)
     @Composable fun analytics(d: LifeData, goalPercent: Int?, back: () -> Unit) = AnalyticsScreen(d, goalPercent, back)
+    @Composable fun area(key: String, d: LifeData, back: () -> Unit, lesson: (String) -> Unit, journal: () -> Unit) = DevAreaScreen(key, d, back, lesson, journal)
     @Composable fun settings(d: LifeData, vm: LifeViewModel, back: () -> Unit) = LifeSettingsScreen(d, vm, back)
 }

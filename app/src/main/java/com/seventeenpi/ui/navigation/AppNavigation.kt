@@ -291,6 +291,7 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
                 page == "challenges" -> L.challenges(d, lifeVm, back)
                 page == "analytics" -> L.analytics(d, g.week.goals.completionPercent, back)
                 page == "settings" -> L.settings(d, lifeVm, back)
+                page in setOf("self", "communication", "spiritual", "creativity") -> L.area(page, d, back, lesson, open("journal"))
                 else -> L.lesson("", back)
             }
         }

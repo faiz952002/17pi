@@ -47,6 +47,10 @@ import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -221,20 +225,24 @@ fun DevelopmentScreen(vm: GrowthViewModel, nav: GrowthNav, onBack: (() -> Unit)?
     DevelopmentContent(s, nav, onBack, life)
 }
 
-/** The 14 modules on the hub: key, photo, icon, title, line, two colours. */
+/** The 18 modules on the hub: key, photo, icon, title, line, two colours. */
 data class LifeCard(val key: String, val photo: String, val icon: ImageVector, val title: String, val line: String, val c1: Color, val c2: Color)
 
 val LIFE_CARDS = listOf(
+    LifeCard("self", "pd_self", Icons.Rounded.SelfImprovement, "Self Improvement", "Know yourself, small daily wins, discipline", Color(0xFF0F766E), Color(0xFF2DD4BF)),
     LifeCard("mind", "pd_mind", Icons.Rounded.Spa, "Mind Development", "Meditation, breathing, focus, mood and memory", Color(0xFF047857), Color(0xFF14B8A6)),
     LifeCard("fitness", "pd_fitness", Icons.Rounded.FitnessCenter, "Health & Fitness", "Workouts, walks, water and sleep", Color(0xFFBE123C), Color(0xFFFB7185)),
     LifeCard("learning", "pd_learn", Icons.Rounded.AutoStories, "Knowledge & Learning", "Courses, reading, words and daily quiz", Color(0xFF1D4ED8), Color(0xFF0EA5E9)),
     LifeCard("career", "pd_career", Icons.Rounded.Work, "Career & Skills", "Roadmaps, interviews, speaking, writing", Color(0xFF1E3A8A), Color(0xFF6366F1)),
+    LifeCard("communication", "pd_communication", Icons.Rounded.RecordVoiceOver, "Communication Skills", "Speak clearly, listen well, present with confidence", Color(0xFF0369A1), Color(0xFF38BDF8)),
     LifeCard("productivity", "pd_productivity", Icons.Rounded.BarChart, "Productivity", "Planner, to-dos, Pomodoro and reports", Color(0xFFC2410C), Color(0xFFF59E0B)),
     LifeCard("habits", "pd_habits", Icons.Rounded.TaskAlt, "Habit Tracker", "Build good habits, reduce bad ones", Color(0xFF15803D), Color(0xFF4ADE80)),
     LifeCard("goals", "pd_goals", Icons.Rounded.TrackChanges, "Life Goals", "Vision, goals, steps and deadlines", Color(0xFF6D28D9), Color(0xFFC026D3)),
     LifeCard("money", "pd_finance", Icons.Rounded.Savings, "Financial Growth", "Expenses, budget, savings and lessons", Color(0xFF065F46), Color(0xFF10B981)),
     LifeCard("relationships", "pd_relationships", Icons.Rounded.Groups, "Relationships", "Family, listening and communication", Color(0xFFBE185D), Color(0xFFF472B6)),
     LifeCard("character", "pd_character", Icons.Rounded.VolunteerActivism, "Character Development", "Kindness, patience, honesty and respect", Color(0xFF9D174D), Color(0xFFF59E0B)),
+    LifeCard("spiritual", "pd_spiritual", Icons.Rounded.Favorite, "Spiritual Development", "Gratitude, patience, honesty and good character", Color(0xFF14532D), Color(0xFF86EFAC)),
+    LifeCard("creativity", "pd_creativity", Icons.Rounded.Palette, "Creativity & Mindset", "Growth mindset, new ideas, curiosity", Color(0xFF9333EA), Color(0xFFF472B6)),
     LifeCard("coach", "pd_coach", Icons.Rounded.Psychology, "AI Life Coach", "Plans and weekly reviews from your data", Color(0xFF4C1D95), Color(0xFF8B5CF6)),
     LifeCard("journal", "pd_journal", Icons.Rounded.EditNote, "Daily Journal", "Learned, achieved, grateful — private", Color(0xFF7C2D12), Color(0xFFEA580C)),
     LifeCard("challenges", "pd_challenges", Icons.Rounded.EmojiEvents, "Challenges & Achievements", "7, 21 and 30-day challenges, badges", Color(0xFFA16207), Color(0xFFFBBF24)),
@@ -259,6 +267,7 @@ fun DevelopmentContent(s: GrowthUi, nav: GrowthNav, onBack: (() -> Unit)? = null
             }
             Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TodayCard(s, life, nav)
+                com.seventeenpi.feature.growth.life.ForYouCard(life) { nav.open(it) }
                 WeekCard(s)
                 LIFE_CARDS.forEach { c -> PhotoCard(c.photo, c.icon, c.title, c.line, c.c1, c.c2) { nav.open(c.key) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {

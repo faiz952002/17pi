@@ -31,17 +31,6 @@ import com.seventeenpi.feature.growth.NeonPage
 import com.seventeenpi.ui.components.GradientButton
 import com.seventeenpi.ui.components.Neon
 
-@Composable
-fun LessonScreen(key: String, onBack: () -> Unit) {
-    val l = LifeContent.lessons.firstOrNull { it.key == key }
-    NeonPage(l?.title ?: "Lesson", onBack) {
-        if (l == null) { Body("This lesson was not found."); return@NeonPage }
-        Card(Neon.Purple) { l.points.forEachIndexed { i, p -> Body("${i + 1}. $p") } }
-        Card(Neon.Gold) { H("Try this"); Body(l.practice) }
-        if (l.area == "Money") Small("Education only, not financial advice.")
-    }
-}
-
 // ───────────────────────── Knowledge & Learning ─────────────────────────
 
 @Composable
@@ -141,7 +130,7 @@ private fun DailyQuiz(d: LifeData) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuizOptions(options: List<String>, right: Int, picked: Int?, onPick: (Int) -> Unit) {
+internal fun QuizOptions(options: List<String>, right: Int, picked: Int?, onPick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEachIndexed { k, o ->
             val color = when { picked == null -> Neon.Blue; k == right -> Neon.Green; k == picked -> Neon.Rose; else -> Neon.Muted }
@@ -355,7 +344,7 @@ fun LifeSettingsScreen(d: LifeData, vm: LifeViewModel, onBack: () -> Unit) {
             TextAction("Save name") { vm.updatePrefs { it.copy(name = name) }; vm.say("Saved") }
             Small("Interests")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Fitness", "Mindfulness", "Learning", "Career", "Money", "Relationships", "Character", "Productivity", "Reading", "Language").forEach { i ->
+                listOf("Self Improvement", "Fitness", "Mindfulness", "Learning", "Career", "Money", "Communication", "Relationships", "Character", "Spirituality", "Creativity", "Productivity", "Reading", "Language").forEach { i ->
                     Pill(i, i in p.interests) { vm.updatePrefs { it.copy(interests = if (i in it.interests) it.interests - i else it.interests + i) } }
                 }
             }
