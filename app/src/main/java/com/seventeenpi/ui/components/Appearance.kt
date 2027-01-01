@@ -14,6 +14,7 @@ object Appearance {
         Language("en", "English", "English"),
         Language("hi", "हिन्दी", "Hindi"),
         Language("ur", "اردو", "Urdu", rtl = true),
+        Language("bn", "বাংলা", "Bangla"),
     )
 
     var light by mutableStateOf(false)
