@@ -141,7 +141,7 @@ private fun Header(s: S, onBack: () -> Unit) {
                 }
         }
         Spacer(Modifier.width(s.px(24f)))
-        Text("Statistics", color = SNavy, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text("Statistics", color = SNavy, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -225,7 +225,7 @@ private fun LayerHeading(s: S) {
             layer(h * 0.5f, listOf(Color(0xFFFFA24D), Color(0xFFF06A1A))); layer(h * 0.3f, listOf(Color(0xFFFFC04D), Color(0xFFF58A1A))); layer(h * 0.04f, listOf(Color(0xFF4FA0FF), Color(0xFF1749C9)))
         }
         Spacer(Modifier.width(s.px(26f)))
-        Text("BY LAYER", color = SNavy, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text("BY LAYER", color = SNavy, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Box(Modifier.padding(start = 12.dp).weight(1f).height(1.5.dp).background(Color(0xFF7D95D6)))
     }
 }
@@ -234,7 +234,7 @@ private fun LayerHeading(s: S) {
 private fun LayerRow(s: S, icon: @Composable () -> Unit, label: String, value: Int?, onClick: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(50)
     Row(
-        Modifier.fillMaxWidth().height(s.px(84f).coerceAtLeast(52.dp)).shadow(5.dp, shape, ambientColor = Color(0x222A4BA0), spotColor = Color(0x222A4BA0)).clip(shape)
+        Modifier.fillMaxWidth().height(s.px(84f).coerceAtLeast(46.dp)).shadow(5.dp, shape, ambientColor = Color(0x222A4BA0), spotColor = Color(0x222A4BA0)).clip(shape)
             .background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFFEDF2FD).copy(alpha = 0.85f)))).border(1.2.dp, Color.White, shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(start = s.px(50f), end = s.px(24f)),
@@ -242,7 +242,7 @@ private fun LayerRow(s: S, icon: @Composable () -> Unit, label: String, value: I
     ) {
         Box(Modifier.width(s.px(84f)), contentAlignment = Alignment.CenterStart) { icon() }
         Spacer(Modifier.width(s.px(48f)))
-        Text(label, color = SNavy, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(label, color = SNavy, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (value != null) Box(
             Modifier.size(s.px(66f).coerceAtLeast(36.dp)).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White),
             contentAlignment = Alignment.Center,
