@@ -20,6 +20,9 @@ object Appearance {
         Language("kn", "ಕನ್ನಡ", "Kannada"),
         Language("mr", "मराठी", "Marathi"),
         Language("gu", "ગુજરાતી", "Gujarati"),
+        Language("ml", "മലയാളം", "Malayalam"),
+        Language("pa", "ਪੰਜਾਬੀ", "Punjabi"),
+        Language("or", "ଓଡ଼ିଆ", "Odia"),
     )
 
     var light by mutableStateOf(false)
