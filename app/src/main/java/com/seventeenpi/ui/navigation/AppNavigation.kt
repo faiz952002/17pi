@@ -59,6 +59,7 @@ object Routes {
     const val AI = "ai"
     const val WEBSITES = "websites"
     const val STATS = "stats"
+    const val SCREEN_TIME = "screen_time"
     const val DEVICE = "device"
     const val BATTERY = "battery"
     const val PRIVACY = "privacy"
@@ -326,12 +327,13 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
         composable(Routes.ACTIVATION) { ActivationScreen(state, vm, back, go(Routes.PERMISSIONS), go(Routes.VPN_PRIVACY), go(Routes.PRIVATE_DNS), go(Routes.LOCK_CONSENT), go(Routes.SCHEDULES), go(Routes.BLOCKED_APPS), go(Routes.BUDDY)) }
         composable(Routes.BUDDY) { com.seventeenpi.feature.protection.BuddyScreen(back, go(Routes.COMMUNITY_PROFILE)) }
         composable(Routes.BLOCKED_APPS) { com.seventeenpi.feature.protection.BlockedAppsScreen(state, vm, back) }
+        composable(Routes.SCREEN_TIME) { com.seventeenpi.feature.protection.apps.ScreenTimeScreen(back) }
         composable(Routes.SCHEDULES) { com.seventeenpi.feature.protection.ScheduleScreen(state, vm, back) }
         composable(Routes.LOCK_CONSENT) { com.seventeenpi.feature.protection.LockConsentScreen(state, vm, back, go(Routes.PRIVATE_DNS)) }
         composable(Routes.PRIVATE_DNS) { com.seventeenpi.feature.protection.PrivateDnsScreen(state, vm, back) }
         composable(Routes.AI) { AiStatusScreen(state, vm, back) }
         composable(Routes.WEBSITES) { BlockedWebsitesScreen(state, vm, back) }
-        composable(Routes.STATS) { Tabbed(MainTab.STATS, selectTab) { StatisticsScreen(state, vm, back) } }
+        composable(Routes.STATS) { Tabbed(MainTab.STATS, selectTab) { StatisticsScreen(state, vm, back, go(Routes.SCREEN_TIME)) } }
         composable(Routes.DEVICE) { DeviceStatusScreen(state, back, go(Routes.BATTERY)) }
         composable(Routes.BATTERY) { BatteryGuideScreen(state, back) }
         composable(Routes.PRIVACY) { PrivacyCenterScreen(state, vm, back, go(Routes.VPN_PRIVACY)) }

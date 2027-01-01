@@ -282,10 +282,14 @@ private fun DomainRow(domain: String, onRemove: () -> Unit) {
 
 /** 9. Protection statistics. */
 @Composable
-fun StatisticsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit) {
+fun StatisticsScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBack: () -> Unit, onScreenTime: () -> Unit = {}) {
     val t = state.totals
     PiScaffold("Statistics", onBack) {
         MessageNote(state, vm)
+        PiCard(onClick = onScreenTime) {
+            Text("Screen time", style = MaterialTheme.typography.titleMedium)
+            Text("How long each app was on screen today and this week.", style = MaterialTheme.typography.bodyMedium)
+        }
         PiCard {
             Row(Modifier.fillMaxWidth()) {
                 BigNumber(t.blocked.toString(), "Blocked", Modifier.weight(1f))

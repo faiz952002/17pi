@@ -1435,6 +1435,23 @@ private fun part7(m: HashMap<String, String>) {
     m["📓 First journal entry"] = "📓 पहली डायरी एंट्री"
 }
 
+private fun partScreenTime(m: HashMap<String, String>) {
+    m["Screen time"] = "स्क्रीन टाइम"
+    m["How long each app was on screen today and this week."] = "आज और इस हफ़्ते हर ऐप स्क्रीन पर कितनी देर रही।"
+    m["Reading your screen time…"] = "आपका स्क्रीन टाइम पढ़ा जा रहा है…"
+    m["See where your time goes"] = "देखें आपका समय कहाँ जाता है"
+    m["17π can show how long each app was on screen today and this week. Android asks you to allow \"Usage access\" for this once. The numbers are read on this phone only; nothing is saved or sent."] = "17π दिखा सकता है कि आज और इस हफ़्ते हर ऐप स्क्रीन पर कितनी देर रही। इसके लिए Android एक बार \"Usage access\" की अनुमति माँगता है। आँकड़े सिर्फ़ इसी फ़ोन पर पढ़े जाते हैं; कुछ सेव या भेजा नहीं जाता।"
+    m["Allow usage access"] = "Usage access की अनुमति दें"
+    m["In the list that opens, choose 17π and turn on \"Permit usage access\", then come back."] = "खुलने वाली लिस्ट में 17π चुनें और \"Permit usage access\" चालू करें, फिर वापस आएँ।"
+    m["Yesterday"] = "कल"
+    m["Last 7 days"] = "पिछले 7 दिन"
+    m["Today by app"] = "आज ऐप के हिसाब से"
+    m["Nothing recorded yet today."] = "आज अभी कुछ दर्ज नहीं हुआ।"
+    m["Counted from Android's own usage records: the time each app was in front while the screen was on. The home screen is not counted."] = "Android के अपने रिकॉर्ड से गिना गया: स्क्रीन चालू रहते हर ऐप कितनी देर सामने रही। होम स्क्रीन नहीं गिनी जाती।"
+    m["Limit"] = "सीमा"
+    m["under 1m"] = "1 मिनट से कम"
+}
+
 internal val HINDI_MORE: Map<String, String> by lazy {
     val m = HashMap<String, String>(2830)
     part0(m)
@@ -1445,11 +1462,14 @@ internal val HINDI_MORE: Map<String, String> by lazy {
     part5(m)
     part6(m)
     part7(m)
+    partScreenTime(m)
     m
 }
 
 /** Texts with numbers or names in them: {0}, {1}… stand for the parts that change. */
 internal val HINDI_TEMPLATES: List<Pair<String, String>> = listOf(
+    "{0}% less than yesterday so far. Well done." to "कल से अब तक {0}% कम। शाबाश।",
+    "{0}% more than yesterday so far." to "कल से अब तक {0}% ज़्यादा।",
     "  Seen by {0}" to " {0} ने देखा",
     " (your best: {0}%)." to " (आपका सबसे अच्छा: {0}%)।",
     " ({0} days left)" to " ({0} दिन बाकी)",
