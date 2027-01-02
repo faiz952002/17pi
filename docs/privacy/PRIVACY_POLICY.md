@@ -24,6 +24,12 @@ photo, posts, photos and videos, stories, comments, reactions, follows, blocks, 
 events they are told about ("protection was switched off", never a website, app or photo). Public posts can be seen by
 other members. Photos and videos are checked on your phone before they are uploaded; reports are read by an admin.
 
+**Messages and calls** work only between two members who follow each other. Messages, and when a call took place, are kept
+on our server. The sound and picture of a call go from phone to phone, encrypted, and are never recorded; on difficult
+networks a relay (Cloudflare) passes them on without being able to read them. Camera and microphone are used only during a
+call. To ring while the app is closed, the phone's alert address is kept (Firebase Cloud Messaging, Google); the alert
+carries no name and no message text.
+
 **Support chat and life coach:** what you write there goes through our server to Anthropic, which makes the answer. We do
 not keep the conversation, only how many messages were sent that day.
 

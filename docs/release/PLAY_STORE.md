@@ -21,6 +21,8 @@ Google sign-in works only after the SHA-1 of Google's key (Play Console → App 
 | Accessibility service | Not an accessibility tool. Used to close the apps, Shorts and Reels the person chose to block. Shown and agreed to in the app before the setting opens. Needs a short video of the steps |
 | Foreground service: special use | The website filter must run while the phone is used |
 | Foreground service: media projection | Screen Guard: started by the person each time, notice always visible. Needs a short video |
+| Foreground service: microphone, camera | A voice or video call between two members, started or answered by the person |
+| Full-screen alert | Incoming calls only |
 | Usage access | Screen time shown to the person, on the phone only |
 | Health | Step count, on the phone only, only after it is turned on |
 | Privacy policy | `docs/privacy/PRIVACY_POLICY.md` at a public address, with a contact address |
@@ -31,7 +33,8 @@ Google sign-in works only after the SHA-1 of Google's key (Play Console → App 
 | Ads | No, until the first own ad is shown |
 
 ### Data safety
-Collected only after joining the community: name, email, photos and videos, other content, messages in the app. Encrypted
+Collected only after joining the community: name, email, photos and videos, other content, messages in the app, and the
+address for alerts (device identifier). Voice and video of calls: passed on live, not stored. Encrypted
 on the way, can be deleted. Support chat: processed for a moment, by Anthropic. Step count, app time, websites and
 screen pictures never leave the phone, so they are not "collected".
 

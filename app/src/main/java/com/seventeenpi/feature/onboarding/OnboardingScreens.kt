@@ -71,7 +71,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             PiLogo(96.dp)
-            Text("Welcome to 17π", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+            Text("Welcome to 17π", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground)
             Text(
                 "Block explicit content. Blur inappropriate content. Keep normal internet free.",
                 style = MaterialTheme.typography.bodyLarge,

@@ -43,7 +43,7 @@ jobs:
           "${BT}aapt2" dump badging "$APK" | grep -E "^package|targetSdk|sdkVersion" | tee info.txt
           "${BT}aapt2" dump permissions "$APK" | tee perms.txt
           grep -q "targetSdkVersion:'36'" info.txt
-          if grep -E "INSTALL_PACKAGES|UPDATE_PACKAGES|SMS|CONTACTS|LOCATION|READ_PHONE|CALL_LOG|CAMERA|RECORD_AUDIO|ACCOUNTS|NFC|c2dm|GSERVICES|QUERY_ALL" perms.txt; then echo "::error::a permission that must not be in the Play app"; exit 1; fi
+          if grep -E "uses-permission.*(INSTALL_PACKAGES|UPDATE_PACKAGES|SMS|CONTACTS|LOCATION|READ_PHONE|CALL_LOG|ACCOUNTS|NFC|GSERVICES|QUERY_ALL)" perms.txt; then echo "::error::a permission that must not be in the Play app"; exit 1; fi
           unzip -l "$APK" | grep "assets/models/nsfw.tflite"
           keytool -genkeypair -keystore t.jks -storepass testtest -alias t -keyalg RSA -validity 30 -dname CN=test
           "${BT}apksigner" sign --ks t.jks --ks-pass pass:testtest --out play-test.apk "$APK"
