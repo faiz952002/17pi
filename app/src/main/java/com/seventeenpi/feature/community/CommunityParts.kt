@@ -89,6 +89,7 @@ import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
+import com.seventeenpi.core.community.OfficialReel
 import com.seventeenpi.core.community.Post
 import com.seventeenpi.core.community.Reaction
 import com.seventeenpi.core.community.Topic
@@ -270,6 +271,10 @@ fun sharePost(ctx: Context, p: Post, mediaUrl: (String) -> String) {
         p.media.firstOrNull()?.let { append("\n").append(mediaUrl(it.path)) }
     }
     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share post"))
+}
+
+fun shareReel(ctx: Context, r: OfficialReel) {
+    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${r.caption}\n17π\n${r.url}"), "Share"))
 }
 
 @OptIn(ExperimentalFoundationApi::class)

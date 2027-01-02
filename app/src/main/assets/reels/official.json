@@ -1,0 +1,530 @@
+{
+"base": "https://github.com/faiz952002/17pi/releases/download/reels-v1/",
+"reels": [
+{
+"id": "001",
+"file": "17pi-reel-001-photo.mp4",
+"caption": "Jungle bhi ek din mein nahi uga tha.",
+"credit": "Photo: W.carter / CC0 1.0 (cropped, animated)"
+},
+{
+"id": "002",
+"file": "17pi-reel-002-nature.mp4",
+"caption": "Har lehar girti hai. Phir uthti hai."
+},
+{
+"id": "003",
+"file": "17pi-reel-003-cartoon.mp4",
+"caption": "Raat ko phone door rakho. Subah khud paas aayegi."
+},
+{
+"id": "004",
+"file": "17pi-reel-004-symbol.mp4",
+"caption": "Ek chhoti si lau poora kamra badal deti hai."
+},
+{
+"id": "005",
+"file": "17pi-reel-005-words.mp4",
+"caption": "Shuru karo. Darr ke saath. Shuru karo."
+},
+{
+"id": "006",
+"file": "17pi-reel-006-photo.mp4",
+"caption": "Shaant paani gehra hota hai.",
+"credit": "Photo: Tournasol7 / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "007",
+"file": "17pi-reel-007-nature.mp4",
+"caption": "Toofan ke baad samundar wahi rehta hai."
+},
+{
+"id": "008",
+"file": "17pi-reel-008-cartoon.mp4",
+"caption": "Roz 10 page. Saal mein 10+ kitabein."
+},
+{
+"id": "009",
+"file": "17pi-reel-009-photo.mp4",
+"caption": "Thehar jao. Sab saaf dikhega.",
+"credit": "Photo: Christian Ferrer / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "010",
+"file": "17pi-reel-010-symbol.mp4",
+"caption": "Chhoti aadat, bada asar."
+},
+{
+"id": "011",
+"file": "17pi-reel-011-nature.mp4",
+"caption": "Suraj roz uthta hai. Bina shor kiye."
+},
+{
+"id": "012",
+"file": "17pi-reel-012-words.mp4",
+"caption": "Perfect din nahi aata. Aaj hi din hai."
+},
+{
+"id": "013",
+"file": "17pi-reel-013-cartoon.mp4",
+"caption": "Body ko hilao, mann sambhal jaata hai."
+},
+{
+"id": "014",
+"file": "17pi-reel-014-photo.mp4",
+"caption": "Jhukna haar nahi. Hawa guzar jaati hai.",
+"credit": "Photo: Flocci Nivis / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "015",
+"file": "17pi-reel-015-nature.mp4",
+"caption": "Nayi subah, naya mauka."
+},
+{
+"id": "016",
+"file": "17pi-reel-016-cartoon.mp4",
+"caption": "Bade-buzurg ke paas baitho. Google par wo tajurba nahi."
+},
+{
+"id": "017",
+"file": "17pi-reel-017-symbol.mp4",
+"caption": "Log bas upar wala dekhte hain."
+},
+{
+"id": "018",
+"file": "17pi-reel-018-words.mp4",
+"caption": "Discipline matlab khud se kiya vaada. Har din."
+},
+{
+"id": "019",
+"file": "17pi-reel-019-photo.mp4",
+"caption": "Registaan mein bhi kuch ugta hai.",
+"credit": "Photo: Laurens R. Krol / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "020",
+"file": "17pi-reel-020-nature.mp4",
+"caption": "Ro lena theek hai. Ruk jana nahi."
+},
+{
+"id": "021",
+"file": "17pi-reel-021-cartoon.mp4",
+"caption": "Dard aaj ka. Taaqat kal ki."
+},
+{
+"id": "022",
+"file": "17pi-reel-022-photo.mp4",
+"caption": "Apne mann ko bagiche jaisa rakho.",
+"credit": "Photo: Daderot / CC0 1.0 (cropped, animated)"
+},
+{
+"id": "023",
+"file": "17pi-reel-023-nature.mp4",
+"caption": "Baarish ke bina hariyali nahi."
+},
+{
+"id": "024",
+"file": "17pi-reel-024-symbol.mp4",
+"caption": "Lift kharaab hai. Seedhi lo."
+},
+{
+"id": "025",
+"file": "17pi-reel-025-cartoon.mp4",
+"caption": "Thak gaye ho? Ruko. Par chhodo mat."
+},
+{
+"id": "026",
+"file": "17pi-reel-026-words.mp4",
+"caption": "Kam bolo. Zyada karo. Result bolega."
+},
+{
+"id": "027",
+"file": "17pi-reel-027-photo.mp4",
+"caption": "Unchai door se darati hai, paas se bulaati hai.",
+"credit": "Photo: UnpetitproleX / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "028",
+"file": "17pi-reel-028-nature.mp4",
+"caption": "Andhera jitna gehra, jugnu utna roshan."
+},
+{
+"id": "029",
+"file": "17pi-reel-029-cartoon.mp4",
+"caption": "Shor bahut hai duniya mein. Thoda chup baitho."
+},
+{
+"id": "030",
+"file": "17pi-reel-030-photo.mp4",
+"caption": "Kaante saath the. Phir bhi khila.",
+"credit": "Photo: Sunny365days / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "031",
+"file": "17pi-reel-031-symbol.mp4",
+"caption": "Pehle jad. Phir unchai."
+},
+{
+"id": "032",
+"file": "17pi-reel-032-nature.mp4",
+"caption": "Thodi dhoop. Thodi hawa. Thoda tum."
+},
+{
+"id": "033",
+"file": "17pi-reel-033-words.mp4",
+"caption": "Nahi bolna bhi seekho."
+},
+{
+"id": "034",
+"file": "17pi-reel-034-photo.mp4",
+"caption": "Apne waqt par khilna bhi kaafi hai.",
+"credit": "Photo: George Chernilevsky / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "035",
+"file": "17pi-reel-035-cartoon.mp4",
+"caption": "Bachche sunte kam hain, dekhte zyada hain."
+},
+{
+"id": "036",
+"file": "17pi-reel-036-nature.mp4",
+"caption": "Phone neeche. Nazar upar."
+},
+{
+"id": "037",
+"file": "17pi-reel-037-symbol.mp4",
+"caption": "Khud ko bhi charge karo."
+},
+{
+"id": "038",
+"file": "17pi-reel-038-photo.mp4",
+"caption": "Lehar laut kar phir aati hai.",
+"credit": "Photo: Tournasol7 / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "039",
+"file": "17pi-reel-039-cartoon.mp4",
+"caption": "Mood ka intezaar mat karo. Uth jao. Mood aa jayega."
+},
+{
+"id": "040",
+"file": "17pi-reel-040-words.mp4",
+"caption": "Aadat badlo. Din badlega. Zindagi badlegi."
+},
+{
+"id": "041",
+"file": "17pi-reel-041-nature.mp4",
+"caption": "Jo sabr karta hai, wahi jaadu dekhta hai."
+},
+{
+"id": "042",
+"file": "17pi-reel-042-photo.mp4",
+"caption": "Pahaad nahi hilte. Hum chadhna seekhte hain.",
+"credit": "Photo: Black Zero / CC BY 2.0 (cropped, animated)"
+},
+{
+"id": "043",
+"file": "17pi-reel-043-cartoon.mp4",
+"caption": "Jitna seekhoge, utna kam darroge."
+},
+{
+"id": "044",
+"file": "17pi-reel-044-symbol.mp4",
+"caption": "Waqt wapas nahi aata. Dhyan wapas aa sakta hai."
+},
+{
+"id": "045",
+"file": "17pi-reel-045-nature.mp4",
+"caption": "Sardi lambi hai. Hamesha ki nahi."
+},
+{
+"id": "046",
+"file": "17pi-reel-046-photo.mp4",
+"caption": "Patthar bhi chikna hota hai, roz ki lehron se.",
+"credit": "Photo: Christian Ferrer / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "047",
+"file": "17pi-reel-047-words.mp4",
+"caption": "Girna allowed hai. Rukna nahi."
+},
+{
+"id": "048",
+"file": "17pi-reel-048-cartoon.mp4",
+"caption": "Manzil door hai toh kya? Khidki se raasta bhi dekho."
+},
+{
+"id": "049",
+"file": "17pi-reel-049-nature.mp4",
+"caption": "Khaamoshi bhi ilaaj hai."
+},
+{
+"id": "050",
+"file": "17pi-reel-050-photo.mp4",
+"caption": "Thand mein bhi chalte raho.",
+"credit": "Photo: Maria Ly / CC BY 2.0 (cropped, animated)"
+},
+{
+"id": "051",
+"file": "17pi-reel-051-symbol.mp4",
+"caption": "Khula toh pinjra hai. Udna tumhe hai."
+},
+{
+"id": "052",
+"file": "17pi-reel-052-nature.mp4",
+"caption": "Raasta nahi dikhta? Kadam banate hain raasta."
+},
+{
+"id": "053",
+"file": "17pi-reel-053-cartoon.mp4",
+"caption": "Kisaan roz fasal nahi kheenchta. Roz paani deta hai."
+},
+{
+"id": "054",
+"file": "17pi-reel-054-words.mp4",
+"caption": "Kal ka pachtawa, ya aaj ki mehnat? Chunna tumhe hai."
+},
+{
+"id": "055",
+"file": "17pi-reel-055-photo.mp4",
+"caption": "Badal hatenge. Roshni wahin hai.",
+"credit": "Photo: Christian Ferrer / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "056",
+"file": "17pi-reel-056-nature.mp4",
+"caption": "Akele chalna padta hai kabhi. Chalte raho."
+},
+{
+"id": "057",
+"file": "17pi-reel-057-symbol.mp4",
+"caption": "Roz 1% behtar = saal mein 37 guna"
+},
+{
+"id": "058",
+"file": "17pi-reel-058-cartoon.mp4",
+"caption": "Jo gire hue ko uthata hai, wo khud kabhi chhota nahi hota."
+},
+{
+"id": "059",
+"file": "17pi-reel-059-photo.mp4",
+"caption": "Gehri saans lo. Samundar jaldi mein nahi.",
+"credit": "Photo: Christian Ferrer / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "060",
+"file": "17pi-reel-060-nature.mp4",
+"caption": "Paani ladta nahi. Apna raasta bana leta hai."
+},
+{
+"id": "061",
+"file": "17pi-reel-061-words.mp4",
+"caption": "Bahana chhota. Irada bada."
+},
+{
+"id": "062",
+"file": "17pi-reel-062-cartoon.mp4",
+"caption": "Ek paper fail hua hai. Tum nahi."
+},
+{
+"id": "063",
+"file": "17pi-reel-063-photo.mp4",
+"caption": "Ek kadam. Phir ek. Choti aise hi aati hai.",
+"credit": "Photo: Radek Kucharski / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "064",
+"file": "17pi-reel-064-symbol.mp4",
+"caption": "Deewar nahi. Aaj bas ek eent."
+},
+{
+"id": "065",
+"file": "17pi-reel-065-nature.mp4",
+"caption": "Chhod dena bhi himmat hai."
+},
+{
+"id": "066",
+"file": "17pi-reel-066-cartoon.mp4",
+"caption": "Aaj ghar par phone karna. Ya phir, paas baithna."
+},
+{
+"id": "067",
+"file": "17pi-reel-067-photo.mp4",
+"caption": "Gire hue ped par bhi nayi zindagi ugti hai.",
+"credit": "Photo: W.carter / CC0 1.0 (cropped, animated)"
+},
+{
+"id": "068",
+"file": "17pi-reel-068-words.mp4",
+"caption": "5… 4… 3… 2… 1… Uth jao."
+},
+{
+"id": "069",
+"file": "17pi-reel-069-nature.mp4",
+"caption": "Chhoti si roshni kaafi hoti hai."
+},
+{
+"id": "070",
+"file": "17pi-reel-070-photo.mp4",
+"caption": "Har darwaza ek nayi shuruaat hai.",
+"credit": "Photo: Jebulon / CC0 1.0 (cropped, animated)"
+},
+{
+"id": "071",
+"file": "17pi-reel-071-symbol.mp4",
+"caption": "Ruko. Saans lo."
+},
+{
+"id": "072",
+"file": "17pi-reel-072-cartoon.mp4",
+"caption": "Chhota kaam nahi hota. Chhoti soch hoti hai."
+},
+{
+"id": "073",
+"file": "17pi-reel-073-nature.mp4",
+"caption": "Dheere chalo. Par chalte raho."
+},
+{
+"id": "074",
+"file": "17pi-reel-074-photo.mp4",
+"caption": "Chaand bhi adhoora hota hai. Phir bhi chamakta hai.",
+"credit": "Photo: NASA Johnson Space Center / NASA / Public domain (cropped, animated)"
+},
+{
+"id": "075",
+"file": "17pi-reel-075-cartoon.mp4",
+"caption": "Bistar theek karo. Din ki pehli jeet."
+},
+{
+"id": "076",
+"file": "17pi-reel-076-words.mp4",
+"caption": "Jo control mein hai, us par dhyan do."
+},
+{
+"id": "077",
+"file": "17pi-reel-077-symbol.mp4",
+"caption": "Toofan mein roshni bano."
+},
+{
+"id": "078",
+"file": "17pi-reel-078-nature.mp4",
+"caption": "Patte girte hain, ped nahi."
+},
+{
+"id": "079",
+"file": "17pi-reel-079-photo.mp4",
+"caption": "Andheri raat mein bhi ek raasta chamakta hai.",
+"credit": "Photo: W.carter / CC0 1.0 (cropped, animated)"
+},
+{
+"id": "080",
+"file": "17pi-reel-080-cartoon.mp4",
+"caption": "Aaj 1 zyada. Kal 1 aur."
+},
+{
+"id": "081",
+"file": "17pi-reel-081-nature.mp4",
+"caption": "Tumhara mausam bhi aayega."
+},
+{
+"id": "082",
+"file": "17pi-reel-082-photo.mp4",
+"caption": "Sitaare dheere chalte hain. Par rukte nahi.",
+"credit": "Photo: Thomas Bresson / CC BY 3.0 (cropped, animated)"
+},
+{
+"id": "083",
+"file": "17pi-reel-083-words.mp4",
+"caption": "Rukna nahi. Jhukna nahi. Seekhna roz."
+},
+{
+"id": "084",
+"file": "17pi-reel-084-symbol.mp4",
+"caption": "Buri aadat zanjeer hai. Tum todne wale ho."
+},
+{
+"id": "085",
+"file": "17pi-reel-085-cartoon.mp4",
+"caption": "Sapna bada hai toh darr bhi bada lagega. Chalo."
+},
+{
+"id": "086",
+"file": "17pi-reel-086-nature.mp4",
+"caption": "Har phool alag. Isliye bagicha sundar."
+},
+{
+"id": "087",
+"file": "17pi-reel-087-photo.mp4",
+"caption": "Akela hona kamzor hona nahi.",
+"credit": "Photo: ESO/C. Malin / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "088",
+"file": "17pi-reel-088-cartoon.mp4",
+"caption": "Ek waqt, ek kaam. Baaki sab baad mein."
+},
+{
+"id": "089",
+"file": "17pi-reel-089-words.mp4",
+"caption": "Tum apni galtiyon se bade ho."
+},
+{
+"id": "090",
+"file": "17pi-reel-090-nature.mp4",
+"caption": "Chehra roshni ki taraf rakho."
+},
+{
+"id": "091",
+"file": "17pi-reel-091-photo.mp4",
+"caption": "Itni badi kaaynaat mein tum bhi ek wajah ho.",
+"credit": "Photo: ESO / CC BY 4.0 (cropped, animated)"
+},
+{
+"id": "092",
+"file": "17pi-reel-092-symbol.mp4",
+"caption": "Raasta seedha nahi hota. Phir bhi upar jaata hai."
+},
+{
+"id": "093",
+"file": "17pi-reel-093-cartoon.mp4",
+"caption": "Saans andar… bahar… Bas itna hi kaafi hai abhi."
+},
+{
+"id": "094",
+"file": "17pi-reel-094-nature.mp4",
+"caption": "Udne se pehle chhodna padta hai."
+},
+{
+"id": "095",
+"file": "17pi-reel-095-photo.mp4",
+"caption": "Pareshani badi lage, toh upar dekho.",
+"credit": "Photo: Credit: NASA/JPL-Caltech/S. Stolovy (Spitzer Science Center/Caltech) / Public domain (cropped, animated)"
+},
+{
+"id": "096",
+"file": "17pi-reel-096-words.mp4",
+"caption": "Scroll kam. Grow zyada."
+},
+{
+"id": "097",
+"file": "17pi-reel-097-symbol.mp4",
+"caption": "Sab ek saath nahi judta. Ek-ek karke judta hai."
+},
+{
+"id": "098",
+"file": "17pi-reel-098-cartoon.mp4",
+"caption": "Dusron ki highlight se apni zindagi mat naapo."
+},
+{
+"id": "099",
+"file": "17pi-reel-099-nature.mp4",
+"caption": "Bojh kam karo. Khud upar jaoge."
+},
+{
+"id": "100",
+"file": "17pi-reel-100-photo.mp4",
+"caption": "Din khatam hua. Ummeed nahi.",
+"credit": "Photo: עמית לונן / CC0 1.0 (cropped, animated)"
+}
+]
+}

@@ -101,6 +101,8 @@ import com.seventeenpi.R
 import com.seventeenpi.core.community.Comment
 import com.seventeenpi.core.community.FeedMode
 import com.seventeenpi.core.community.MediaCheck
+import com.seventeenpi.core.community.OfficialReel
+import com.seventeenpi.core.community.OfficialReels
 import com.seventeenpi.core.community.Post
 import com.seventeenpi.core.community.ProfileCard
 import com.seventeenpi.core.community.Reaction
@@ -694,28 +696,33 @@ private fun CommentRow(c: Comment, ui: CommunityUi, vm: CommunityViewModel, nav:
 
 // ───────────────────────── Reels ─────────────────────────
 
-/** Reels: full-screen vertical videos. */
+/** Reels: full-screen vertical videos. Community reels first, then 17π's own (these need no account). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReelsScreen(ui: CommunityUi, vm: CommunityViewModel, nav: CommunityNav) {
     val ctx = LocalContext.current
     LaunchedEffect(ui.me?.id) { if (ui.me != null && ui.reels.posts.isEmpty()) vm.loadReels() }
     val posts = ui.reels.posts.filter { it.media.firstOrNull()?.isVideo == true }
+    val seed = rememberSaveable { System.currentTimeMillis() }
+    val official = remember(seed) { OfficialReels.load(ctx, seed) }
+    val community = if (ui.me == null) emptyList() else posts
+    val total = community.size + official.size
     var reporting by remember { mutableStateOf<Post?>(null) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
-            ui.me == null -> Text("Join the community on the Home tab to watch reels.", color = Color.White, modifier = Modifier.align(Alignment.Center).padding(24.dp))
-            ui.reels.loading && posts.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
-            ui.reels.error != null && posts.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(24.dp)) { Text(ui.reels.error, color = Color.White); PillButton("Try again") { vm.loadReels() } }
-            posts.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            ui.me == null && official.isEmpty() -> Text("Join the community on the Home tab to watch reels.", color = Color.White, modifier = Modifier.align(Alignment.Center).padding(24.dp))
+            ui.reels.loading && total == 0 -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            ui.reels.error != null && total == 0 -> Column(Modifier.align(Alignment.Center).padding(24.dp)) { Text(ui.reels.error, color = Color.White); PillButton("Try again") { vm.loadReels() } }
+            total == 0 -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("No reels yet. Share the first short video!", color = Color.White); Spacer(Modifier.height(10.dp)); PillButton("Create reel", Bright.Purple) { nav.create("reel") }
             }
             else -> {
-                val pager = rememberPagerState { posts.size }
-                LaunchedEffect(pager.currentPage, posts.size) { if (pager.currentPage >= posts.size - 2) vm.loadReels(more = true) }
-                VerticalPager(pager, Modifier.fillMaxSize(), key = { posts[it].id }) { i ->
-                    val p = posts[i]
-                    val mine = p.author == ui.me.id
+                val pager = rememberPagerState { total }
+                LaunchedEffect(pager.currentPage, community.size) { if (ui.me != null && community.isNotEmpty() && pager.currentPage >= community.size - 2) vm.loadReels(more = true) }
+                VerticalPager(pager, Modifier.fillMaxSize(), key = { if (it < community.size) "post-${community[it].id}" else "17pi-${official[it - community.size].id}" }) { i ->
+                    if (i >= community.size) { OfficialReelPage(official[i - community.size], playing = pager.currentPage == i); return@VerticalPager }
+                    val p = community[i]
+                    val mine = p.author == ui.me?.id
                     Box(Modifier.fillMaxSize()) {
                         if (pager.currentPage == i) VideoPlayer(vm.community.mediaUrl(p.media[0].path), Modifier.fillMaxSize(), controls = false)
                         Column(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(16.dp).fillMaxWidth(0.74f)) {
@@ -753,6 +760,23 @@ fun ReelsScreen(ui: CommunityUi, vm: CommunityViewModel, nav: CommunityNav) {
         }
     }
     reporting?.let { p -> ReportDialog(onDismiss = { reporting = null }) { r, d -> reporting = null; vm.report(p, r, d) } }
+}
+
+/** One of 17π's own reels: video, caption, photo credit and share. No likes or comments, because it is not a community post. */
+@Composable
+private fun OfficialReelPage(r: OfficialReel, playing: Boolean) {
+    val ctx = LocalContext.current
+    Box(Modifier.fillMaxSize()) {
+        if (playing) VideoPlayer(r.url, Modifier.fillMaxSize(), controls = false)
+        Column(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(16.dp).fillMaxWidth(0.74f)) {
+            Text("17π Official", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+            Text(r.caption, color = Color.White, fontSize = 14.sp, maxLines = 3, modifier = Modifier.padding(top = 6.dp))
+            r.credit?.let { Text(it, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 2, modifier = Modifier.padding(top = 4.dp)) }
+        }
+        IconButton(onClick = { shareReel(ctx, r) }, modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(10.dp)) {
+            Icon(Icons.Rounded.Share, "Share", tint = Color.White, modifier = Modifier.size(30.dp))
+        }
+    }
 }
 
 // ───────────────────────── Search ─────────────────────────

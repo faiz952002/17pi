@@ -17,6 +17,9 @@ Nothing is sold or shared. The only network traffic 17π creates is forwarding a
 lookups to the resolver selected in Settings (Cloudflare), which happens instead of your
 network's default resolver. See that provider's own privacy policy.
 
+17π's own reels are streamed from GitHub (release files of this project) when you watch them; GitHub then sees
+your IP address, as any website does.
+
 ## Security
 Sensitive records are encrypted with AES-256-GCM using a key in the Android Keystore.
 Android backup and device-transfer of app data are disabled.
