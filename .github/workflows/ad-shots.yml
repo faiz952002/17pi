@@ -3,7 +3,7 @@ on:
   push:
     branches: [ad-shots]
 permissions:
-  contents: read
+  contents: write
 jobs:
   model:
     name: Prepare AI model (TFLite)
@@ -107,10 +107,7 @@ jobs:
             sleep 5
             grep -c PI17SHOT pi17shot.txt || true
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots
-          path: |
-            pi17shot.txt
-            app/build/reports/androidTests/
+      - run: |
+          python3 tools/ad/decode.py
+          git config user.name "shots-bot"; git config user.email "shots-bot@users.noreply.github.com"
+          git add tools/ad/out && git commit -m "Ad screenshots [skip ci]" && git push
