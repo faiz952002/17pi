@@ -48,7 +48,7 @@ fun VpnPrivacyScreen(state: ProtectionUiState, onBack: () -> Unit, onChangeResol
         PiCard {
             Title("What leaves this phone")
             Note("• Allowed DNS lookups, to the resolver above.")
-            Note("• Once a day, an update check with GitHub (can be switched off in App updates). It sends nothing about you.")
+            if (!com.seventeenpi.BuildConfig.PLAY_STORE) Note("• Once a day, an update check with GitHub (can be switched off in App updates). It sends nothing about you.")
             Note("• Nothing else: no analytics, no advertising code, no account, no uploads.")
         }
         PiCard {

@@ -172,7 +172,7 @@ fun SettingsScreen(state: ProtectionUiState, vm: ProtectionViewModel, nav: Setti
             Divider()
             StatusRow("Community profile", "Posts, saved, sign out, delete account", null, Icons.Outlined.Groups, nav.community)
             Divider()
-            StatusRow("Subscription", "₹29/month · first 7 days free", null, Icons.Outlined.WorkspacePremium, nav.subscription)
+            if (!BuildConfig.PLAY_STORE) StatusRow("Subscription", "₹29/month · first 7 days free", null, Icons.Outlined.WorkspacePremium, nav.subscription)
             Divider()
             StatusRow("App updates", "Check for a new version", null, Icons.Outlined.SystemUpdate, nav.updates)
             Divider()

@@ -27,7 +27,7 @@ fun sb(name: String) = "\"" + supabaseProps.getProperty(name, "") + "\""
 
 android {
     namespace = "com.seventeenpi"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.seventeenpi"
@@ -44,6 +44,7 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", fb("webClientId"))
         buildConfigField("String", "SUPABASE_URL", sb("url"))
         buildConfigField("String", "SUPABASE_KEY", sb("publishableKey"))
+        buildConfigField("boolean", "PLAY_STORE", "false")
     }
 
     signingConfigs {
@@ -76,6 +77,17 @@ android {
             // Stays false until Razorpay and the 17π server are live: nobody is locked out before they can pay.
             buildConfigField("boolean", "SUBSCRIPTIONS_LIVE", "false")
         }
+        // The app for Google Play (docs/release/PLAY_STORE.md): the same app without what Play does not allow, which is
+        // updating itself (src/play/AndroidManifest.xml takes the permissions out) and a payment outside Google's own.
+        // Signed by the owner with the upload key, so the bundle comes out unsigned here.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = null
+            buildConfigField("boolean", "UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "SUBSCRIPTIONS_LIVE", "false")
+            buildConfigField("boolean", "PLAY_STORE", "true")
+        }
     }
 
     compileOptions {
@@ -97,6 +109,11 @@ android {
     }
 
     testOptions { unitTests.isReturnDefaultValues = true }
+}
+
+// Google Play takes new apps only with target API 36; the other builds stay as they are tested.
+androidComponents {
+    beforeVariants(selector().withBuildType("play")) { it.targetSdk = 36 }
 }
 
 ksp {

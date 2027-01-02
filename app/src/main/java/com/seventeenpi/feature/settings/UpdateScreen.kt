@@ -1,5 +1,7 @@
 package com.seventeenpi.feature.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.material3.LinearProgressIndicator
 import com.seventeenpi.ui.i18n.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +32,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun UpdateScreen(state: ProtectionUiState, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    if (BuildConfig.PLAY_STORE) {
+        PiScaffold("App updates", onBack) {
+            PiCard {
+                Text("Installed version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                Note("Updates of 17π come from the Play Store.")
+                PrimaryButton("Open the Play Store", Modifier.fillMaxWidth()) {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${ctx.packageName}"))) }
+                }
+            }
+        }
+        return
+    }
     val c = ctx.container
     val updater = c.updater
     val status by updater.status.collectAsStateWithLifecycle()

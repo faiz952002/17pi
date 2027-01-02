@@ -1,0 +1,86 @@
+name: Play Store build
+
+# The app for Google Play (build type "play", docs/release/PLAY_STORE.md): an unsigned bundle, a check that nothing in it
+# can install an app, and a start on an emulator. Runs only when asked for, or when the Play parts change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ claude/alfrzo-ilm-audit-nbyjn7 ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Converted model (made and checked by the Android CI)
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: model-out/
+          key: nsfw-models-v2-${{ hashFiles('tools/model/**') }}
+          fail-on-cache-miss: true
+      - run: mkdir -p app/src/main/assets/models && cp model-out/nsfw.tflite app/src/main/assets/models/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, bundle and a copy to install
+        run: ./gradlew :core-engine:test :app:testPlayUnitTest :app:bundlePlay :app:assemblePlay --stacktrace
+      - name: What is in it
+        run: |
+          ls -l app/build/outputs/bundle/play app/build/outputs/apk/play
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); APK=$(ls app/build/outputs/apk/play/*.apk)
+          "${BT}aapt2" dump badging "$APK" | grep -E "^package|targetSdk|sdkVersion" | tee info.txt
+          "${BT}aapt2" dump permissions "$APK" | tee perms.txt
+          grep -q "targetSdkVersion:'36'" info.txt
+          if grep -E "INSTALL_PACKAGES|UPDATE_PACKAGES|SMS|CONTACTS|LOCATION|READ_PHONE|CALL_LOG|CAMERA|RECORD_AUDIO|ACCOUNTS|NFC|c2dm|GSERVICES|QUERY_ALL" perms.txt; then echo "::error::a permission that must not be in the Play app"; exit 1; fi
+          unzip -l "$APK" | grep "assets/models/nsfw.tflite"
+          keytool -genkeypair -keystore t.jks -storepass testtest -alias t -keyalg RSA -validity 30 -dname CN=test
+          "${BT}apksigner" sign --ks t.jks --ks-pass pass:testtest --out play-test.apk "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 17pi-play
+          path: |
+            play-test.apk
+            app/build/outputs/bundle/play/*.aab
+          if-no-files-found: error
+  start:
+    name: Starts on Android 14
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: 17pi-play
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          cat > start.sh <<'X'
+          set -u
+          adb install play-test.apk || exit 1
+          adb logcat -c; adb shell am start -W -n com.seventeenpi/.MainActivity; sleep 12
+          adb exec-out screencap -p > start.png; echo "PIC start"; python3 -c 'import sys;from PIL import Image;i=Image.open("start.png").convert("RGB");i.thumbnail((400,900));i.save(sys.stdout.buffer,"JPEG",quality=65)' | base64 -w 4000; echo "END start"
+          adb logcat -d | grep -A15 "FATAL EXCEPTION" && { echo "::error::the app crashed"; exit 1; }
+          adb shell dumpsys activity activities | grep -m1 topResumed | grep -q com.seventeenpi || { echo "::error::the app is not in front"; exit 1; }
+          echo "the Play build starts"
+          X
+          pip install --quiet pillow || pip install --quiet --break-system-packages pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash start.sh

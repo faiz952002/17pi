@@ -1156,6 +1156,8 @@ private fun part5(m: HashMap<String, String>) {
     m["This certifies that"] = "प्रमाणित किया जाता है कि"
     m["This chapter was not found."] = "ये अध्याय नहीं मिला।"
     m["This course was not found."] = "ये कोर्स नहीं मिला।"
+    m["Updates of 17π come from the Play Store."] = "17π के अपडेट Play Store से आते हैं।"
+    m["Open the Play Store"] = "Play Store खोलें"
     m["This is a test build, which does not update itself. Install the released app for updates."] = "ये टेस्ट बिल्ड है, जो खुद अपडेट नहीं होता। अपडेट के लिए जारी ऐप इंस्टॉल करें।"
     m["This is not a 17π Personal Development backup"] = "ये 17π व्यक्तिगत विकास का बैकअप नहीं है"
     m["This is standard DNS, like your Wi-Fi or mobile network uses without 17π. It is not encrypted, so your network provider can see website names, just as without 17π. Blocked names are answered on the phone and are not sent anywhere."] = "ये सामान्य DNS है, जैसा आपका Wi-Fi या मोबाइल नेटवर्क 17π के बिना इस्तेमाल करता है। ये एन्क्रिप्टेड नहीं है, इसलिए आपका नेटवर्क प्रोवाइडर वेबसाइट के नाम देख सकता है, जैसे 17π के बिना। ब्लॉक नामों का जवाब फ़ोन पर ही दिया जाता है और कहीं भेजा नहीं जाता।"
