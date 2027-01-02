@@ -179,10 +179,10 @@ internal fun CallView(
         if (onVideo) Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xB0000000), Color.Transparent))).statusBarsPadding().padding(20.dp)) {
             androidx.compose.material3.Text(name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(status, color = Color(0xFFE5E7EB), fontSize = 15.sp)
-        } else Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 96.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(148.dp).clip(CircleShape).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) { Avatar(name, avatarUrl, 132.dp) }
-            Spacer(Modifier.height(22.dp))
-            androidx.compose.material3.Text(name, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        } else Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 44.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(128.dp).clip(CircleShape).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) { Avatar(name, avatarUrl, 114.dp) }
+            Spacer(Modifier.height(16.dp))
+            androidx.compose.material3.Text(name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
             Spacer(Modifier.height(8.dp))
             Text(status, color = Color(0xFFCBD5F5), fontSize = 17.sp, textAlign = TextAlign.Center)
         }
