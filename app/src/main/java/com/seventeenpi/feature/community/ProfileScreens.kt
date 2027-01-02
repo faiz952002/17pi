@@ -214,6 +214,7 @@ fun UserProfileScreen(ui: CommunityUi, vm: CommunityViewModel, userId: String, n
                     Text(label, color = if (filled) Color.White else Light.Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
             }
+            if (!isMe) item { com.seventeenpi.feature.talk.ContactButtons(c, vm, nav) }
             item {
                 Row(Modifier.fillMaxWidth().shadow(2.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp)).background(Color.White).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                     val tabs = listOf(Icons.Rounded.GridView to "Posts", Icons.Rounded.Slideshow to "Reels") + if (isMe) listOf(Icons.Rounded.BookmarkBorder to "Saved") else emptyList()
@@ -440,6 +441,7 @@ fun AdminScreen(ui: CommunityUi, vm: CommunityViewModel, nav: CommunityNav) {
                 }
                 item { Text("Recent reports", color = Light.Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 4.dp)) }
                 if (!loading && reports.isEmpty() && error == null) item { Text("No reports.", color = Light.Muted) }
+                item { com.seventeenpi.feature.talk.MessageReports(nav) }
                 items(reports, key = { it.id }) { r ->
                     LightCard(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Text("${REPORT_REASONS.firstOrNull { it.first == r.reason }?.second ?: r.reason} · ${timeAgo(r.createdAt)}", color = Bright.Red, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

@@ -97,6 +97,8 @@ object Routes {
     const val COMMUNITY_PROFILE = "community/me"
     const val COMMUNITY_RULES = "community/rules"
     fun comments(id: Long) = "community/comments/$id"
+    const val INBOX = "community/inbox"
+    fun chat(id: String) = "community/chat/$id"
     const val LEARN_PROFILE = "learn/profile"
     fun course(id: String) = "learn/course/$id"
     fun read(id: String, ch: String) = "learn/read/$id/$ch"
@@ -154,6 +156,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
         protection = go(Routes.PROTECTION),
         settings = { selectTab(MainTab.SETTINGS) },
         back = back,
+        inbox = go(Routes.INBOX),
+        chat = { id -> nav.navigate(Routes.chat(id)) { launchSingleTop = true } },
     )
     val lifeVm: com.seventeenpi.feature.growth.life.LifeViewModel = viewModel()
     val growthNav = GrowthNav(go(Routes.LEARN), go(Routes.GOALS), go(Routes.MIND), go(Routes.PRODUCTIVITY)) { key -> nav.navigate("life/$key") { launchSingleTop = true } }
@@ -237,6 +241,8 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
             if (id != null) com.seventeenpi.feature.community.UserProfileScreen(community, communityVm, id, communityNav)
             else com.seventeenpi.feature.community.CommunityRulesScreen(back)
         }
+        composable(Routes.INBOX) { com.seventeenpi.feature.talk.InboxScreen(community, communityVm, communityNav) }
+        composable("community/chat/{id}") { e -> com.seventeenpi.feature.talk.ChatScreen(community, communityVm, e.arguments?.getString("id") ?: "", communityNav) }
         composable(Routes.COMMUNITY_RULES) { com.seventeenpi.feature.community.CommunityRulesScreen(back) }
         composable("community/comments/{id}") { e -> com.seventeenpi.feature.community.CommentsScreen(community, communityVm, e.arguments?.getString("id")?.toLongOrNull() ?: 0L, communityNav) }
         composable(Routes.PROTECTION) {
@@ -369,4 +375,4 @@ fun AppNavigation(onboardingDone: Boolean, openUpdate: Boolean = false, openRout
 
 /** MainActivity is started by the launcher and so by any app: only the screens our widget and SOS open may be asked for. */
 internal fun isOpenableRoute(r: String): Boolean =
-    r == Routes.SUPPORT_CHAT || Regex("""life/[a-z]+(:[a-z0-9_-]{1,40})?""").matches(r)
+    r == Routes.SUPPORT_CHAT || Regex("""community/chat/[0-9a-f-]{36}""").matches(r) || Regex("""life/[a-z]+(:[a-z0-9_-]{1,40})?""").matches(r)

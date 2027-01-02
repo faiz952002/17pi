@@ -218,6 +218,18 @@ class Community(private val context: Context, val api: Supabase, private val ana
         else api.delete("follows", "follower=eq.${uid()}&followee=eq.$userId")
     }
 
+    /** People I follow who also follow me: the ones I can message and call. */
+    suspend fun friends(): List<ProfileCard> {
+        val me = uid()
+        fun ids(a: JSONArray, k: String) = (0 until a.length()).map { a.getJSONObject(it).getString(k) }.toSet()
+        val both = ids(api.get("follows?follower=eq.$me&select=followee&limit=500"), "followee") intersect ids(api.get("follows?followee=eq.$me&select=follower&limit=500"), "follower")
+        if (both.isEmpty()) return emptyList()
+        val a = api.get("profile_cards?id=in.(${both.take(100).joinToString(",")})&select=*&order=display_name.asc")
+        return (0 until a.length()).map { card(a.getJSONObject(it)) }.filter { !it.suspended }
+    }
+
+    suspend fun canContact(userId: String): Boolean = api.rpc("can_contact", JSONObject().put("p_other", userId))?.toString() == "true"
+
     // ───── Comments ─────
 
     suspend fun comments(postId: Long): List<Comment> {

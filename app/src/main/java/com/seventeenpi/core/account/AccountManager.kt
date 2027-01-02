@@ -30,16 +30,7 @@ class AccountManager(private val context: Context, private val settings: Setting
         BuildConfig.FIREBASE_API_KEY.isNotBlank() && BuildConfig.FIREBASE_APP_ID.isNotBlank() && BuildConfig.FIREBASE_PROJECT_ID.isNotBlank()
     val canSignIn: Boolean = isConfigured && BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
-    private val app: FirebaseApp? by lazy {
-        if (!isConfigured) null else FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(
-            context,
-            FirebaseOptions.Builder()
-                .setApiKey(BuildConfig.FIREBASE_API_KEY)
-                .setApplicationId(BuildConfig.FIREBASE_APP_ID)
-                .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
-                .build(),
-        )
-    }
+    private val app: FirebaseApp? by lazy { firebase(context) }
     private val auth: FirebaseAuth? get() = app?.let { FirebaseAuth.getInstance(it) }
     val functions: FirebaseFunctions? get() = app?.let { FirebaseFunctions.getInstance(it, REGION) }
 
@@ -79,5 +70,21 @@ class AccountManager(private val context: Context, private val settings: Setting
         return until
     }
 
-    companion object { const val REGION = "asia-south1" }
+    companion object {
+        const val REGION = "asia-south1"
+
+        /** The one Firebase app of this process (sign-in, server calls, call alerts); null when not configured. */
+        @Synchronized fun firebase(context: Context): FirebaseApp? {
+            if (BuildConfig.FIREBASE_API_KEY.isBlank() || BuildConfig.FIREBASE_APP_ID.isBlank() || BuildConfig.FIREBASE_PROJECT_ID.isBlank()) return null
+            return FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(
+                context.applicationContext,
+                FirebaseOptions.Builder()
+                    .setApiKey(BuildConfig.FIREBASE_API_KEY)
+                    .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+                    .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+                    .setGcmSenderId(BuildConfig.FIREBASE_APP_ID.split(':').getOrElse(1) { "" })
+                    .build(),
+            )
+        }
+    }
 }
