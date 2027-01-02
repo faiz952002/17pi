@@ -50,9 +50,9 @@ class BlockScreenActivity : ComponentActivity() {
                         Image(it, null, Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(20.dp)), contentScale = ContentScale.Crop)
                         Spacer(Modifier.height(24.dp))
                     }
-                    Text(reason, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    Text(reason, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
-                    Text(quote, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Text(quote, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(32.dp))
                     PrimaryButton("OK", Modifier.fillMaxWidth()) { finish() }
                 }
