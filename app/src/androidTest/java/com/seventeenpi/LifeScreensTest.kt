@@ -192,9 +192,9 @@ class LifeScreensTest {
     private fun shot(name: String) {
         rule.waitForIdle()
         val full = try { rule.onRoot().captureToImage().asAndroidBitmap() } catch (e: Throwable) { Log.w("PI17SHOT", "screenshot $name skipped: ${e.message}"); return }
-        val w = 400
+        val w = full.width
         val small = Bitmap.createScaledBitmap(full, w, full.height * w / full.width, true)
-        val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 70, it) }.toByteArray()
+        val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
         val chunks = Base64.encodeToString(bytes, Base64.NO_WRAP).chunked(3000)
         chunks.forEachIndexed { i, c -> Log.i("PI17SHOT", "$name ${i + 1}/${chunks.size} $c") }
     }
