@@ -1,32 +1,42 @@
-# 17π Privacy Policy (draft — have it reviewed before publishing)
+# 17π Privacy Policy
 
-**Summary:** 17π analyses content on your phone. It does not upload your photos, videos,
-screen or browsing history, has no account, no analytics and no ads.
+17π blocks adult content on your own phone. The checking happens on the phone: your photos, your screen and the
+websites you visit are not uploaded. Some parts need the internet and an account (community, buddy, support chat);
+they are off until you join. There is no analytics or advertising service in the app, and nothing is sold.
 
-## What is processed and where
-| Data | Where | Stored? |
-|---|---|---|
-| Photos/videos you pick | On device (AI) | Only an encrypted reference + result level |
-| Screen frames (Screen Guard) | On device (AI) | No — discarded after analysis |
-| Website names (DNS lookups) | On device (filter) | No. Allowed lookups go to the resolver you chose |
-| Protection counters | On device | Time, layer, level only; auto-deleted after 90 days |
-| Settings, custom domains | On device | Yes |
+## On your phone only
+| What | Kept? |
+|---|---|
+| Photos and videos you check | Only an encrypted reference and the result |
+| Screen pictures (Screen Guard) | No: looked at by the phone's own AI and dropped |
+| Names of websites | No: compared with the lists on the phone; never written down |
+| Counters (time, layer, level) | Deleted after 90 days, or any time in the Privacy center |
+| Goals, habits, notes, steps, app time | Yes, in the app's own storage, until you delete them |
 
-## Sharing
-Nothing is sold or shared. The only network traffic 17π creates is forwarding allowed DNS
-lookups to the resolver selected in Settings (Cloudflare), which happens instead of your
-network's default resolver. See that provider's own privacy policy.
+**Website protection** uses Android's VPN function as a filter on the phone. It is not a VPN to another place: only name
+lookups (DNS) of allowed websites leave the phone, to the resolver shown in Settings (Cloudflare), in place of the one
+of your network. **The accessibility service** is used only if you turn on app, Shorts or Reels blocking: it sees which
+app is open and, inside YouTube and Instagram, the names of screen parts. It reads no text and sends nothing.
+
+## Only if you join the community (18+)
+Kept on our server (Supabase): the email address and name from your Google sign-in, your username, profile text and
+photo, posts, photos and videos, stories, comments, reactions, follows, blocks, reports, and, if you choose a buddy, the
+events they are told about ("protection was switched off", never a website, app or photo). Public posts can be seen by
+other members. Photos and videos are checked on your phone before they are uploaded; reports are read by an admin.
+
+**Support chat and life coach:** what you write there goes through our server to Anthropic, which makes the answer. We do
+not keep the conversation, only how many messages were sent that day.
+
+## Deleting
+- Everything on the phone: Privacy center → Delete all 17π data, or uninstall the app.
+- Your community account with all posts and files: Community → profile → Delete account. It is deleted at once.
+- No access to the app any more? Write to the contact address below from the email address of the account.
 
 ## Security
-Sensitive records are encrypted with AES-256-GCM using a key in the Android Keystore.
-Android backup and device-transfer of app data are disabled.
-
-## Your control
-Every feature is off until you switch it on. Permissions can be revoked at any time.
-Privacy center → "Delete all 17π data" erases all records and destroys the encryption key.
-Uninstalling removes everything.
+Data travels encrypted (HTTPS). Sensitive records on the phone are encrypted (AES-256-GCM, Android Keystore) and left out
+of Android's backup.
 
 ## Children
-17π may be used by families. It collects no personal information from anyone.
+The community is for adults. The protection itself collects no personal information.
 
-Contact: (add contact address before publishing)
+Contact: (the owner adds the contact address here before publishing)
