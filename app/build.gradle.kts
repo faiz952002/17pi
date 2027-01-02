@@ -94,6 +94,7 @@ android {
 
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        jniLibs { excludes += "lib/x86/libjingle_peerconnection_so.so" }   // no 32-bit x86 phones: smaller download
     }
 
     testOptions { unitTests.isReturnDefaultValues = true }
@@ -145,6 +146,10 @@ dependencies {
     implementation(libs.coil.video)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+
+    // Voice and video calls (WebRTC, phone to phone) and call alerts
+    implementation(libs.webrtc)
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

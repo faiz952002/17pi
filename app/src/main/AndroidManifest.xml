@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Added by Razorpay / Firebase libraries but not needed by 17π: removed (privacy first). -->
     <uses-permission android:name="android.permission.NFC" tools:node="remove" />
-    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" tools:node="remove" />
     <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -32,8 +31,21 @@
     <!-- Android 12+: lets 17π install its own signed update without a confirm screen once it is the app's installer. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- Voice and video calls: asked for only when the person makes or answers a call. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+
     <!--
-        Deliberately NOT requested: camera, microphone, contacts, SMS, location, accounts,
+        Deliberately NOT requested: contacts, SMS, location, accounts,
         READ_EXTERNAL_STORAGE / READ_MEDIA_* (the system Photo Picker is used instead),
         device admin.
         The accessibility service (ShortFormGuardService) is used only for Shorts/Reels blocking that the person
@@ -125,6 +137,28 @@
             android:taskAffinity=".studysearch"
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask" />
+
+        <activity
+            android:name=".feature.talk.CallActivity"
+            android:exported="false"
+            android:taskAffinity=".call"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+
+        <service
+            android:name=".core.call.CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera|shortService" />
+
+        <service
+            android:name=".core.call.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".feature.protection.screen.ScreenConsentActivity"

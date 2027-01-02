@@ -95,6 +95,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.runtime.collectAsState
+import com.seventeenpi.container
 import com.seventeenpi.R
 import com.seventeenpi.core.community.Comment
 import com.seventeenpi.core.community.FeedMode
@@ -115,6 +117,7 @@ data class CommunityNav(
     val comments: (Long) -> Unit, val search: () -> Unit, val user: (String) -> Unit, val editProfile: () -> Unit,
     val notifications: () -> Unit, val admin: () -> Unit,
     val rules: () -> Unit, val protection: () -> Unit, val settings: () -> Unit, val back: () -> Unit,
+    val inbox: () -> Unit = {}, val chat: (String) -> Unit = {},
 )
 
 fun postActions(vm: CommunityViewModel, nav: CommunityNav) = PostActions(
@@ -236,7 +239,14 @@ internal fun Header(nav: CommunityNav, unread: Int, signedIn: Boolean) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        WhiteRound(Icons.Rounded.Settings, "Settings", nav.settings)
+        if (!signedIn) WhiteRound(Icons.Rounded.Settings, "Settings", nav.settings) else Box {
+            val waiting by LocalContext.current.container.talkCenter.unread.collectAsState()
+            WhiteRound(Icons.Rounded.ChatBubbleOutline, if (waiting > 0) "Messages, $waiting new" else "Messages", nav.inbox)
+            if (waiting > 0) Text(
+                if (waiting > 99) "99+" else waiting.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(50)).background(Bright.Red).padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
     }
 }
 
@@ -835,6 +845,7 @@ fun CommunityRulesScreen(onBack: () -> Unit) {
                             "• Every photo and video is checked by the AI on your phone before upload. The check helps but is not perfect.\n" +
                                 "• Report any post, comment or reel from its menu. Content reported by 3 people is hidden automatically; a child-safety report hides it at once, and admins review reports.\n" +
                                 "• Block anyone to stop seeing their posts and stories.\n" +
+                                "• Only people who follow each other can message or call. Calls are encrypted from phone to phone and never recorded by 17π. Messages are stored on the community server so both people can read them.\n" +
                                 "• Choose who sees each post: Public, Followers or Only me. Stories disappear after 24 hours.\n" +
                                 "• You can delete your posts, stories or your whole community account at any time.\n" +
                                 "• Your community data is stored on the 17π community server (Supabase, Asia-Pacific). Photos and videos can be viewed by anyone who has their link.",

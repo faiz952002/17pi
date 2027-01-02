@@ -853,3 +853,255 @@ revoke execute on function public.focus_room_credit_user(bigint, uuid), public.f
   public.focus_room_start(bigint), public.focus_room_leave(bigint), public.focus_room_state(bigint), public.focus_my_rooms(), public.focus_leaderboard() from anon, public;
 grant execute on function public.focus_room_create(text, int), public.focus_room_join(text),
   public.focus_room_start(bigint), public.focus_room_leave(bigint), public.focus_room_state(bigint), public.focus_my_rooms(), public.focus_leaderboard() to authenticated;
+
+-- ───────────── Messages, voice and video calls (Jan 2027) ─────────────
+-- Only two members who follow each other (and have not blocked each other) can message or call.
+-- The tables are reached only through the functions below. Call sound and video go phone to phone (WebRTC, encrypted);
+-- the server only passes the connection details and deletes them when the call ends.
+create table if not exists public.direct_messages (
+  id bigint generated always as identity primary key,
+  sender uuid not null references public.profiles (id) on delete cascade,
+  recipient uuid not null references public.profiles (id) on delete cascade,
+  kind text not null default 'text' check (kind in ('text', 'call')),
+  body text not null check (char_length(body) between 1 and 2000),   -- kind 'call': voice|video : result : seconds
+  created_at timestamptz not null default now(),
+  read_at timestamptz,
+  check (sender <> recipient)
+);
+create index if not exists direct_messages_pair_idx on public.direct_messages (least(sender, recipient), greatest(sender, recipient), id desc);
+create index if not exists direct_messages_unread_idx on public.direct_messages (recipient) where read_at is null;
+create index if not exists direct_messages_sender_idx on public.direct_messages (sender, created_at desc);
+
+create table if not exists public.calls (
+  id bigint generated always as identity primary key,
+  caller uuid not null references public.profiles (id) on delete cascade,
+  callee uuid not null references public.profiles (id) on delete cascade,
+  video boolean not null,
+  status text not null default 'ringing' check (status in ('ringing', 'accepted', 'declined', 'missed', 'busy', 'ended')),
+  offer text check (char_length(offer) <= 60000),
+  answer text check (char_length(answer) <= 60000),
+  created_at timestamptz not null default now(),
+  answered_at timestamptz,
+  ended_at timestamptz,
+  caller_seen timestamptz not null default now(),
+  callee_seen timestamptz,
+  check (caller <> callee)
+);
+create index if not exists calls_caller_idx on public.calls (caller, created_at desc);
+create index if not exists calls_callee_idx on public.calls (callee, created_at desc);
+create table if not exists public.call_ice (
+  id bigint generated always as identity primary key,
+  call_id bigint not null references public.calls (id) on delete cascade,
+  sender uuid not null references public.profiles (id) on delete cascade,
+  candidate text not null check (char_length(candidate) <= 2000)
+);
+create index if not exists call_ice_call_idx on public.call_ice (call_id, id);
+create table if not exists public.push_tokens (
+  token text primary key check (char_length(token) between 20 and 4096),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  updated_at timestamptz not null default now()
+);
+create index if not exists push_tokens_user_idx on public.push_tokens (user_id);
+create table if not exists public.message_reports (
+  id bigint generated always as identity primary key,
+  reporter uuid not null references public.profiles (id) on delete cascade,
+  reported uuid not null references public.profiles (id) on delete cascade,
+  body text not null,                      -- the reported message, shared with admins by the person who got it
+  reason text not null check (char_length(reason) between 1 and 200),
+  created_at timestamptz not null default now()
+);
+alter table public.direct_messages enable row level security;
+alter table public.calls enable row level security;
+alter table public.call_ice enable row level security;
+alter table public.push_tokens enable row level security;
+alter table public.message_reports enable row level security;
+revoke all on public.direct_messages, public.calls, public.call_ice, public.push_tokens, public.message_reports from anon, authenticated;
+
+create or replace function public.can_contact(p_other uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_active_member() and p_other <> auth.uid()
+     and exists (select 1 from public.profiles where id = p_other and not suspended)
+     and exists (select 1 from public.follows where follower = auth.uid() and followee = p_other)
+     and exists (select 1 from public.follows where follower = p_other and followee = auth.uid())
+     and not exists (select 1 from public.blocks where (blocker = auth.uid() and blocked = p_other) or (blocker = p_other and blocked = auth.uid()))
+$$;
+
+create or replace function public.dm_send(p_to uuid, p_body text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare n bigint;
+begin
+  if not public.can_contact(p_to) then raise exception 'You can message each other only when you both follow each other.'; end if;
+  if (select count(*) from public.direct_messages where sender = auth.uid() and created_at > now() - interval '1 minute') >= 30 then
+    raise exception 'Too many messages. Please wait a minute.'; end if;
+  insert into public.direct_messages (sender, recipient, body) values (auth.uid(), p_to, btrim(p_body)) returning id into n;
+  return n;
+end $$;
+
+-- Newest 50 messages with one person (older than p_before when given). Reading marks their messages as read.
+create or replace function public.dm_thread(p_other uuid, p_before bigint default null) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_active_member() then raise exception 'not allowed'; end if;
+  update public.direct_messages set read_at = now() where sender = p_other and recipient = auth.uid() and read_at is null;
+  return json_build_object('can_contact', public.can_contact(p_other), 'messages', (
+    select coalesce(json_agg(json_build_object('id', m.id, 'mine', m.sender = auth.uid(), 'kind', m.kind, 'body', m.body, 'created_at', m.created_at, 'read', m.read_at is not null) order by m.id), '[]'::json)
+    from (select * from public.direct_messages
+          where least(sender, recipient) = least(auth.uid(), p_other) and greatest(sender, recipient) = greatest(auth.uid(), p_other)
+            and (p_before is null or id < p_before)
+          order by id desc limit 50) m));
+end $$;
+
+create or replace function public.dm_inbox() returns json
+language sql stable security definer set search_path = public as $$
+  with mine as (
+    select distinct on (case when sender = auth.uid() then recipient else sender end)
+      case when sender = auth.uid() then recipient else sender end as other, id, sender, kind, body, created_at
+    from public.direct_messages where sender = auth.uid() or recipient = auth.uid()
+    order by 1, id desc
+  )
+  select coalesce(json_agg(json_build_object('other', m.other, 'username', p.username, 'display_name', p.display_name, 'avatar_path', p.avatar_path, 'verified', p.verified,
+      'mine', m.sender = auth.uid(), 'kind', m.kind, 'body', left(m.body, 120), 'created_at', m.created_at,
+      'unread', (select count(*) from public.direct_messages u where u.sender = m.other and u.recipient = auth.uid() and u.read_at is null)) order by m.id desc), '[]'::json)
+  from (select * from mine order by id desc limit 100) m join public.profiles p on p.id = m.other
+  where not exists (select 1 from public.blocks where blocker = auth.uid() and blocked = m.other)
+$$;
+
+-- Delete my own message for both people.
+create or replace function public.dm_delete(p_id bigint) returns void
+language sql security definer set search_path = public as $$
+  delete from public.direct_messages where id = p_id and sender = auth.uid() and kind = 'text'
+$$;
+
+create or replace function public.dm_report(p_id bigint, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare m public.direct_messages;
+begin
+  select * into m from public.direct_messages where id = p_id and recipient = auth.uid() and kind = 'text';
+  if m.id is null then raise exception 'message not found'; end if;
+  insert into public.message_reports (reporter, reported, body, reason) values (auth.uid(), m.sender, m.body, p_reason);
+end $$;
+
+create or replace function public.admin_message_reports() returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Not allowed'; end if;
+  return (select coalesce(json_agg(json_build_object('id', r.id, 'body', r.body, 'reason', r.reason, 'created_at', r.created_at, 'reported', r.reported, 'reported_username', b.username, 'reporter_username', a.username) order by r.id desc), '[]'::json)
+    from (select * from public.message_reports order by id desc limit 100) r join public.profiles a on a.id = r.reporter join public.profiles b on b.id = r.reported);
+end $$;
+
+-- Close a call once: clears the connection details and writes one line into the chat.
+create or replace function public.call_close(p_call bigint, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.calls;
+begin
+  update public.calls set status = p_status, ended_at = now(), offer = null, answer = null
+    where id = p_call and status in ('ringing', 'accepted') returning * into c;
+  if c.id is null then return; end if;
+  delete from public.call_ice where call_id = p_call;
+  insert into public.direct_messages (sender, recipient, kind, body, read_at) values (c.caller, c.callee, 'call',
+    (case when c.video then 'video' else 'voice' end) || ':' || p_status || ':' || coalesce(floor(extract(epoch from (now() - c.answered_at)))::int, 0),
+    case when p_status = 'missed' then null else now() end);
+end $$;
+
+-- In a call right now? A ringing call lasts 45 s; an accepted one counts only while that person's app keeps checking in.
+create or replace function public.call_is_busy(p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.calls where (caller = p_user or callee = p_user) and (
+    (status = 'ringing' and created_at > now() - interval '45 seconds')
+    or (status = 'accepted' and (case when caller = p_user then caller_seen else coalesce(callee_seen, answered_at) end) > now() - interval '30 seconds')))
+$$;
+
+create or replace function public.call_start(p_to uuid, p_video boolean, p_offer text) returns json
+language plpgsql security definer set search_path = public as $$
+declare n bigint; old bigint;
+begin
+  if not public.can_contact(p_to) then raise exception 'You can call each other only when you both follow each other.'; end if;
+  if (select count(*) from public.calls where caller = auth.uid() and created_at > now() - interval '1 hour') >= 30 then raise exception 'Too many calls. Please try again later.'; end if;
+  for old in select id from public.calls where caller = auth.uid() and status in ('ringing', 'accepted') loop
+    perform public.call_close(old, (select case when status = 'ringing' then 'missed' else 'ended' end from public.calls where id = old));
+  end loop;
+  if public.call_is_busy(p_to) then return json_build_object('id', null, 'status', 'busy'); end if;
+  insert into public.calls (caller, callee, video, offer) values (auth.uid(), p_to, p_video, p_offer) returning id into n;
+  return json_build_object('id', n, 'status', 'ringing');
+end $$;
+
+create or replace function public.call_answer(p_call bigint, p_answer text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.calls set status = 'accepted', answer = p_answer, answered_at = now(), callee_seen = now()
+    where id = p_call and callee = auth.uid() and status = 'ringing' and created_at > now() - interval '60 seconds';
+  return found;
+end $$;
+
+create or replace function public.call_ice_add(p_call bigint, p_candidate text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.calls where id = p_call and auth.uid() in (caller, callee) and status in ('ringing', 'accepted')) then return; end if;
+  if (select count(*) from public.call_ice where call_id = p_call and sender = auth.uid()) >= 200 then return; end if;
+  insert into public.call_ice (call_id, sender, candidate) values (p_call, auth.uid(), p_candidate);
+end $$;
+
+-- State of my call, the other side's answer and new connection candidates. Also keeps me "checked in".
+create or replace function public.call_poll(p_call bigint, p_after bigint default 0) returns json
+language plpgsql security definer set search_path = public as $$
+declare c public.calls;
+begin
+  select * into c from public.calls where id = p_call and auth.uid() in (caller, callee);
+  if c.id is null then raise exception 'call not found'; end if;
+  if c.status = 'ringing' and c.created_at < now() - interval '45 seconds' then
+    perform public.call_close(p_call, 'missed'); c.status := 'missed';
+  elsif c.status in ('ringing', 'accepted') then
+    update public.calls set caller_seen = case when caller = auth.uid() then now() else caller_seen end,
+      callee_seen = case when callee = auth.uid() then now() else callee_seen end where id = p_call;
+    -- the other app is gone (battery, no network): end it
+    if c.status = 'accepted' and (case when c.caller = auth.uid() then coalesce(c.callee_seen, c.answered_at) else c.caller_seen end) < now() - interval '40 seconds' then
+      perform public.call_close(p_call, 'ended'); c.status := 'ended';
+    end if;
+  end if;
+  return json_build_object('status', c.status, 'video', c.video,
+    'offer', case when c.callee = auth.uid() and c.status = 'ringing' then c.offer end,
+    'answer', case when c.caller = auth.uid() and c.status = 'accepted' then c.answer end,
+    'ice', (select coalesce(json_agg(json_build_object('id', i.id, 'c', i.candidate) order by i.id), '[]'::json) from public.call_ice i where i.call_id = p_call and i.sender <> auth.uid() and i.id > p_after));
+end $$;
+
+create or replace function public.call_end(p_call bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.calls;
+begin
+  select * into c from public.calls where id = p_call and auth.uid() in (caller, callee);
+  if c.id is null then return; end if;
+  perform public.call_close(p_call, case when c.status = 'accepted' then 'ended' when c.callee = auth.uid() then 'declined' else 'missed' end);
+end $$;
+
+-- One small check for the whole app: is someone calling me, and how many messages are unread?
+create or replace function public.contact_poll() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'unread', (select count(*) from public.direct_messages m where m.recipient = auth.uid() and m.read_at is null
+                 and not exists (select 1 from public.blocks where blocker = auth.uid() and blocked = m.sender)),
+    'last', (select json_build_object('id', m.id, 'other', m.sender, 'name', p.display_name, 'kind', m.kind) from public.direct_messages m join public.profiles p on p.id = m.sender
+               where m.recipient = auth.uid() and m.read_at is null and not exists (select 1 from public.blocks where blocker = auth.uid() and blocked = m.sender) order by m.id desc limit 1),
+    'call', (select json_build_object('id', c.id, 'video', c.video, 'other', c.caller, 'username', p.username, 'name', p.display_name, 'avatar_path', p.avatar_path)
+               from public.calls c join public.profiles p on p.id = c.caller
+               where c.callee = auth.uid() and c.status = 'ringing' and c.created_at > now() - interval '45 seconds' order by c.id desc limit 1))
+$$;
+
+-- This phone's address for call and message alerts (Firebase). One phone belongs to one account at a time.
+create or replace function public.push_register(p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_active_member() then raise exception 'not allowed'; end if;
+  insert into public.push_tokens (token, user_id) values (p_token, auth.uid())
+    on conflict (token) do update set user_id = auth.uid(), updated_at = now();
+  delete from public.push_tokens where user_id = auth.uid() and token not in (select token from public.push_tokens where user_id = auth.uid() order by updated_at desc limit 5);
+end $$;
+create or replace function public.push_forget(p_token text) returns void
+language sql security definer set search_path = public as $$ delete from public.push_tokens where token = p_token and user_id = auth.uid() $$;
+
+revoke execute on function public.can_contact(uuid), public.dm_send(uuid, text), public.dm_thread(uuid, bigint), public.dm_inbox(), public.dm_delete(bigint), public.dm_report(bigint, text),
+  public.admin_message_reports(), public.call_start(uuid, boolean, text), public.call_answer(bigint, text), public.call_ice_add(bigint, text), public.call_poll(bigint, bigint), public.call_end(bigint),
+  public.contact_poll(), public.push_register(text), public.push_forget(text) from anon, public;
+revoke execute on function public.call_close(bigint, text), public.call_is_busy(uuid) from anon, authenticated, public;
+grant execute on function public.can_contact(uuid), public.dm_send(uuid, text), public.dm_thread(uuid, bigint), public.dm_inbox(), public.dm_delete(bigint), public.dm_report(bigint, text),
+  public.admin_message_reports(), public.call_start(uuid, boolean, text), public.call_answer(bigint, text), public.call_ice_add(bigint, text), public.call_poll(bigint, bigint), public.call_end(bigint),
+  public.contact_poll(), public.push_register(text), public.push_forget(text) to authenticated;

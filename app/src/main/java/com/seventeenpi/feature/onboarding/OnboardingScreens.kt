@@ -107,7 +107,7 @@ fun PermissionExplanationScreen(onFinish: () -> Unit) {
         }
         PiCard {
             Text("Never requested", style = MaterialTheme.typography.titleMedium)
-            Note("Camera, microphone, contacts, messages, location, passwords, accessibility access, or device-admin control.")
+            Note("Contacts, SMS, location, passwords, or device-admin control. Camera and microphone are asked for only when you make or answer a call.")
         }
         if (Build.VERSION.SDK_INT >= 33) {
             PrimaryButton("Allow notifications and continue") { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
