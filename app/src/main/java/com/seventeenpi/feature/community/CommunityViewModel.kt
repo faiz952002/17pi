@@ -249,6 +249,7 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun signOut() = viewModelScope.launch {
+        getApplication<Application>().container.talkCenter.forgetPush()
         community.signOut(); feed.value = FeedState(); reels.value = FeedState(); extra.update { Extras() }
     }
 

@@ -54,5 +54,8 @@ class AppContainer(context: Context) {
     val community: com.seventeenpi.core.community.Community by lazy {
         com.seventeenpi.core.community.Community(app, com.seventeenpi.core.community.Supabase(app, crypto), mediaAnalyzer)
     }
+    val talk: com.seventeenpi.core.community.Talk by lazy { com.seventeenpi.core.community.Talk(community.api) }
+    val calls: com.seventeenpi.core.call.CallManager by lazy { com.seventeenpi.core.call.CallManager(app, talk) }
+    val talkCenter: com.seventeenpi.core.call.TalkCenter by lazy { com.seventeenpi.core.call.TalkCenter(app as android.app.Application, appScope, { community }, { talk }, { calls }) }
     val media: MediaRepository by lazy { MediaRepository(app, database, crypto, mediaAnalyzer, stats) }
 }

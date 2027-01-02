@@ -120,7 +120,7 @@ fun PrivacyCenterScreen(state: ProtectionUiState, vm: ProtectionViewModel, onBac
         }
         PiCard {
             Text("What 17π never does", style = MaterialTheme.typography.titleMedium)
-            Note("Never records which websites you visit, never saves screenshots or frames, never uses the camera or microphone, never reads passwords or messages, never sells data. App backups are disabled so records are not copied to the cloud.")
+            Note("Never records which websites you visit, never saves screenshots or frames, uses the camera and microphone only during a call you make or answer, never reads passwords or other apps' messages, never sells data. App backups are disabled so records are not copied to the cloud.")
         }
         SectionLabel("Your data")
         PiCard {
