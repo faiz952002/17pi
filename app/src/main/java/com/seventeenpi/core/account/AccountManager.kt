@@ -70,9 +70,9 @@ class AccountManager(private val context: Context, private val settings: Setting
         return until
     }
 
-    companion object { const val REGION = "asia-south1" }
-
     companion object {
+        const val REGION = "asia-south1"
+
         /** The one Firebase app of this process (sign-in, server calls, call alerts); null when not configured. */
         @Synchronized fun firebase(context: Context): FirebaseApp? {
             if (BuildConfig.FIREBASE_API_KEY.isBlank() || BuildConfig.FIREBASE_APP_ID.isBlank() || BuildConfig.FIREBASE_PROJECT_ID.isBlank()) return null
